@@ -1,0 +1,1492 @@
+{
+  "updatedAt": "2026-11-28T03:35:52.726Z",
+  "model": "gemini-nano-banana-2.1",
+  "total": 99,
+  "succeeded": 99,
+  "newlyGenerated": 98,
+  "skippedExisting": 1,
+  "failed": 0,
+  "items": [
+    {
+      "code": "W01",
+      "weapon": "「寒针」定制 FN-57 Mk5（陶瓷消音微声版）",
+      "holderId": "CH01",
+      "cells": "2×1 格",
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\weapons\\W01_CH01.jpg",
+      "bytes": 493283,
+      "error": null
+    },
+    {
+      "code": "W02",
+      "weapon": "「白羽截断者」定制 M4-Super90 破门霰弹（纯白陶瓷镀层）",
+      "holderId": "CH03",
+      "cells": "4×2 格",
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W02_CH03.jpg",
+      "bytes": 1843879,
+      "error": null
+    },
+    {
+      "code": "W03",
+      "weapon": "「霜牙」重改 SIG-49 Spear-C（6.5mm 高压战术卡宾）",
+      "holderId": "CH05",
+      "cells": "5×2 格",
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W03_CH05.jpg",
+      "bytes": 2058151,
+      "error": null
+    },
+    {
+      "code": "W04",
+      "weapon": "「镀金天平」双管袖珍左轮（手工雕花收藏防身枪）",
+      "holderId": "CH06",
+      "cells": "2×1 格",
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W04_CH06.jpg",
+      "bytes": 459232,
+      "error": null
+    },
+    {
+      "code": "W05",
+      "weapon": "「大西洋幽灵」定制 HK-437（.300 BLK 静音特勤型）",
+      "holderId": "CH07",
+      "cells": "6×2 格",
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W05_CH07.jpg",
+      "bytes": 2025430,
+      "error": null
+    },
+    {
+      "code": "W06",
+      "weapon": "「沙漠玫瑰」镀金微声 P365-Flux49（珍珠母贝握把）",
+      "holderId": "CH08",
+      "cells": "3×2 格",
+      "imageConfig": {
+        "aspectRatio": "3:2",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W06_CH08.jpg",
+      "bytes": 476855,
+      "error": null
+    },
+    {
+      "code": "W07",
+      "weapon": "「黑天鹅」超薄陶瓷袖珍手枪（大腿蕾丝枪套暗藏）",
+      "holderId": "CH09",
+      "cells": "2×1 格",
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W07_CH09.jpg",
+      "bytes": 419415,
+      "error": null
+    },
+    {
+      "code": "W08",
+      "weapon": "「盐渍老炮」锯短双管战术霰弹（防锈船用涂层）",
+      "holderId": "CH11",
+      "cells": "3×2 格",
+      "imageConfig": {
+        "aspectRatio": "3:2",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W08_CH11.jpg",
+      "bytes": 406840,
+      "error": null
+    },
+    {
+      "code": "W09",
+      "weapon": "「冷锻一号」莱茵-斯太尔原型精密步枪（未量产验证机）",
+      "holderId": "CH13",
+      "cells": "6×2 格",
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W09_CH13.jpg",
+      "bytes": 2046868,
+      "error": null
+    },
+    {
+      "code": "W10",
+      "weapon": "「折翼·光刃」定制 Vector-49（高频连射喷气突击版）",
+      "holderId": "CH14",
+      "cells": "3×2 格",
+      "imageConfig": {
+        "aspectRatio": "3:2",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W10_CH14.jpg",
+      "bytes": 438040,
+      "error": null
+    },
+    {
+      "code": "W11",
+      "weapon": "「惊蛰」定制 QBZ-242C 短管突击卡宾（有托折叠高机动作战版）",
+      "holderId": "CH15",
+      "cells": "4×2 格",
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W11_CH15.jpg",
+      "bytes": 1712610,
+      "error": null
+    },
+    {
+      "code": "W12",
+      "weapon": "「风洞火舌」微涡轮热熔信号手枪（改制近距爆燃副武器）",
+      "holderId": "CH17",
+      "cells": "2×1 格",
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W12_CH17.jpg",
+      "bytes": 497785,
+      "error": null
+    },
+    {
+      "code": "W13",
+      "weapon": "「暖泉毒刺」微型折叠袖珍手枪（藏于高跟鞋跟暗格/浴袍腰带）",
+      "holderId": "CH21",
+      "cells": "2×1 格",
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W13_CH21.jpg",
+      "bytes": 426312,
+      "error": null
+    },
+    {
+      "code": "W14",
+      "weapon": "「止血钳」旧白十字制式 MPX-SD（磨去编号微声版）",
+      "holderId": "CH23",
+      "cells": "3×2 格",
+      "imageConfig": {
+        "aspectRatio": "3:2",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W14_CH23.jpg",
+      "bytes": 452402,
+      "error": null
+    },
+    {
+      "code": "W15",
+      "weapon": "「黑铁重锤」手工魔改 AK-29M（镗改非标 7.62×39M 重管版）",
+      "holderId": "CH24",
+      "cells": "5×2 格",
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W15_CH24.jpg",
+      "bytes": 1957580,
+      "error": null
+    },
+    {
+      "code": "W16",
+      "weapon": "「玫瑰双管」百年古董雕花双管猎枪（吧台下暗扣固定）",
+      "holderId": "CH25",
+      "cells": "4×2 格",
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W16_CH25.jpg",
+      "bytes": 1826592,
+      "error": null
+    },
+    {
+      "code": "W17",
+      "weapon": "「铜秤」定制 SR-25M4 精准执法步枪（带激光身份核验瞄具）",
+      "holderId": "CH26",
+      "cells": "6×2 格",
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W17_CH26.jpg",
+      "bytes": 1882335,
+      "error": null
+    },
+    {
+      "code": "W18",
+      "weapon": "「破窗器」折叠托 12G 泵动防暴霰弹（挂在救护车驾驶座侧）",
+      "holderId": "CH27",
+      "cells": "4×2 格",
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W18_CH27.jpg",
+      "bytes": 1839696,
+      "error": null
+    },
+    {
+      "code": "W19",
+      "weapon": "「漂白」微声 P365 紧凑手枪（防酸碱特氟龙涂层）",
+      "holderId": "CH28",
+      "cells": "2×1 格",
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W19_CH28.jpg",
+      "bytes": 426747,
+      "error": null
+    },
+    {
+      "code": "W20",
+      "weapon": "「暗镜」微声伸缩枪托 MP7A5（便携侦察包收纳版）",
+      "holderId": "CH29",
+      "cells": "3×2 格",
+      "imageConfig": {
+        "aspectRatio": "3:2",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W20_CH29.jpg",
+      "bytes": 409077,
+      "error": null
+    },
+    {
+      "code": "W21",
+      "weapon": "「铁笼獠牙」镀铬加长管 .44 沙漠左轮（电车帮拳王信物）",
+      "holderId": "CH30",
+      "cells": "2×1 格",
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W21_CH30.jpg",
+      "bytes": 491875,
+      "error": null
+    },
+    {
+      "code": "W22",
+      "weapon": "「折骨」电击刺刀改制微冲（高利贷收债专用）",
+      "holderId": "CH31",
+      "cells": "5×2 格",
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W22_CH31.jpg",
+      "bytes": 1798873,
+      "error": null
+    },
+    {
+      "code": "W23",
+      "weapon": "「老家伙」保养极佳的前联邦制式 Makarov-49 消音手枪",
+      "holderId": "CH32",
+      "cells": "2×1 格",
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W23_CH32.jpg",
+      "bytes": 438228,
+      "error": null
+    },
+    {
+      "code": "W24",
+      "weapon": "「街坊盾」老式重管 RPK-49 轻机枪（哨卡沙袋架设）",
+      "holderId": "CH33",
+      "cells": "6×2 格",
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W24_CH33.jpg",
+      "bytes": 2081157,
+      "error": null
+    },
+    {
+      "code": "W25",
+      "weapon": "「海妖之吻」黑金双色定制 G26-X 全自动手枪（配 33 发快拔弹匣）",
+      "holderId": "CH34",
+      "cells": "2×1 格",
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W25_CH34.jpg",
+      "bytes": 433862,
+      "error": null
+    },
+    {
+      "code": "W26",
+      "weapon": "「浓雾火铳」防海水锈蚀改装 12G 半自动船用霰弹",
+      "holderId": "CH35",
+      "cells": "5×2 格",
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W26_CH35.jpg",
+      "bytes": 1953091,
+      "error": null
+    },
+    {
+      "code": "W27",
+      "weapon": "「账本」袖珍 .32 微声左轮（藏于羊毛大衣内衬）",
+      "holderId": "CH36",
+      "cells": "2×1 格",
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W27_CH36.jpg",
+      "bytes": 397084,
+      "error": null
+    },
+    {
+      "code": "W28",
+      "weapon": "「天平坠」定制 K16A3 紧凑卡宾（配智能麻醉/实弹双匣）",
+      "holderId": "CH37",
+      "cells": "5×2 格",
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W28_CH37.jpg",
+      "bytes": 1970169,
+      "error": null
+    },
+    {
+      "code": "W29",
+      "weapon": "「电磁焊枪」改装高频电磁脉冲短步枪（EMP 辅助型）",
+      "holderId": "CH38",
+      "cells": "3×2 格",
+      "imageConfig": {
+        "aspectRatio": "3:2",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W29_CH38.jpg",
+      "bytes": 463738,
+      "error": null
+    },
+    {
+      "code": "W30",
+      "weapon": "「鬼秤」古董镶玉大口径 .50 改装手炮（黑市镇场孤品）",
+      "holderId": "CH39",
+      "cells": "2×1 格",
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W30_CH39.jpg",
+      "bytes": 445926,
+      "error": null
+    },
+    {
+      "code": "W31",
+      "weapon": "「铁闸」重装 XM250-L 班用轻机枪（铁砧安保重火标配）",
+      "holderId": "CH40",
+      "cells": "6×2 格",
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W31_CH40.jpg",
+      "bytes": 2050319,
+      "error": null
+    },
+    {
+      "code": "W32",
+      "weapon": "「黑桃K」银白雕花折叠袖珍手枪（藏于赌桌底磁吸槽与大腿吊带枪套）",
+      "holderId": "CH41",
+      "cells": "2×1 格",
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W32_CH41.jpg",
+      "bytes": 499926,
+      "error": null
+    },
+    {
+      "code": "W33",
+      "weapon": "「开箱刀」锯短版 AK-74U 折叠微冲（盲盒仓防劫专用）",
+      "holderId": "CH42",
+      "cells": "3×2 格",
+      "imageConfig": {
+        "aspectRatio": "3:2",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W33_CH42.jpg",
+      "bytes": 408174,
+      "error": null
+    },
+    {
+      "code": "W34",
+      "weapon": "「毒蜂」定制黄金喷漆 MP7A5（配神经麻痹毒针下挂器）",
+      "holderId": "CH43",
+      "cells": "3×2 格",
+      "imageConfig": {
+        "aspectRatio": "3:2",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W34_CH43.jpg",
+      "bytes": 453094,
+      "error": null
+    },
+    {
+      "code": "W35",
+      "weapon": "「沙砾之眼」轻量定制 SCAR-H Mk22（沙漠迷彩/1-6x 速瞄）",
+      "holderId": "CH44",
+      "cells": "5×2 格",
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W35_CH44.jpg",
+      "bytes": 2093277,
+      "error": null
+    },
+    {
+      "code": "W36",
+      "weapon": "「白噪音」魔改频谱一体 MPX-SD（枪身焊有无线抓包天线）",
+      "holderId": "CH45",
+      "cells": "3×2 格",
+      "imageConfig": {
+        "aspectRatio": "3:2",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W36_CH45.jpg",
+      "bytes": 407153,
+      "error": null
+    },
+    {
+      "code": "W37",
+      "weapon": "「枕木」军工防护版 QBZ-241 标准步枪（配工程热熔破拆枪榴弹）",
+      "holderId": "CH46",
+      "cells": "5×2 格",
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W37_CH46.jpg",
+      "bytes": 2103231,
+      "error": null
+    },
+    {
+      "code": "W38",
+      "weapon": "「道岔」重改 SVCh-49 精确射手步枪（装甲列车射击孔专用短管）",
+      "holderId": "CH47",
+      "cells": "4×2 格",
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W38_CH47.jpg",
+      "bytes": 2061893,
+      "error": null
+    },
+    {
+      "code": "W39",
+      "weapon": "「防毒面具」改装 40mm 化武烟幕/酸蚀榴弹发射器（配微声手枪）",
+      "holderId": "CH48",
+      "cells": "2×1 格",
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W39_CH48.jpg",
+      "bytes": 462295,
+      "error": null
+    },
+    {
+      "code": "W40",
+      "weapon": "「剥皮锯」锯短双管霰弹+链锯刺刀（血腥改装凶器）",
+      "holderId": "CH49",
+      "cells": "3×2 格",
+      "imageConfig": {
+        "aspectRatio": "3:2",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W40_CH49.jpg",
+      "bytes": 421270,
+      "error": null
+    },
+    {
+      "code": "W41",
+      "weapon": "「铁栏」制式重改 HK-437 检查站突击步枪（配强光爆闪灯）",
+      "holderId": "CH50",
+      "cells": "5×2 格",
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W41_CH50.jpg",
+      "bytes": 1664655,
+      "error": null
+    },
+    {
+      "code": "W42",
+      "weapon": "「雪鸮」伪装布缠绕 ORSIS-T5000M（.338 高寒精密狙击步枪）",
+      "holderId": "CH51",
+      "cells": "7×2 格",
+      "imageConfig": {
+        "aspectRatio": "4:1",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W42_CH51.jpg",
+      "bytes": 2144921,
+      "error": null
+    },
+    {
+      "code": "W43",
+      "weapon": "「夜隼」全黑静音 SIG-49 夜间渗透卡宾（四目夜视红外协同版）",
+      "holderId": "CH52",
+      "cells": "5×2 格",
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W43_CH52.jpg",
+      "bytes": 2053748,
+      "error": null
+    },
+    {
+      "code": "W44",
+      "weapon": "「铁镐王」重改大口径 12.7mm 反器材步枪（矿山炸药筒改装消焰器）",
+      "holderId": "CH53",
+      "cells": "7×2 格",
+      "imageConfig": {
+        "aspectRatio": "4:1",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W44_CH53.jpg",
+      "bytes": 2095719,
+      "error": null
+    },
+    {
+      "code": "W45",
+      "weapon": "「高压电」工程特供 QBZ-241（配绝缘握把与防爆手电）",
+      "holderId": "CH54",
+      "cells": "5×2 格",
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W45_CH54.jpg",
+      "bytes": 1962792,
+      "error": null
+    },
+    {
+      "code": "W46",
+      "weapon": "「霜刃」冷锻定制 AK-29M（北方重工出口局检验官私枪）",
+      "holderId": "CH55",
+      "cells": "5×2 格",
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W46_CH55.jpg",
+      "bytes": 1925594,
+      "error": null
+    },
+    {
+      "code": "W47",
+      "weapon": "「牧羊人」战壕定制重枪管 AK-29M + GP-49 下挂 40mm 榴弹",
+      "holderId": "CH57",
+      "cells": "5×2 格",
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W47_CH57.jpg",
+      "bytes": 2108524,
+      "error": null
+    },
+    {
+      "code": "W48",
+      "weapon": "「红十字微光」旧款折叠微声手枪（藏在手术台抽屉）",
+      "holderId": "CH58",
+      "cells": "2×1 格",
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W48_CH58.jpg",
+      "bytes": 394875,
+      "error": null
+    },
+    {
+      "code": "W49",
+      "weapon": "「碎桥」自制触发式遥控定向雷组 + 老式微声微冲",
+      "holderId": "CH59",
+      "cells": "3×2 格",
+      "imageConfig": {
+        "aspectRatio": "3:2",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W49_CH59.jpg",
+      "bytes": 445342,
+      "error": null
+    },
+    {
+      "code": "W50",
+      "weapon": "「沙狼弯刀」镀铜雕花 SCAR-H 重型沙漠战斗步枪（配长弹匣）",
+      "holderId": "CH61",
+      "cells": "5×2 格",
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W50_CH61.jpg",
+      "bytes": 2046940,
+      "error": null
+    },
+    {
+      "code": "W51",
+      "weapon": "「油阀」防爆无火花特制 HK-437 工业安保步枪",
+      "holderId": "CH62",
+      "cells": "5×2 格",
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W51_CH62.jpg",
+      "bytes": 1873059,
+      "error": null
+    },
+    {
+      "code": "W52",
+      "weapon": "「荒漠玫瑰」高精短管 SVCh-49（藏在补给站柜台暗夹层）",
+      "holderId": "CH63",
+      "cells": "4×2 格",
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W52_CH63.jpg",
+      "bytes": 1934878,
+      "error": null
+    },
+    {
+      "code": "W53",
+      "weapon": "「黑曜葡萄」意大利手工雕花定制 P365-Flux49（黑曜石镶嵌握把）",
+      "holderId": "CH64",
+      "cells": "3×2 格",
+      "imageConfig": {
+        "aspectRatio": "3:2",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W53_CH64.jpg",
+      "bytes": 495339,
+      "error": null
+    },
+    {
+      "code": "W54",
+      "weapon": "「玫瑰剪」前联邦财长警卫队遗留 AXMC-49 精装狙击步枪",
+      "holderId": "CH65",
+      "cells": "7×2 格",
+      "imageConfig": {
+        "aspectRatio": "4:1",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W54_CH65.jpg",
+      "bytes": 2061772,
+      "error": null
+    },
+    {
+      "code": "W55",
+      "weapon": "「暗礁」全天候防水消音 MP7A5（海蚀洞两栖防卫定制版）",
+      "holderId": "CH66",
+      "cells": "3×2 格",
+      "imageConfig": {
+        "aspectRatio": "3:2",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W55_CH66.jpg",
+      "bytes": 396176,
+      "error": null
+    },
+    {
+      "code": "W56",
+      "weapon": "「圣母颂·白荆棘」鎏金象牙白定制 SIG-49 Spear-C（枪托嵌圣骨银匣）",
+      "holderId": "CH67",
+      "cells": "6×2 格",
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W56_CH67.jpg",
+      "bytes": 1949638,
+      "error": null
+    },
+    {
+      "code": "W57",
+      "weapon": "「苦修钟声」刻经重管 RPK-49 班用机枪（配 75 发黄铜祝圣弹鼓）",
+      "holderId": "CH68",
+      "cells": "6×2 格",
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W57_CH68.jpg",
+      "bytes": 1958847,
+      "error": null
+    },
+    {
+      "code": "W58",
+      "weapon": "「赤翎·断羽」定制 QBZ-241 有托模块化高压步枪（暗红哑光涂装）",
+      "holderId": "OP01",
+      "cells": "4×2 格",
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W58_OP01.jpg",
+      "bytes": 1395775,
+      "error": null
+    },
+    {
+      "code": "W59",
+      "weapon": "「黑百合·零息」特调 HK-437 亚音速微声暗杀卡宾",
+      "holderId": "OP02",
+      "cells": "6×2 格",
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W59_OP02.jpg",
+      "bytes": 1995347,
+      "error": null
+    },
+    {
+      "code": "W60",
+      "weapon": "「碎砧」液压稳枪定制 XM250-L 链式轻机枪",
+      "holderId": "OP03",
+      "cells": "6×2 格",
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W60_OP03.jpg",
+      "bytes": 2135300,
+      "error": null
+    },
+    {
+      "code": "W61",
+      "weapon": "「红心Q」红宝石准星定制 FN-57 Mk5（隐蔽微声穿甲版）",
+      "holderId": "OP04",
+      "cells": "2×1 格",
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W61_OP04.jpg",
+      "bytes": 381758,
+      "error": null
+    },
+    {
+      "code": "W62",
+      "weapon": "「青鸾」星海试作级 SIG-49 Spear-C（低噪精密突击版）",
+      "holderId": "OP05",
+      "cells": "5×2 格",
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W62_OP05.jpg",
+      "bytes": 1996270,
+      "error": null
+    },
+    {
+      "code": "W63",
+      "weapon": "「沧溟」手工精调 SR-25M4（灰河反器材穿甲定制）",
+      "holderId": "OP06",
+      "cells": "7×2 格",
+      "imageConfig": {
+        "aspectRatio": "4:1",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W63_OP06.jpg",
+      "bytes": 2125777,
+      "error": null
+    },
+    {
+      "code": "W64",
+      "weapon": "「绯影」偷自天穹防务的原型 Vector-49（电磁加速短冲）",
+      "holderId": "OP07",
+      "cells": "3×2 格",
+      "imageConfig": {
+        "aspectRatio": "3:2",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W64_OP07.jpg",
+      "bytes": 445013,
+      "error": null
+    },
+    {
+      "code": "W65",
+      "weapon": "「响尾蛇」沙暴重改 SCAR-H Mk22（下挂三联微型榴弹筒）",
+      "holderId": "OP08",
+      "cells": "5×2 格",
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W65_OP08.jpg",
+      "bytes": 1866843,
+      "error": null
+    },
+    {
+      "code": "W66",
+      "weapon": "「海燕」两栖水下/陆地双模突击步枪（特制箭形穿甲弹）",
+      "holderId": "OP09",
+      "cells": "5×2 格",
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W66_OP09.jpg",
+      "bytes": 1978652,
+      "error": null
+    },
+    {
+      "code": "W67",
+      "weapon": "「雪白·赎罪」去标定制 MPX-SD（白十字医护精锐版）",
+      "holderId": "OP10",
+      "cells": "3×2 格",
+      "imageConfig": {
+        "aspectRatio": "3:2",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W67_OP10.jpg",
+      "bytes": 470471,
+      "error": null
+    },
+    {
+      "code": "W68",
+      "weapon": "「雷管」自改重管 M4-Super90（12G 破门爆裂独头弹专用）",
+      "holderId": "OP11",
+      "cells": "5×2 格",
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W68_OP11.jpg",
+      "bytes": 1965742,
+      "error": null
+    },
+    {
+      "code": "W69",
+      "weapon": "「跳频」轻量化赛博涂装 P365-Flux49（外挂战术解码屏）",
+      "holderId": "OP12",
+      "cells": "3×2 格",
+      "imageConfig": {
+        "aspectRatio": "3:2",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W69_OP12.jpg",
+      "bytes": 461043,
+      "error": null
+    },
+    {
+      "code": "W70",
+      "weapon": "「霜鸦」复合碳纤折叠战术弩 + 定制微声 K16A3 短步枪",
+      "holderId": "OP13",
+      "cells": "3×2 格",
+      "imageConfig": {
+        "aspectRatio": "3:2",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W70_OP13.jpg",
+      "bytes": 408793,
+      "error": null
+    },
+    {
+      "code": "W71",
+      "weapon": "「黑豹」双持定制比赛级 G26-X（高光红黑碳纤套筒）",
+      "holderId": "OP14",
+      "cells": "2×1 格",
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W71_OP14.jpg",
+      "bytes": 382080,
+      "error": null
+    },
+    {
+      "code": "W72",
+      "weapon": "「定风波」军规精改 AXMC-49（.338 Lapua-M 长程反狙击步枪）",
+      "holderId": "OP15",
+      "cells": "7×2 格",
+      "imageConfig": {
+        "aspectRatio": "4:1",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W72_OP15.jpg",
+      "bytes": 2092298,
+      "error": null
+    },
+    {
+      "code": "W73",
+      "weapon": "「涡轮」单手驾驶专用锯短折叠 MP7A5（配方向盘磁吸快挂架）",
+      "holderId": "OP16",
+      "cells": "3×2 格",
+      "imageConfig": {
+        "aspectRatio": "3:2",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W73_OP16.jpg",
+      "bytes": 422934,
+      "error": null
+    },
+    {
+      "code": "W74",
+      "weapon": "「白芍·续命」纯白陶瓷镀层定制 HK-437（下挂注射榴弹器）",
+      "holderId": "OP17",
+      "cells": "5×2 格",
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W74_OP17.jpg",
+      "bytes": 1868305,
+      "error": null
+    },
+    {
+      "code": "W75",
+      "weapon": "「听风」定制消音 SVCh-49（极轻量化山地精确射手步枪）",
+      "holderId": "OP18",
+      "cells": "6×2 格",
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W75_OP18.jpg",
+      "bytes": 1971562,
+      "error": null
+    },
+    {
+      "code": "W76",
+      "weapon": "「火花塞」改装高频电弧霰弹枪（M4-Super90 工程爆破改型）",
+      "holderId": "OP19",
+      "cells": "5×2 格",
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W76_OP19.jpg",
+      "bytes": 1886673,
+      "error": null
+    },
+    {
+      "code": "W77",
+      "weapon": "「沙暴」短管突击型 AK-29M（沙漠雕花快拆消焰版）",
+      "holderId": "OP20",
+      "cells": "4×2 格",
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W77_OP20.jpg",
+      "bytes": 2021353,
+      "error": null
+    },
+    {
+      "code": "W78",
+      "weapon": "「赤霄」莱茵与瓦尔哈拉联合定制 SIG-49 原型突击步枪",
+      "holderId": "OP21",
+      "cells": "5×2 格",
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W78_OP21.jpg",
+      "bytes": 2022635,
+      "error": null
+    },
+    {
+      "code": "W79",
+      "weapon": "「灰烬制造者」手工重改 ORSIS-T5000M（12.7/.338 双枪管快换版）",
+      "holderId": "OP22",
+      "cells": "7×2 格",
+      "imageConfig": {
+        "aspectRatio": "4:1",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W79_OP22.jpg",
+      "bytes": 1954710,
+      "error": null
+    },
+    {
+      "code": "W80",
+      "weapon": "「折鹤」纯白极简握把供弹紧凑微冲（MP7A5 陶瓷静音定制）",
+      "holderId": "OP23",
+      "cells": "3×2 格",
+      "imageConfig": {
+        "aspectRatio": "3:2",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W80_OP23.jpg",
+      "bytes": 433980,
+      "error": null
+    },
+    {
+      "code": "W81",
+      "weapon": "「红鲤」镀金短管 Vector-49 + 高频碳纤震荡双短刃",
+      "holderId": "OP24",
+      "cells": "3×2 格",
+      "imageConfig": {
+        "aspectRatio": "3:2",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W81_OP24.jpg",
+      "bytes": 450468,
+      "error": null
+    },
+    {
+      "code": "W82",
+      "weapon": "「熊掌」全身防弹盾 + 定制大口径自动霰弹（单手稳持版）",
+      "holderId": "OP25",
+      "cells": "5×2 格",
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W82_OP25.jpg",
+      "bytes": 1971105,
+      "error": null
+    },
+    {
+      "code": "W83",
+      "weapon": "「夜莺之歌」英伦手工胡桃木/钛金混搭定制 P365-Flux49",
+      "holderId": "OP26",
+      "cells": "3×2 格",
+      "imageConfig": {
+        "aspectRatio": "3:2",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W83_OP26.jpg",
+      "bytes": 437673,
+      "error": null
+    },
+    {
+      "code": "W84",
+      "weapon": "「雷公」定制短管 QBZ-241（配飞控导轨联动瞄具）",
+      "holderId": "OP27",
+      "cells": "4×2 格",
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W84_OP27.jpg",
+      "bytes": 1931313,
+      "error": null
+    },
+    {
+      "code": "W85",
+      "weapon": "「曼陀罗」特制气动毒针/实弹双管微声卡宾（MPX-SD 改型）",
+      "holderId": "OP28",
+      "cells": "3×2 格",
+      "imageConfig": {
+        "aspectRatio": "3:2",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W85_OP28.jpg",
+      "bytes": 411156,
+      "error": null
+    },
+    {
+      "code": "W86",
+      "weapon": "「沧澜」全钛防水涂装定制 SR-25M4（海上快艇稳射版）",
+      "holderId": "OP29",
+      "cells": "6×2 格",
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W86_OP29.jpg",
+      "bytes": 1844318,
+      "error": null
+    },
+    {
+      "code": "W87",
+      "weapon": "「断弦」前联邦内卫精锐遗留 AK-29M（加厚机匣+下挂破门短喷）",
+      "holderId": "OP30",
+      "cells": "5×2 格",
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W87_OP30.jpg",
+      "bytes": 2012919,
+      "error": null
+    },
+    {
+      "code": "W88",
+      "weapon": "「游标」全模块化手工魔改 K16A3（5秒快换三口径枪管）",
+      "holderId": "OP31",
+      "cells": "6×2 格",
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W88_OP31.jpg",
+      "bytes": 1984106,
+      "error": null
+    },
+    {
+      "code": "W89",
+      "weapon": "「霓虹双星」紫金阳极氧化双持定制 G26-X（微声快拔版）",
+      "holderId": "OP32",
+      "cells": "2×1 格",
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W89_OP32.jpg",
+      "bytes": 447580,
+      "error": null
+    },
+    {
+      "code": "W90",
+      "weapon": "「秃鹫」轻量化沙漠迷彩 HK-437（1-6x 测距速瞄版）",
+      "holderId": "OP33",
+      "cells": "5×2 格",
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W90_OP33.jpg",
+      "bytes": 2179751,
+      "error": null
+    },
+    {
+      "code": "W91",
+      "weapon": "「银针」定制微声 FN-57 Mk5（白银镀层防身版）",
+      "holderId": "OP34",
+      "cells": "2×1 格",
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W91_OP34.jpg",
+      "bytes": 425828,
+      "error": null
+    },
+    {
+      "code": "W92",
+      "weapon": "「铁锤」重改 M4-Super90 龙息弹专属战术霰弹",
+      "holderId": "OP35",
+      "cells": "5×2 格",
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W92_OP35.jpg",
+      "bytes": 1911284,
+      "error": null
+    },
+    {
+      "code": "W93",
+      "weapon": "「极光」纯白高寒定制 SIG-49 Spear-C（极地冰蓝导光条版）",
+      "holderId": "OP36",
+      "cells": "5×2 格",
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W93_OP36.jpg",
+      "bytes": 2077474,
+      "error": null
+    },
+    {
+      "code": "W94",
+      "weapon": "「赦罪黑钟」纯黑镜面定制 MPX-SD 微声冲锋枪 + 高频电击破甲连枷",
+      "holderId": "OP37",
+      "cells": "3×2 格",
+      "imageConfig": {
+        "aspectRatio": "3:2",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W94_OP37.jpg",
+      "bytes": 433308,
+      "error": null
+    },
+    {
+      "code": "W95",
+      "weapon": "「晚钟·慈悲」黑丝绒消音布包裹定制 SR-25M4（红底十字准星版）",
+      "holderId": "OP38",
+      "cells": "6×2 格",
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W95_OP38.jpg",
+      "bytes": 1833485,
+      "error": null
+    },
+    {
+      "code": "W96",
+      "weapon": "「圣膏·救赎」白银十字镶嵌定制 K16A3 微声短卡宾",
+      "holderId": "OP39",
+      "cells": "5×2 格",
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W96_OP39.jpg",
+      "bytes": 1959762,
+      "error": null
+    },
+    {
+      "code": "W97",
+      "weapon": "「断罪」黑钛重改 M4-Super90 半自动霰弹 + 高频碳钨合金直刀",
+      "holderId": "OP40",
+      "cells": "5×2 格",
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W97_OP40.jpg",
+      "bytes": 2502000,
+      "error": null
+    },
+    {
+      "code": "W98",
+      "weapon": "「无影针」一体消音碳纤定制 HK-437（零金属反光版）",
+      "holderId": "OP41",
+      "cells": "6×2 格",
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W98_OP41.jpg",
+      "bytes": 1774690,
+      "error": null
+    },
+    {
+      "code": "W99",
+      "weapon": "「银狼公爵」莱茵手工孤品定制 SCAR-H Mk22（拉丝银钛机匣版）",
+      "holderId": "OP42",
+      "cells": "5×2 格",
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\weapons\\W99_OP42.jpg",
+      "bytes": 2147224,
+      "error": null
+    }
+  ]
+}

@@ -1,0 +1,129 @@
+{
+  "updatedAt": "2026-11-30T19:23:35.098Z",
+  "model": "gemini-nano-banana-2.1",
+  "group": "rigs",
+  "total": 12,
+  "succeeded": 12,
+  "items": [
+    {
+      "id": "RIG_G1",
+      "group": "rigs",
+      "name": "民用四联轻便胸挂",
+      "tier": "🟢绿",
+      "gridKey": "2×2",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\rigs\\RIG_G1.jpg",
+      "bytes": 113122
+    },
+    {
+      "id": "RIG_G4",
+      "group": "rigs",
+      "name": "荒原皮带式挂包胸挂",
+      "tier": "🟢绿",
+      "gridKey": "2×2",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\rigs\\RIG_G4.jpg",
+      "bytes": 176528
+    },
+    {
+      "id": "RIG_G2",
+      "group": "rigs",
+      "name": "老城民兵帆布携行胸挂",
+      "tier": "🟢绿",
+      "gridKey": "2×2",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\rigs\\RIG_G2.jpg",
+      "bytes": 137247
+    },
+    {
+      "id": "RIG_G3",
+      "group": "rigs",
+      "name": "冲锋枪快拔微胸挂",
+      "tier": "🟢绿",
+      "gridKey": "2×2",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\rigs\\RIG_G3.jpg",
+      "bytes": 132304
+    },
+    {
+      "id": "RIG_B1",
+      "group": "rigs",
+      "name": "铁砧标准步枪战术胸挂",
+      "tier": "🔵蓝",
+      "gridKey": "2×2",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\rigs\\RIG_B1.jpg",
+      "bytes": 138998
+    },
+    {
+      "id": "RIG_B2",
+      "group": "rigs",
+      "name": "北岸长匣突击胸挂",
+      "tier": "🔵蓝",
+      "gridKey": "2×2",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\rigs\\RIG_B2.jpg",
+      "bytes": 86318
+    },
+    {
+      "id": "RIG_B3",
+      "group": "rigs",
+      "name": "医护外勤分格胸挂",
+      "tier": "🔵蓝",
+      "gridKey": "2×2",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\rigs\\RIG_B3.jpg",
+      "bytes": 161087
+    },
+    {
+      "id": "RIG_B4",
+      "group": "rigs",
+      "name": "车轮护航多用途胸挂",
+      "tier": "🔵蓝",
+      "gridKey": "2×2",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\rigs\\RIG_B4.jpg",
+      "bytes": 109059
+    },
+    {
+      "id": "RIG_P1",
+      "group": "rigs",
+      "name": "埃癸斯激光切割全能胸挂",
+      "tier": "🟣紫",
+      "gridKey": "2×2",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\rigs\\RIG_P1.jpg",
+      "bytes": 132528
+    },
+    {
+      "id": "RIG_P2",
+      "group": "rigs",
+      "name": "霜狼重火弹鼓携行胸挂",
+      "tier": "🟣紫",
+      "gridKey": "2×2",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\rigs\\RIG_P2.jpg",
+      "bytes": 141920
+    },
+    {
+      "id": "RIG_P3",
+      "group": "rigs",
+      "name": "夜枭静音微声渗透胸挂",
+      "tier": "🟣紫",
+      "gridKey": "2×2",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\rigs\\RIG_P3.jpg",
+      "bytes": 95726
+    },
+    {
+      "id": "RIG_P4",
+      "group": "rigs",
+      "name": "天穹指挥官大容量胸挂",
+      "tier": "🟣紫",
+      "gridKey": "2×2",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\rigs\\RIG_P4.jpg",
+      "bytes": 130848
+    }
+  ]
+}

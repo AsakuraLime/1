@@ -1,0 +1,89 @@
+{
+  "updatedAt": "2026-11-30T19:23:35.100Z",
+  "model": "gemini-nano-banana-2.1",
+  "group": "backpacks",
+  "total": 8,
+  "succeeded": 8,
+  "items": [
+    {
+      "id": "BAG_G1",
+      "group": "backpacks",
+      "name": "20L 老城民用通勤双肩包",
+      "tier": "🟢绿",
+      "gridKey": "2×2",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\backpacks\\BAG_G1.jpg",
+      "bytes": 121147
+    },
+    {
+      "id": "BAG_G2",
+      "group": "backpacks",
+      "name": "24L 拾荒折叠尼龙突击包",
+      "tier": "🟢绿",
+      "gridKey": "2×2",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\backpacks\\BAG_G2.jpg",
+      "bytes": 99569
+    },
+    {
+      "id": "BAG_B1",
+      "group": "backpacks",
+      "name": "32L 铁砧战术巡逻背包",
+      "tier": "🔵蓝",
+      "gridKey": "2×2",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\backpacks\\BAG_B1.jpg",
+      "bytes": 132281
+    },
+    {
+      "id": "BAG_P1",
+      "group": "backpacks",
+      "name": "48L 霜狼山地重装行军包",
+      "tier": "🟣紫",
+      "gridKey": "2×2",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\backpacks\\BAG_P1.jpg",
+      "bytes": 110596
+    },
+    {
+      "id": "BAG_B2",
+      "group": "backpacks",
+      "name": "38L 克拉托沃工兵装备包",
+      "tier": "🔵蓝",
+      "gridKey": "2×2",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\backpacks\\BAG_B2.jpg",
+      "bytes": 165590
+    },
+    {
+      "id": "BAG_P2",
+      "group": "backpacks",
+      "name": "52L 埃癸斯减重快拆突击背囊",
+      "tier": "🟣紫",
+      "gridKey": "2×2",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\backpacks\\BAG_P2.jpg",
+      "bytes": 142229
+    },
+    {
+      "id": "BAG_Y1",
+      "group": "backpacks",
+      "name": "65L 瓦尔哈拉外骨骼兼容巨型背囊",
+      "tier": "🟡金",
+      "gridKey": "2×2",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\backpacks\\BAG_Y1.jpg",
+      "bytes": 133902
+    },
+    {
+      "id": "BAG_Y2",
+      "group": "backpacks",
+      "name": "58L 黑曜石法拉第屏蔽走私背囊",
+      "tier": "🟡金",
+      "gridKey": "2×2",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\backpacks\\BAG_Y2.jpg",
+      "bytes": 128481
+    }
+  ]
+}

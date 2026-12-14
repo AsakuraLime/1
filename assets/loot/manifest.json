@@ -1,0 +1,5477 @@
+{
+  "updatedAt": "2026-11-28T19:19:39.222Z",
+  "model": "gemini-nano-banana-2.1",
+  "scope": "all",
+  "gridUnitPx": 512,
+  "total": 320,
+  "succeeded": 320,
+  "newlyGenerated": 246,
+  "skippedExisting": 74,
+  "failed": 0,
+  "items": [
+    {
+      "id": "M001",
+      "tier": "🔴红",
+      "name": "十月崩盘前央行黄金压印纪念金砖",
+      "category": "地区镇区藏品",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M001.jpg",
+      "bytes": 53542,
+      "error": null
+    },
+    {
+      "id": "M002",
+      "tier": "🔴红",
+      "name": "新科尔基斯议会纯金珐琅国徽权杖首",
+      "category": "地区镇区藏品",
+      "gridKey": "2×2",
+      "width": 1024,
+      "height": 1024,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M002.jpg",
+      "bytes": 209403,
+      "error": null
+    },
+    {
+      "id": "M003",
+      "tier": "🔴红",
+      "name": "未拆封 4 纳米光刻反射镜组模块",
+      "category": "地区镇区藏品",
+      "gridKey": "2×2",
+      "width": 1024,
+      "height": 1024,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M003.jpg",
+      "bytes": 149762,
+      "error": null
+    },
+    {
+      "id": "M004",
+      "tier": "🔴红",
+      "name": "星海神经图谱全息晶圆母盘",
+      "category": "地区镇区藏品",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M004.jpg",
+      "bytes": 33439,
+      "error": null
+    },
+    {
+      "id": "M005",
+      "tier": "🔴红",
+      "name": "格奥尔基百年地下金库银质浮雕圣像匣",
+      "category": "地区镇区藏品",
+      "gridKey": "2×2",
+      "width": 1024,
+      "height": 1024,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M005.jpg",
+      "bytes": 151945,
+      "error": null
+    },
+    {
+      "id": "M006",
+      "tier": "🔴红",
+      "name": "旧市政档案馆海峡地契铅封金属卷筒",
+      "category": "地区镇区藏品",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M006.jpg",
+      "bytes": 58794,
+      "error": null
+    },
+    {
+      "id": "M007",
+      "tier": "🔴红",
+      "name": "前代冷战潜艇特种声呐阵列核心",
+      "category": "地区镇区藏品",
+      "gridKey": "2×2",
+      "width": 1024,
+      "height": 1024,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M007.jpg",
+      "bytes": 131061,
+      "error": null
+    },
+    {
+      "id": "M008",
+      "tier": "🔴红",
+      "name": "红锚海盗王初代纯金海象牙烟斗匣",
+      "category": "地区镇区藏品",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M008.jpg",
+      "bytes": 74648,
+      "error": null
+    },
+    {
+      "id": "M009",
+      "tier": "🔴红",
+      "name": "瓦尔哈拉微型矢量涡轮核心原型机",
+      "category": "地区镇区藏品",
+      "gridKey": "2×2",
+      "width": 1024,
+      "height": 1024,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M009.jpg",
+      "bytes": 104572,
+      "error": null
+    },
+    {
+      "id": "M010",
+      "tier": "🔴红",
+      "name": "冷战军工铱-铂超导合金标准棒",
+      "category": "地区镇区藏品",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M010.jpg",
+      "bytes": 63887,
+      "error": null
+    },
+    {
+      "id": "M011",
+      "tier": "🔴红",
+      "name": "坠毁隐身机飞行与火控黑匣子",
+      "category": "地区镇区藏品",
+      "gridKey": "2×2",
+      "width": 1024,
+      "height": 1024,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M011.jpg",
+      "bytes": 152981,
+      "error": null
+    },
+    {
+      "id": "M012",
+      "tier": "🔴红",
+      "name": "高加索沙皇时期镀金珐琅镶宝仪式军刀",
+      "category": "地区镇区藏品",
+      "gridKey": "3×1",
+      "width": 1536,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M012.jpg",
+      "bytes": 75478,
+      "error": null
+    },
+    {
+      "id": "M013",
+      "tier": "🔴红",
+      "name": "灰河前线未引爆战术核电池同位素芯体",
+      "category": "地区镇区藏品",
+      "gridKey": "2×2",
+      "width": 1024,
+      "height": 1024,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M013.jpg",
+      "bytes": 129557,
+      "error": null
+    },
+    {
+      "id": "M014",
+      "tier": "🔴红",
+      "name": "北方第4师团纯金加密司令印鉴盒",
+      "category": "地区镇区藏品",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M014.jpg",
+      "bytes": 46433,
+      "error": null
+    },
+    {
+      "id": "M015",
+      "tier": "🔴红",
+      "name": "萨尔马特古油田深井金刚石钻头钻石芯",
+      "category": "地区镇区藏品",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M015.jpg",
+      "bytes": 61147,
+      "error": null
+    },
+    {
+      "id": "M016",
+      "tier": "🔴红",
+      "name": "欧亚跨海输油管网总控加密密钥盘",
+      "category": "地区镇区藏品",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M016.jpg",
+      "bytes": 77920,
+      "error": null
+    },
+    {
+      "id": "M017",
+      "tier": "🔴红",
+      "name": "瓦尔迪家族 18 世纪红宝石金丝怀表与家族徽印",
+      "category": "地区镇区藏品",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M017.jpg",
+      "bytes": 42145,
+      "error": null
+    },
+    {
+      "id": "M018",
+      "tier": "🔴红",
+      "name": "「圣棘」修女会初代纯银荆棘圣骨匣",
+      "category": "地区镇区藏品",
+      "gridKey": "2×2",
+      "width": 1024,
+      "height": 1024,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M018.jpg",
+      "bytes": 225348,
+      "error": null
+    },
+    {
+      "id": "M019",
+      "tier": "🔴红",
+      "name": "军工级便携式卫星加密终端手提箱",
+      "category": "涉密通讯",
+      "gridKey": "3×2",
+      "width": 1536,
+      "height": 1024,
+      "imageConfig": {
+        "aspectRatio": "3:2",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M019.jpg",
+      "bytes": 146234,
+      "error": null
+    },
+    {
+      "id": "M020",
+      "tier": "🔴红",
+      "name": "星海高纯度神经元桥接原浆罐",
+      "category": "尖端医药",
+      "gridKey": "1×2",
+      "width": 512,
+      "height": 1024,
+      "imageConfig": {
+        "aspectRatio": "9:16",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M020.jpg",
+      "bytes": 57091,
+      "error": null
+    },
+    {
+      "id": "M021",
+      "tier": "🔴红",
+      "name": "「白帆」离岸私钥硬钱包与寡头黑金总账",
+      "category": "黑金证物",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M021.jpg",
+      "bytes": 34060,
+      "error": null
+    },
+    {
+      "id": "M022",
+      "tier": "🔴红",
+      "name": "白十字特级干细胞速生创伤救护箱",
+      "category": "顶级医疗",
+      "gridKey": "2×2",
+      "width": 1024,
+      "height": 1024,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M022.jpg",
+      "bytes": 131993,
+      "error": null
+    },
+    {
+      "id": "M023",
+      "tier": "🔴红",
+      "name": "「天平座」未激活高阶赏金空白黑卡",
+      "category": "黑金凭证",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M023.jpg",
+      "bytes": 27371,
+      "error": null
+    },
+    {
+      "id": "M024",
+      "tier": "🔴红",
+      "name": "莱茵-斯太尔下一代激光测距弹道火控仪",
+      "category": "光学奇观",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M024.jpg",
+      "bytes": 44129,
+      "error": null
+    },
+    {
+      "id": "M025",
+      "tier": "🔴红",
+      "name": "海风 AI 深伪电诈园母盘与全量肉鸡库",
+      "category": "灰产证据",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M025.jpg",
+      "bytes": 77689,
+      "error": null
+    },
+    {
+      "id": "M026",
+      "tier": "🔴红",
+      "name": "「脊龙-III」军工级全脊柱神经主控匣",
+      "category": "强化核心",
+      "gridKey": "2×2",
+      "width": 1024,
+      "height": 1024,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M026.jpg",
+      "bytes": 134347,
+      "error": null
+    },
+    {
+      "id": "M027",
+      "tier": "🔴红",
+      "name": "高浓缩武器级铀-钛穿甲合金坯料块",
+      "category": "稀有矿料",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M027.jpg",
+      "bytes": 62482,
+      "error": null
+    },
+    {
+      "id": "M028",
+      "tier": "🔴红",
+      "name": "十月前国防部全境地下掩体总工程图纸微缩胶片箱",
+      "category": "战略情报",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M028.jpg",
+      "bytes": 73942,
+      "error": null
+    },
+    {
+      "id": "M029",
+      "tier": "🔴红",
+      "name": "白帆暗盘行金库总控生物磁卡",
+      "category": "绝密门卡",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M029.jpg",
+      "bytes": 41814,
+      "error": null
+    },
+    {
+      "id": "M030",
+      "tier": "🔴红",
+      "name": "星海白塔负三层神经核心室黑卡",
+      "category": "绝密门卡",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M030.jpg",
+      "bytes": 34143,
+      "error": null
+    },
+    {
+      "id": "M031",
+      "tier": "🔴红",
+      "name": "莱茵-斯太尔原型军械试验库红卡",
+      "category": "绝密门卡",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M031.jpg",
+      "bytes": 36983,
+      "error": null
+    },
+    {
+      "id": "M032",
+      "tier": "🔴红",
+      "name": "半淹潜艇洞库鱼雷舱封存门禁卡",
+      "category": "绝密门卡",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M032.jpg",
+      "bytes": 32466,
+      "error": null
+    },
+    {
+      "id": "M033",
+      "tier": "🔴红",
+      "name": "盾构-12 战略同位素冷库主门卡",
+      "category": "绝密门卡",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M033.jpg",
+      "bytes": 36314,
+      "error": null
+    },
+    {
+      "id": "M034",
+      "tier": "🔴红",
+      "name": "盾构-07 深层指挥掩体核爆门磁卡",
+      "category": "绝密门卡",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M034.jpg",
+      "bytes": 24643,
+      "error": null
+    },
+    {
+      "id": "M035",
+      "tier": "🔴红",
+      "name": "北方内卫军前线地下指挥部密码红卡",
+      "category": "绝密门卡",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M035.jpg",
+      "bytes": 50249,
+      "error": null
+    },
+    {
+      "id": "M036",
+      "tier": "🔴红",
+      "name": "白十字总院特级移植冷库管理员卡",
+      "category": "绝密门卡",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M036.jpg",
+      "bytes": 29918,
+      "error": null
+    },
+    {
+      "id": "M037",
+      "tier": "🔴红",
+      "name": "海妖宫顶层水下贵宾暗房贵宾黑卡",
+      "category": "绝密门卡",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M037.jpg",
+      "bytes": 24636,
+      "error": null
+    },
+    {
+      "id": "M038",
+      "tier": "🔴红",
+      "name": "瓦尔迪酒庄地下密室与潜艇闸口卡",
+      "category": "绝密门卡",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M038.jpg",
+      "bytes": 36563,
+      "error": null
+    },
+    {
+      "id": "M039",
+      "tier": "🔴红",
+      "name": "「凤凰」全效再生与瞬间止血军工注射笔",
+      "category": "红色巅峰针剂",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M039.jpg",
+      "bytes": 20258,
+      "error": null
+    },
+    {
+      "id": "M040",
+      "tier": "🔴红",
+      "name": "「阿瑞斯」神经超频与痛觉阻滞剂",
+      "category": "红色巅峰针剂",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M040.jpg",
+      "bytes": 27844,
+      "error": null
+    },
+    {
+      "id": "M041",
+      "tier": "🔴红",
+      "name": "星海「零排异」全脊柱基因稳定针剂",
+      "category": "红色巅峰针剂",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M041.jpg",
+      "bytes": 24726,
+      "error": null
+    },
+    {
+      "id": "M042",
+      "tier": "🔴红",
+      "name": "「幽灵」红外热特征压制与心率降频剂",
+      "category": "红色巅峰针剂",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M042.jpg",
+      "bytes": 15602,
+      "error": null
+    },
+    {
+      "id": "M043",
+      "tier": "🔴红",
+      "name": "「泰坦-X」极限骨骼肌肉瞬时增压针",
+      "category": "红色巅峰针剂",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M043.jpg",
+      "bytes": 24776,
+      "error": null
+    },
+    {
+      "id": "M044",
+      "tier": "🔴红",
+      "name": "白十字「起死回生」强心电激活急救液",
+      "category": "红色巅峰针剂",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M044.jpg",
+      "bytes": 27802,
+      "error": null
+    },
+    {
+      "id": "M045",
+      "tier": "🔴红",
+      "name": "「夜隼」暗夜视觉神经敏化微针剂",
+      "category": "红色巅峰针剂",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M045.jpg",
+      "bytes": 13784,
+      "error": null
+    },
+    {
+      "id": "M046",
+      "tier": "🟡金",
+      "name": "加密战术信息终端（完好成品）",
+      "category": "核心功能",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M046.jpg",
+      "bytes": 33363,
+      "error": null
+    },
+    {
+      "id": "M047",
+      "tier": "🟡金",
+      "name": "黑曜石自动化母港 B 区保税仓金卡",
+      "category": "金色门卡",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M047.jpg",
+      "bytes": 46447,
+      "error": null
+    },
+    {
+      "id": "M048",
+      "tier": "🟡金",
+      "name": "瓦尔哈拉风洞整备厂动力组件库门卡",
+      "category": "金色门卡",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M048.jpg",
+      "bytes": 36742,
+      "error": null
+    },
+    {
+      "id": "M049",
+      "tier": "🟡金",
+      "name": "天穹频谱测试塔机房电子卡",
+      "category": "金色门卡",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M049.jpg",
+      "bytes": 36519,
+      "error": null
+    },
+    {
+      "id": "M050",
+      "tier": "🟡金",
+      "name": "埃癸斯特种材料织造厂插板检验室卡",
+      "category": "金色门卡",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M050.jpg",
+      "bytes": 44888,
+      "error": null
+    },
+    {
+      "id": "M051",
+      "tier": "🟡金",
+      "name": "水星交易所白鲸湾分店 VIP 保管箱卡",
+      "category": "金色门卡",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M051.jpg",
+      "bytes": 28443,
+      "error": null
+    },
+    {
+      "id": "M052",
+      "tier": "🟡金",
+      "name": "红锚无主集装箱暗拍仓锁库金卡",
+      "category": "金色门卡",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M052.jpg",
+      "bytes": 37218,
+      "error": null
+    },
+    {
+      "id": "M053",
+      "tier": "🟡金",
+      "name": "天平座清算行物证封存库权限卡",
+      "category": "金色门卡",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M053.jpg",
+      "bytes": 33340,
+      "error": null
+    },
+    {
+      "id": "M054",
+      "tier": "🟡金",
+      "name": "沃尔科夫石化地下防爆总控室门卡",
+      "category": "金色门卡",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M054.jpg",
+      "bytes": 43060,
+      "error": null
+    },
+    {
+      "id": "M055",
+      "tier": "🟡金",
+      "name": "铁门水电大坝机房与暗网矿场通道卡",
+      "category": "金色门卡",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M055.jpg",
+      "bytes": 28589,
+      "error": null
+    },
+    {
+      "id": "M056",
+      "tier": "🟡金",
+      "name": "巨人之眼雷达站地库核心门禁卡",
+      "category": "金色门卡",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M056.jpg",
+      "bytes": 37725,
+      "error": null
+    },
+    {
+      "id": "M057",
+      "tier": "🟡金",
+      "name": "三号洲际输油堡垒物资库通行卡",
+      "category": "金色门卡",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M057.jpg",
+      "bytes": 53348,
+      "error": null
+    },
+    {
+      "id": "M058",
+      "tier": "🟡金",
+      "name": "长生泉再生公馆贵宾加密档案室卡",
+      "category": "金色门卡",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M058.jpg",
+      "bytes": 39227,
+      "error": null
+    },
+    {
+      "id": "M059",
+      "tier": "🟡金",
+      "name": "「猛犸」重型脊柱耐受与稳枪注射剂",
+      "category": "金色军规针剂",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M059.jpg",
+      "bytes": 23167,
+      "error": null
+    },
+    {
+      "id": "M060",
+      "tier": "🟡金",
+      "name": "「凝血皇」战地快速血管封堵针",
+      "category": "金色军规针剂",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M060.jpg",
+      "bytes": 24308,
+      "error": null
+    },
+    {
+      "id": "M061",
+      "tier": "🟡金",
+      "name": "「猎豹」高频反应与肾上腺素合剂",
+      "category": "金色军规针剂",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M061.jpg",
+      "bytes": 26779,
+      "error": null
+    },
+    {
+      "id": "M062",
+      "tier": "🟡金",
+      "name": "「清醒梦」高浓镇定与神经防震荡针",
+      "category": "金色军规针剂",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M062.jpg",
+      "bytes": 21045,
+      "error": null
+    },
+    {
+      "id": "M063",
+      "tier": "🟡金",
+      "name": "「铁壁」肌肉痛阈值锁死止痛针",
+      "category": "金色军规针剂",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M063.jpg",
+      "bytes": 18445,
+      "error": null
+    },
+    {
+      "id": "M064",
+      "tier": "🟡金",
+      "name": "星海「脊龙」长效神经抗排异针剂盒（4支）",
+      "category": "金色军规针剂",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M064.jpg",
+      "bytes": 39053,
+      "error": null
+    },
+    {
+      "id": "M065",
+      "tier": "🟡金",
+      "name": "「清道夫」抗辐射与重金属排毒螯合针",
+      "category": "金色军规针剂",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M065.jpg",
+      "bytes": 24061,
+      "error": null
+    },
+    {
+      "id": "M066",
+      "tier": "🟡金",
+      "name": "「雪橇犬」极地抗寒与微循环防冻针",
+      "category": "金色军规针剂",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M066.jpg",
+      "bytes": 25458,
+      "error": null
+    },
+    {
+      "id": "M067",
+      "tier": "🟡金",
+      "name": "「破雾」高压支气管扩张抗毒气针剂",
+      "category": "金色军规针剂",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M067.jpg",
+      "bytes": 24107,
+      "error": null
+    },
+    {
+      "id": "M068",
+      "tier": "🟡金",
+      "name": "「白银之血」人工合成代用血浆扩容剂",
+      "category": "金色军规针剂",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M068.jpg",
+      "bytes": 52907,
+      "error": null
+    },
+    {
+      "id": "M069",
+      "tier": "🟡金",
+      "name": "瑞士崩盘前典藏机械飞返计时腕表",
+      "category": "地区金色藏品",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M069.jpg",
+      "bytes": 38351,
+      "error": null
+    },
+    {
+      "id": "M070",
+      "tier": "🟡金",
+      "name": "新科尔基斯央行银质纪念币礼盒（12枚）",
+      "category": "地区金色藏品",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M070.jpg",
+      "bytes": 78051,
+      "error": null
+    },
+    {
+      "id": "M071",
+      "tier": "🟡金",
+      "name": "瓦尔哈拉风洞钛合金精密压气机叶盘",
+      "category": "地区金色藏品",
+      "gridKey": "2×2",
+      "width": 1024,
+      "height": 1024,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M071.jpg",
+      "bytes": 110926,
+      "error": null
+    },
+    {
+      "id": "M072",
+      "tier": "🟡金",
+      "name": "星海实验室 18K 镀金单晶神经晶棒",
+      "category": "地区金色藏品",
+      "gridKey": "1×2",
+      "width": 512,
+      "height": 1024,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M072.jpg",
+      "bytes": 58704,
+      "error": null
+    },
+    {
+      "id": "M073",
+      "tier": "🟡金",
+      "name": "格奥尔基百年老酒馆手绘纯铜蒸馏酒壶",
+      "category": "地区金色藏品",
+      "gridKey": "2×2",
+      "width": 1024,
+      "height": 1024,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M073.jpg",
+      "bytes": 97736,
+      "error": null
+    },
+    {
+      "id": "M074",
+      "tier": "🟡金",
+      "name": "前代市政厅失窃镀金雕花青铜座钟",
+      "category": "地区金色藏品",
+      "gridKey": "2×2",
+      "width": 1024,
+      "height": 1024,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M074.jpg",
+      "bytes": 147616,
+      "error": null
+    },
+    {
+      "id": "M075",
+      "tier": "🟡金",
+      "name": "红锚走私船长镀金六分仪航海礼盒",
+      "category": "地区金色藏品",
+      "gridKey": "2×2",
+      "width": 1024,
+      "height": 1024,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M075.jpg",
+      "bytes": 108996,
+      "error": null
+    },
+    {
+      "id": "M076",
+      "tier": "🟡金",
+      "name": "黑曜石远洋巨轮纯银船铃纪念徽章箱",
+      "category": "地区金色藏品",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M076.jpg",
+      "bytes": 44021,
+      "error": null
+    },
+    {
+      "id": "M077",
+      "tier": "🟡金",
+      "name": "沃尔科夫首席总工纯金游标卡尺礼盒",
+      "category": "地区金色藏品",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M077.jpg",
+      "bytes": 70668,
+      "error": null
+    },
+    {
+      "id": "M078",
+      "tier": "🟡金",
+      "name": "高精密数控五轴微雕刀头与膛线拉刀组",
+      "category": "地区金色藏品",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M078.jpg",
+      "bytes": 50505,
+      "error": null
+    },
+    {
+      "id": "M079",
+      "tier": "🟡金",
+      "name": "喀拉山冷战雷达站纯银高纯度波导管",
+      "category": "地区金色藏品",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M079.jpg",
+      "bytes": 51013,
+      "error": null
+    },
+    {
+      "id": "M080",
+      "tier": "🟡金",
+      "name": "前代机械式精密潜望防空测距经纬仪",
+      "category": "地区金色藏品",
+      "gridKey": "2×2",
+      "width": 1024,
+      "height": 1024,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M080.jpg",
+      "bytes": 107539,
+      "error": null
+    },
+    {
+      "id": "M081",
+      "tier": "🟡金",
+      "name": "灰河前线未拆封金印高级军官慰问勋章盒",
+      "category": "地区金色藏品",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M081.jpg",
+      "bytes": 50825,
+      "error": null
+    },
+    {
+      "id": "M082",
+      "tier": "🟡金",
+      "name": "前联邦加密机械转轮密码机残本",
+      "category": "地区金色藏品",
+      "gridKey": "2×2",
+      "width": 1024,
+      "height": 1024,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M082.jpg",
+      "bytes": 161607,
+      "error": null
+    },
+    {
+      "id": "M083",
+      "tier": "🟡金",
+      "name": "萨尔马特油原初代井喷纯金钻头模型",
+      "category": "地区金色藏品",
+      "gridKey": "2×2",
+      "width": 1024,
+      "height": 1024,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M083.jpg",
+      "bytes": 92128,
+      "error": null
+    },
+    {
+      "id": "M084",
+      "tier": "🟡金",
+      "name": "戈壁古驿站出土镶银青铜波斯星盘",
+      "category": "地区金色藏品",
+      "gridKey": "2×2",
+      "width": 1024,
+      "height": 1024,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M084.jpg",
+      "bytes": 247911,
+      "error": null
+    },
+    {
+      "id": "M085",
+      "tier": "🟡金",
+      "name": "瓦尔迪庄园 1998 年份珍藏级铂金封口白兰地",
+      "category": "地区金色藏品",
+      "gridKey": "1×2",
+      "width": 512,
+      "height": 1024,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M085.jpg",
+      "bytes": 59339,
+      "error": null
+    },
+    {
+      "id": "M086",
+      "tier": "🟡金",
+      "name": "南岸修道院手抄羊皮纸鎏金插画诗集箱",
+      "category": "地区金色藏品",
+      "gridKey": "2×2",
+      "width": 1024,
+      "height": 1024,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M086.jpg",
+      "bytes": 194592,
+      "error": null
+    },
+    {
+      "id": "M087",
+      "tier": "🟡金",
+      "name": "法拉第全频段电磁屏蔽收纳袋（军规）",
+      "category": "反追踪器材",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M087.jpg",
+      "bytes": 77075,
+      "error": null
+    },
+    {
+      "id": "M088",
+      "tier": "🟡金",
+      "name": "高纯度矢量喷气微涡轮合成推进剂罐（双联）",
+      "category": "动力补给",
+      "gridKey": "1×2",
+      "width": 512,
+      "height": 1024,
+      "imageConfig": {
+        "aspectRatio": "9:16",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M088.jpg",
+      "bytes": 46048,
+      "error": null
+    },
+    {
+      "id": "M089",
+      "tier": "🟡金",
+      "name": "双目军规热成像与低光融合核心组件",
+      "category": "光学硬件",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M089.jpg",
+      "bytes": 64951,
+      "error": null
+    },
+    {
+      "id": "M090",
+      "tier": "🟡金",
+      "name": "跳频加密军用战术电台主机",
+      "category": "军规电子",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M090.jpg",
+      "bytes": 63833,
+      "error": null
+    },
+    {
+      "id": "M091",
+      "tier": "🟡金",
+      "name": "埃癸斯 6 级碳化硅陶瓷独立防弹插板（全新）",
+      "category": "防弹插板",
+      "gridKey": "2×2",
+      "width": 1024,
+      "height": 1024,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M091.jpg",
+      "bytes": 97431,
+      "error": null
+    },
+    {
+      "id": "M092",
+      "tier": "🟡金",
+      "name": "军用无声热熔破门切割焊枪套装",
+      "category": "工程破局",
+      "gridKey": "2×2",
+      "width": 1024,
+      "height": 1024,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M092.jpg",
+      "bytes": 121082,
+      "error": null
+    },
+    {
+      "id": "M093",
+      "tier": "🟡金",
+      "name": "空投高精度 GPS 测绘陀螺稳定单元",
+      "category": "涉密硬件",
+      "gridKey": "2×2",
+      "width": 1024,
+      "height": 1024,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M093.jpg",
+      "bytes": 154933,
+      "error": null
+    },
+    {
+      "id": "M094",
+      "tier": "🟡金",
+      "name": "黑曜石航运特批全境电子清关通行卡",
+      "category": "通行凭证",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M094.jpg",
+      "bytes": 39426,
+      "error": null
+    },
+    {
+      "id": "M095",
+      "tier": "🟡金",
+      "name": "军规无烟低温高速发射药密封桶",
+      "category": "弹药原料",
+      "gridKey": "2×2",
+      "width": 1024,
+      "height": 1024,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M095.jpg",
+      "bytes": 97143,
+      "error": null
+    },
+    {
+      "id": "M096",
+      "tier": "🟡金",
+      "name": "特种高纯氟化制冷压缩机芯",
+      "category": "工业紧俏",
+      "gridKey": "2×2",
+      "width": 1024,
+      "height": 1024,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M096.jpg",
+      "bytes": 123919,
+      "error": null
+    },
+    {
+      "id": "M097",
+      "tier": "🟡金",
+      "name": "外籍高管空白可写入加密指纹假证件包",
+      "category": "潜入器材",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M097.jpg",
+      "bytes": 25880,
+      "error": null
+    },
+    {
+      "id": "M098",
+      "tier": "🟡金",
+      "name": "「黑血」高硫重质原油提纯催化柱",
+      "category": "能源化工",
+      "gridKey": "1×2",
+      "width": 512,
+      "height": 1024,
+      "imageConfig": {
+        "aspectRatio": "9:16",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M098.jpg",
+      "bytes": 62728,
+      "error": null
+    },
+    {
+      "id": "M099",
+      "tier": "🟡金",
+      "name": "军用宽带频谱扫频与针孔窃听探测器",
+      "category": "情报器材",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M099.jpg",
+      "bytes": 42371,
+      "error": null
+    },
+    {
+      "id": "M100",
+      "tier": "🟡金",
+      "name": "冷链封存未污染高纯度战地血清凝血包",
+      "category": "高端医疗",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M100.jpg",
+      "bytes": 75608,
+      "error": null
+    },
+    {
+      "id": "M101",
+      "tier": "🟡金",
+      "name": "地下算力矿场水冷超频加密算力板",
+      "category": "灰产硬件",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M101.jpg",
+      "bytes": 87439,
+      "error": null
+    },
+    {
+      "id": "M102",
+      "tier": "🟡金",
+      "name": "莱茵高精度激光弹道风速测定微站",
+      "category": "军工器材",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M102.jpg",
+      "bytes": 45408,
+      "error": null
+    },
+    {
+      "id": "M103",
+      "tier": "🟡金",
+      "name": "重型静音液压破门顶撑器",
+      "category": "工程破局",
+      "gridKey": "3×1",
+      "width": 1536,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M103.jpg",
+      "bytes": 70756,
+      "error": null
+    },
+    {
+      "id": "M104",
+      "tier": "🟡金",
+      "name": "便携式野战便携无人机反制干扰枪芯模块",
+      "category": "电子对抗",
+      "gridKey": "2×2",
+      "width": 1024,
+      "height": 1024,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M104.jpg",
+      "bytes": 133320,
+      "error": null
+    },
+    {
+      "id": "M105",
+      "tier": "🟡金",
+      "name": "黑市未登记高密军用电池阵列箱",
+      "category": "动力储能",
+      "gridKey": "2×2",
+      "width": 1024,
+      "height": 1024,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M105.jpg",
+      "bytes": 160307,
+      "error": null
+    },
+    {
+      "id": "M106",
+      "tier": "🟡金",
+      "name": "红锚地下赌场高面额纯钛防伪筹码盒",
+      "category": "黑金筹码",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M106.jpg",
+      "bytes": 74409,
+      "error": null
+    },
+    {
+      "id": "M107",
+      "tier": "🟡金",
+      "name": "星海生物微型神经修复纳米缝合仪",
+      "category": "顶级医疗",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M107.jpg",
+      "bytes": 40390,
+      "error": null
+    },
+    {
+      "id": "M108",
+      "tier": "🟡金",
+      "name": "前代防核生化正压空气滤清核心罐（金标）",
+      "category": "生存硬件",
+      "gridKey": "2×2",
+      "width": 1024,
+      "height": 1024,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M108.jpg",
+      "bytes": 71449,
+      "error": null
+    },
+    {
+      "id": "M109",
+      "tier": "🟡金",
+      "name": "跨海隐身走私快艇卫星导航与消磁控制盒",
+      "category": "航运硬件",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M109.jpg",
+      "bytes": 75407,
+      "error": null
+    },
+    {
+      "id": "M110",
+      "tier": "🟡金",
+      "name": "白十字特批空运医疗急救信标强效增程器",
+      "category": "保单增效",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M110.jpg",
+      "bytes": 32917,
+      "error": null
+    },
+    {
+      "id": "M111",
+      "tier": "🟣紫",
+      "name": "破损碎屏信息终端（损坏待修）",
+      "category": "核心功能",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M111.jpg",
+      "bytes": 35428,
+      "error": null
+    },
+    {
+      "id": "M112",
+      "tier": "🟣紫",
+      "name": "高精度微电路主板",
+      "category": "终端材料",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M112.jpg",
+      "bytes": 32849,
+      "error": null
+    },
+    {
+      "id": "M113",
+      "tier": "🟣紫",
+      "name": "抗眩光防弹触控屏模组",
+      "category": "终端材料",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M113.jpg",
+      "bytes": 28226,
+      "error": null
+    },
+    {
+      "id": "M114",
+      "tier": "🟣紫",
+      "name": "加密基带通讯芯片",
+      "category": "终端材料",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M114.jpg",
+      "bytes": 30924,
+      "error": null
+    },
+    {
+      "id": "M115",
+      "tier": "🟣紫",
+      "name": "军规固态高密电池组",
+      "category": "终端材料",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M115.jpg",
+      "bytes": 27921,
+      "error": null
+    },
+    {
+      "id": "M116",
+      "tier": "🟣紫",
+      "name": "天鹅绒私人游艇码头 3 号锚泊库铜钥匙",
+      "category": "地区机械钥匙",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M116.jpg",
+      "bytes": 33495,
+      "error": null
+    },
+    {
+      "id": "M117",
+      "tier": "🟣紫",
+      "name": "圣索菲亚歌剧院后台贵宾化妆间钥匙",
+      "category": "地区机械钥匙",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M117.jpg",
+      "bytes": 21607,
+      "error": null
+    },
+    {
+      "id": "M118",
+      "tier": "🟣紫",
+      "name": "白鲸湾外包大厅 204 档案铁门钥匙",
+      "category": "地区机械钥匙",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M118.jpg",
+      "bytes": 24728,
+      "error": null
+    },
+    {
+      "id": "M119",
+      "tier": "🟣紫",
+      "name": "折翼天使备勤基地整备二库挂锁钥匙",
+      "category": "地区机械钥匙",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M119.jpg",
+      "bytes": 20680,
+      "error": null
+    },
+    {
+      "id": "M120",
+      "tier": "🟣紫",
+      "name": "弹壳与玫瑰地下酒吧酒窖暗门钥匙",
+      "category": "地区机械钥匙",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M120.jpg",
+      "bytes": 19444,
+      "error": null
+    },
+    {
+      "id": "M121",
+      "tier": "🟣紫",
+      "name": "黑铁私人改枪工坊地下零件库房钥匙",
+      "category": "地区机械钥匙",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M121.jpg",
+      "bytes": 26101,
+      "error": null
+    },
+    {
+      "id": "M122",
+      "tier": "🟣紫",
+      "name": "红锚三号浮船坞轮机舱重铁门钥匙",
+      "category": "地区机械钥匙",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M122.jpg",
+      "bytes": 30882,
+      "error": null
+    },
+    {
+      "id": "M123",
+      "tier": "🟣紫",
+      "name": "红锚鬼市地下三号暗格储物箱钥匙",
+      "category": "地区机械钥匙",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M123.jpg",
+      "bytes": 27908,
+      "error": null
+    },
+    {
+      "id": "M124",
+      "tier": "🟣紫",
+      "name": "三号十万吨干船坞吊车控制塔钥匙",
+      "category": "地区机械钥匙",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M124.jpg",
+      "bytes": 26019,
+      "error": null
+    },
+    {
+      "id": "M125",
+      "tier": "🟣紫",
+      "name": "封存精密冶金车间工具库防盗钥匙",
+      "category": "地区机械钥匙",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M125.jpg",
+      "bytes": 22070,
+      "error": null
+    },
+    {
+      "id": "M126",
+      "tier": "🟣紫",
+      "name": "白桦高山矿业镇爆破器材库钥匙",
+      "category": "地区机械钥匙",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M126.jpg",
+      "bytes": 34536,
+      "error": null
+    },
+    {
+      "id": "M127",
+      "tier": "🟣紫",
+      "name": "北方重工局山地转运库 4 号铁门钥匙",
+      "category": "地区机械钥匙",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M127.jpg",
+      "bytes": 32612,
+      "error": null
+    },
+    {
+      "id": "M128",
+      "tier": "🟣紫",
+      "name": "半塌市立第一医院地下药房铁栅钥匙",
+      "category": "地区机械钥匙",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M128.jpg",
+      "bytes": 18721,
+      "error": null
+    },
+    {
+      "id": "M129",
+      "tier": "🟣紫",
+      "name": "灰河折骨签单行地下暗牢与物证箱钥匙",
+      "category": "地区机械钥匙",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M129.jpg",
+      "bytes": 21556,
+      "error": null
+    },
+    {
+      "id": "M130",
+      "tier": "🟣紫",
+      "name": "戈壁十里铺油罐车维修库后门钥匙",
+      "category": "地区机械钥匙",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M130.jpg",
+      "bytes": 25422,
+      "error": null
+    },
+    {
+      "id": "M131",
+      "tier": "🟣紫",
+      "name": "黑血谷土炼镇账房铁皮柜钥匙",
+      "category": "地区机械钥匙",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M131.jpg",
+      "bytes": 31105,
+      "error": null
+    },
+    {
+      "id": "M132",
+      "tier": "🟣紫",
+      "name": "玫瑰山庄地下酒窖与保安室通行钥匙",
+      "category": "地区机械钥匙",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M132.jpg",
+      "bytes": 28565,
+      "error": null
+    },
+    {
+      "id": "M133",
+      "tier": "🟣紫",
+      "name": "蔚蓝悬崖疗养院海蚀洞秘库钥匙",
+      "category": "地区机械钥匙",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M133.jpg",
+      "bytes": 28457,
+      "error": null
+    },
+    {
+      "id": "M134",
+      "tier": "🟣紫",
+      "name": "军规吗啡-合成强效镇痛自动注射笔",
+      "category": "紫色实用针剂",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M134.jpg",
+      "bytes": 19137,
+      "error": null
+    },
+    {
+      "id": "M135",
+      "tier": "🟣紫",
+      "name": "黑市走私未标号神经兴奋剂安瓿组",
+      "category": "紫色实用针剂",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M135.jpg",
+      "bytes": 28872,
+      "error": null
+    },
+    {
+      "id": "M136",
+      "tier": "🟣紫",
+      "name": "便携速效内出血止血凝胶注射针",
+      "category": "紫色实用针剂",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M136.jpg",
+      "bytes": 19294,
+      "error": null
+    },
+    {
+      "id": "M137",
+      "tier": "🟣紫",
+      "name": "高压战场抗破伤风与广谱抗菌强力针",
+      "category": "紫色实用针剂",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M137.jpg",
+      "bytes": 24872,
+      "error": null
+    },
+    {
+      "id": "M138",
+      "tier": "🟣紫",
+      "name": "战术高纯度葡萄糖-电解质快速恢复液针",
+      "category": "紫色实用针剂",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M138.jpg",
+      "bytes": 23594,
+      "error": null
+    },
+    {
+      "id": "M139",
+      "tier": "🟣紫",
+      "name": "低阶神经抗排异应急缓冲微针（单支）",
+      "category": "紫色实用针剂",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M139.jpg",
+      "bytes": 19845,
+      "error": null
+    },
+    {
+      "id": "M140",
+      "tier": "🟣紫",
+      "name": "防晕动与高空/快艇抗眩晕稳定注射剂",
+      "category": "紫色实用针剂",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M140.jpg",
+      "bytes": 19763,
+      "error": null
+    },
+    {
+      "id": "M141",
+      "tier": "🟣紫",
+      "name": "骨膜局部麻醉与接骨辅助微针管",
+      "category": "紫色实用针剂",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M141.jpg",
+      "bytes": 14948,
+      "error": null
+    },
+    {
+      "id": "M142",
+      "tier": "🟣紫",
+      "name": "黑市廉价高浓肾上腺素注射针",
+      "category": "紫色实用针剂",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M142.jpg",
+      "bytes": 16958,
+      "error": null
+    },
+    {
+      "id": "M143",
+      "tier": "🟣紫",
+      "name": "强效抗过敏与毒虫蛇咬应急中和针",
+      "category": "紫色实用针剂",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M143.jpg",
+      "bytes": 28152,
+      "error": null
+    },
+    {
+      "id": "M144",
+      "tier": "🟣紫",
+      "name": "「夜枭」强效咖啡因-莫达非尼长效清醒针",
+      "category": "紫色实用针剂",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M144.jpg",
+      "bytes": 19878,
+      "error": null
+    },
+    {
+      "id": "M145",
+      "tier": "🟣紫",
+      "name": "低温热损伤与电弧灼伤表皮修护凝胶针",
+      "category": "紫色实用针剂",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M145.jpg",
+      "bytes": 18066,
+      "error": null
+    },
+    {
+      "id": "M146",
+      "tier": "🟣紫",
+      "name": "新科尔基斯旧市政厅黄铜镀银拆信刀匣",
+      "category": "地区紫色藏品",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M146.jpg",
+      "bytes": 61641,
+      "error": null
+    },
+    {
+      "id": "M147",
+      "tier": "🟣紫",
+      "name": "圣索菲亚歌剧院绝版纯铜歌剧望远镜",
+      "category": "地区紫色藏品",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M147.jpg",
+      "bytes": 30822,
+      "error": null
+    },
+    {
+      "id": "M148",
+      "tier": "🟣紫",
+      "name": "瓦尔哈拉航空学院退役纯银机身徽章盒",
+      "category": "地区紫色藏品",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M148.jpg",
+      "bytes": 24420,
+      "error": null
+    },
+    {
+      "id": "M149",
+      "tier": "🟣紫",
+      "name": "星海研发早期微型硅晶圆艺术镇纸",
+      "category": "地区紫色藏品",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M149.jpg",
+      "bytes": 32146,
+      "error": null
+    },
+    {
+      "id": "M150",
+      "tier": "🟣紫",
+      "name": "格奥尔基百年手工鎏金铜质咖啡磨豆机",
+      "category": "地区紫色藏品",
+      "gridKey": "1×2",
+      "width": 512,
+      "height": 1024,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M150.jpg",
+      "bytes": 58529,
+      "error": null
+    },
+    {
+      "id": "M151",
+      "tier": "🟣紫",
+      "name": "老电车厂 1986 年份铜制站台机械打票机",
+      "category": "地区紫色藏品",
+      "gridKey": "2×2",
+      "width": 1024,
+      "height": 1024,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M151.jpg",
+      "bytes": 120581,
+      "error": null
+    },
+    {
+      "id": "M152",
+      "tier": "🟣紫",
+      "name": "红锚老渔港红珊瑚镶银指南针盒",
+      "category": "地区紫色藏品",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M152.jpg",
+      "bytes": 51419,
+      "error": null
+    },
+    {
+      "id": "M153",
+      "tier": "🟣紫",
+      "name": "前海事法庭绝版青铜船锚墨水台",
+      "category": "地区紫色藏品",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M153.jpg",
+      "bytes": 59748,
+      "error": null
+    },
+    {
+      "id": "M154",
+      "tier": "🟣紫",
+      "name": "沃尔科夫重工劳模纪念纯银蒸汽机车模型",
+      "category": "地区紫色藏品",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M154.jpg",
+      "bytes": 84649,
+      "error": null
+    },
+    {
+      "id": "M155",
+      "tier": "🟣紫",
+      "name": "前代冶金实验室天然晶体钛矿石标本匣",
+      "category": "地区紫色藏品",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M155.jpg",
+      "bytes": 86844,
+      "error": null
+    },
+    {
+      "id": "M156",
+      "tier": "🟣紫",
+      "name": "喀拉山高加索手工镶银号角酒器",
+      "category": "地区紫色藏品",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M156.jpg",
+      "bytes": 53839,
+      "error": null
+    },
+    {
+      "id": "M157",
+      "tier": "🟣紫",
+      "name": "铁门水坝落成纯铜浮雕纪念碑牌",
+      "category": "地区紫色藏品",
+      "gridKey": "2×2",
+      "width": 1024,
+      "height": 1024,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M157.jpg",
+      "bytes": 190902,
+      "error": null
+    },
+    {
+      "id": "M158",
+      "tier": "🟣紫",
+      "name": "灰河老战地记者残损纯铜旁轴相机",
+      "category": "地区紫色藏品",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M158.jpg",
+      "bytes": 56301,
+      "error": null
+    },
+    {
+      "id": "M159",
+      "tier": "🟣紫",
+      "name": "前内卫军军官镀银折叠便携象棋铁盒",
+      "category": "地区紫色藏品",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M159.jpg",
+      "bytes": 70259,
+      "error": null
+    },
+    {
+      "id": "M160",
+      "tier": "🟣紫",
+      "name": "萨尔马特沙岩风蚀天然沙漠玫瑰石标本",
+      "category": "地区紫色藏品",
+      "gridKey": "2×2",
+      "width": 1024,
+      "height": 1024,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M160.jpg",
+      "bytes": 163363,
+      "error": null
+    },
+    {
+      "id": "M161",
+      "tier": "🟣紫",
+      "name": "前波斯商队遗留手工黄铜驼铃串",
+      "category": "地区紫色藏品",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M161.jpg",
+      "bytes": 57154,
+      "error": null
+    },
+    {
+      "id": "M162",
+      "tier": "🟣紫",
+      "name": "瓦尔迪庄园私藏 2018 年份红酒与银海马刀",
+      "category": "地区紫色藏品",
+      "gridKey": "1×2",
+      "width": 512,
+      "height": 1024,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M162.jpg",
+      "bytes": 49958,
+      "error": null
+    },
+    {
+      "id": "M163",
+      "tier": "🟣紫",
+      "name": "南岸海蚀洞古老罗马沉船银币小陶罐",
+      "category": "地区紫色藏品",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M163.jpg",
+      "bytes": 56623,
+      "error": null
+    },
+    {
+      "id": "M164",
+      "tier": "🟣紫",
+      "name": "无声液压便携破门断线钳",
+      "category": "工程器材",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M164.jpg",
+      "bytes": 37776,
+      "error": null
+    },
+    {
+      "id": "M165",
+      "tier": "🟣紫",
+      "name": "5 级氧化铝陶瓷独立防弹插板（80%完整）",
+      "category": "防弹插板",
+      "gridKey": "2×2",
+      "width": 1024,
+      "height": 1024,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M165.jpg",
+      "bytes": 96053,
+      "error": null
+    },
+    {
+      "id": "M166",
+      "tier": "🟣紫",
+      "name": "军规便携野外外科清创缝合箱",
+      "category": "创伤医疗",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M166.jpg",
+      "bytes": 84605,
+      "error": null
+    },
+    {
+      "id": "M167",
+      "tier": "🟣紫",
+      "name": "一次性伪造防伪车辆翻牌组件",
+      "category": "反追踪器材",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M167.jpg",
+      "bytes": 47627,
+      "error": null
+    },
+    {
+      "id": "M168",
+      "tier": "🟣紫",
+      "name": "耐严寒航空级密封轴承与齿轮箱件",
+      "category": "工业配件",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M168.jpg",
+      "bytes": 82047,
+      "error": null
+    },
+    {
+      "id": "M169",
+      "tier": "🟣紫",
+      "name": "高压输油管路合金智能压力阀芯",
+      "category": "能源配件",
+      "gridKey": "1×2",
+      "width": 512,
+      "height": 1024,
+      "imageConfig": {
+        "aspectRatio": "9:16",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M169.jpg",
+      "bytes": 38048,
+      "error": null
+    },
+    {
+      "id": "M170",
+      "tier": "🟣紫",
+      "name": "精密光电导引头红外滤光镜片组",
+      "category": "光学散件",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M170.jpg",
+      "bytes": 36713,
+      "error": null
+    },
+    {
+      "id": "M171",
+      "tier": "🟣紫",
+      "name": "高密度无线电伪装诱饵信标（3枚装）",
+      "category": "反追踪器材",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M171.jpg",
+      "bytes": 20422,
+      "error": null
+    },
+    {
+      "id": "M172",
+      "tier": "🟣紫",
+      "name": "高纯度工业级镀金电子触点废料盒",
+      "category": "贵金属渣",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M172.jpg",
+      "bytes": 69711,
+      "error": null
+    },
+    {
+      "id": "M173",
+      "tier": "🟣紫",
+      "name": "高纯钨铜合金枪管精密毛坯钢棒",
+      "category": "军械材料",
+      "gridKey": "3×1",
+      "width": 1536,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M173.jpg",
+      "bytes": 56487,
+      "error": null
+    },
+    {
+      "id": "M174",
+      "tier": "🟣紫",
+      "name": "走私真空压缩高能军用自热口粮整箱（6份）",
+      "category": "远征补给",
+      "gridKey": "2×2",
+      "width": 1024,
+      "height": 1024,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M174.jpg",
+      "bytes": 156941,
+      "error": null
+    },
+    {
+      "id": "M175",
+      "tier": "🟣紫",
+      "name": "「圣棘」修女会手工精制浓缩止痛圣膏罐",
+      "category": "战地医药",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M175.jpg",
+      "bytes": 36059,
+      "error": null
+    },
+    {
+      "id": "M176",
+      "tier": "🟣紫",
+      "name": "军用级超长续航锂硫防爆战术电源块",
+      "category": "工程供电",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M176.jpg",
+      "bytes": 68991,
+      "error": null
+    },
+    {
+      "id": "M177",
+      "tier": "🟣紫",
+      "name": "高精度激光测距仪单筒模块（散件）",
+      "category": "枪械散件",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M177.jpg",
+      "bytes": 24246,
+      "error": null
+    },
+    {
+      "id": "M178",
+      "tier": "🟣紫",
+      "name": "未开封精密液压缓冲器修理包",
+      "category": "枪械载具",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M178.jpg",
+      "bytes": 79841,
+      "error": null
+    },
+    {
+      "id": "M179",
+      "tier": "🟣紫",
+      "name": "涉密企业旧楼层纸质门禁布防蓝图卷筒",
+      "category": "情报图纸",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M179.jpg",
+      "bytes": 58985,
+      "error": null
+    },
+    {
+      "id": "M180",
+      "tier": "🟣紫",
+      "name": "高品质船用耐盐雾钢缆绞盘与静音滑轮组",
+      "category": "港口器材",
+      "gridKey": "2×2",
+      "width": 1024,
+      "height": 1024,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M180.jpg",
+      "bytes": 122740,
+      "error": null
+    },
+    {
+      "id": "M181",
+      "tier": "🟣紫",
+      "name": "「脊龙」外接散热硅胶导热管替换包",
+      "category": "强化维护",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M181.jpg",
+      "bytes": 33277,
+      "error": null
+    },
+    {
+      "id": "M182",
+      "tier": "🟣紫",
+      "name": "军规多接口枪械膛压与初速检测测速仪",
+      "category": "军械仪器",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M182.jpg",
+      "bytes": 55592,
+      "error": null
+    },
+    {
+      "id": "M183",
+      "tier": "🟣紫",
+      "name": "无烟碳纤微型无人机折叠电池与桨叶盒",
+      "category": "电子器材",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M183.jpg",
+      "bytes": 68229,
+      "error": null
+    },
+    {
+      "id": "M184",
+      "tier": "🟣紫",
+      "name": "军标 40mm 玻璃钢加密电子数据黑盒空壳",
+      "category": "反追踪配件",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M184.jpg",
+      "bytes": 31454,
+      "error": null
+    },
+    {
+      "id": "M185",
+      "tier": "🟣紫",
+      "name": "北方矿业高纯稀土永磁钕铁硼块组",
+      "category": "稀有工业",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M185.jpg",
+      "bytes": 85972,
+      "error": null
+    },
+    {
+      "id": "M186",
+      "tier": "🟣紫",
+      "name": "前代军用机械式夜视仪增像管核心（二代+）",
+      "category": "光学硬件",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M186.jpg",
+      "bytes": 36579,
+      "error": null
+    },
+    {
+      "id": "M187",
+      "tier": "🟣紫",
+      "name": "便携式电子锁密码暴力穷举解码器（旧款）",
+      "category": "黑客器材",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M187.jpg",
+      "bytes": 36469,
+      "error": null
+    },
+    {
+      "id": "M188",
+      "tier": "🟣紫",
+      "name": "重型工业金刚石电动无齿锯片（3片装）",
+      "category": "破门器材",
+      "gridKey": "2×2",
+      "width": 1024,
+      "height": 1024,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M188.jpg",
+      "bytes": 156850,
+      "error": null
+    },
+    {
+      "id": "M189",
+      "tier": "🟣紫",
+      "name": "白十字非处方级高纯度冻干白蛋白瓶",
+      "category": "高端医药",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M189.jpg",
+      "bytes": 24245,
+      "error": null
+    },
+    {
+      "id": "M190",
+      "tier": "🟣紫",
+      "name": "红锚走私油库双联防爆手摇抽油泵组件",
+      "category": "能源工具",
+      "gridKey": "2×2",
+      "width": 1024,
+      "height": 1024,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M190.jpg",
+      "bytes": 113373,
+      "error": null
+    },
+    {
+      "id": "M191",
+      "tier": "🟣紫",
+      "name": "工业级高纯度液态氮微型压力保鲜瓶",
+      "category": "医药容器",
+      "gridKey": "1×2",
+      "width": 512,
+      "height": 1024,
+      "imageConfig": {
+        "aspectRatio": "9:16",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M191.jpg",
+      "bytes": 33158,
+      "error": null
+    },
+    {
+      "id": "M192",
+      "tier": "🟣紫",
+      "name": "黑市拆解 7.62mm 军用穿甲弹钨合金弹芯盒（100颗）",
+      "category": "弹药材料",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M192.jpg",
+      "bytes": 37808,
+      "error": null
+    },
+    {
+      "id": "M193",
+      "tier": "🟣紫",
+      "name": "精密防暴汽车轮毂锁与自动扎胎钉带组",
+      "category": "战术阻截",
+      "gridKey": "3×1",
+      "width": 1536,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M193.jpg",
+      "bytes": 94898,
+      "error": null
+    },
+    {
+      "id": "M194",
+      "tier": "🟣紫",
+      "name": "前代军区保密碎纸机未彻底销毁拼贴密件袋",
+      "category": "情报残片",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M194.jpg",
+      "bytes": 74177,
+      "error": null
+    },
+    {
+      "id": "M195",
+      "tier": "🟣紫",
+      "name": "高压无线电电磁干扰微型诱爆器（半成品）",
+      "category": "战术引信",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M195.jpg",
+      "bytes": 45625,
+      "error": null
+    },
+    {
+      "id": "M196",
+      "tier": "🔵蓝",
+      "name": "常规氯胺酮局部镇痛应急针",
+      "category": "蓝色基础针剂",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M196.jpg",
+      "bytes": 15237,
+      "error": null
+    },
+    {
+      "id": "M197",
+      "tier": "🔵蓝",
+      "name": "便携式野战肾上腺素抗休克基础针",
+      "category": "蓝色基础针剂",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M197.jpg",
+      "bytes": 16130,
+      "error": null
+    },
+    {
+      "id": "M198",
+      "tier": "🔵蓝",
+      "name": "廉价复方维生素-能量快速提神针",
+      "category": "蓝色基础针剂",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M198.jpg",
+      "bytes": 22840,
+      "error": null
+    },
+    {
+      "id": "M199",
+      "tier": "🔵蓝",
+      "name": "老城黑诊所自制廉价凝血促凝针",
+      "category": "蓝色基础针剂",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M199.jpg",
+      "bytes": 22139,
+      "error": null
+    },
+    {
+      "id": "M200",
+      "tier": "🔵蓝",
+      "name": "常规抗组胺与防吸入微尘舒缓针",
+      "category": "蓝色基础针剂",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M200.jpg",
+      "bytes": 18934,
+      "error": null
+    },
+    {
+      "id": "M201",
+      "tier": "🔵蓝",
+      "name": "基础解痉抗抽筋肌肉松弛针",
+      "category": "蓝色基础针剂",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M201.jpg",
+      "bytes": 17752,
+      "error": null
+    },
+    {
+      "id": "M202",
+      "tier": "🔵蓝",
+      "name": "以色列军规加压止血绷带卷（2个装）",
+      "category": "常规医疗",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M202.jpg",
+      "bytes": 32595,
+      "error": null
+    },
+    {
+      "id": "M203",
+      "tier": "🔵蓝",
+      "name": "可塑铝芯战术骨折应急固定夹板",
+      "category": "常规医疗",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M203.jpg",
+      "bytes": 48075,
+      "error": null
+    },
+    {
+      "id": "M204",
+      "tier": "🔵蓝",
+      "name": "CAT 旋转式单手战地动脉止血带",
+      "category": "常规医疗",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M204.jpg",
+      "bytes": 25565,
+      "error": null
+    },
+    {
+      "id": "M205",
+      "tier": "🔵蓝",
+      "name": "防毒滤芯标准通用替换过滤罐（蓝标）",
+      "category": "常规医疗",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M205.jpg",
+      "bytes": 26663,
+      "error": null
+    },
+    {
+      "id": "M206",
+      "tier": "🔵蓝",
+      "name": "军用碘伏与无菌酒精消毒湿巾大盒",
+      "category": "常规医疗",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M206.jpg",
+      "bytes": 32154,
+      "error": null
+    },
+    {
+      "id": "M207",
+      "tier": "🔵蓝",
+      "name": "便携式冷敷冰袋与扭伤加压胶布卷",
+      "category": "常规医疗",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M207.jpg",
+      "bytes": 22455,
+      "error": null
+    },
+    {
+      "id": "M208",
+      "tier": "🔵蓝",
+      "name": "医用钛合金镊子与迷你清创手术剪套装",
+      "category": "常规医疗",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M208.jpg",
+      "bytes": 31598,
+      "error": null
+    },
+    {
+      "id": "M209",
+      "tier": "🔵蓝",
+      "name": "老式玻璃瓶装高浓度医用过氧化氢溶液",
+      "category": "常规医疗",
+      "gridKey": "1×2",
+      "width": 512,
+      "height": 1024,
+      "imageConfig": {
+        "aspectRatio": "9:16",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M209.jpg",
+      "bytes": 57445,
+      "error": null
+    },
+    {
+      "id": "M210",
+      "tier": "🔵蓝",
+      "name": "便携式战地烧伤降温敷料贴片盒（4片）",
+      "category": "常规医疗",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M210.jpg",
+      "bytes": 33255,
+      "error": null
+    },
+    {
+      "id": "M211",
+      "tier": "🔵蓝",
+      "name": "民用加密双频手持对讲机（二手完好）",
+      "category": "电子通讯",
+      "gridKey": "1×2",
+      "width": 512,
+      "height": 1024,
+      "imageConfig": {
+        "aspectRatio": "9:16",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M211.jpg",
+      "bytes": 54949,
+      "error": null
+    },
+    {
+      "id": "M212",
+      "tier": "🔵蓝",
+      "name": "高容量 20000mAh 三防太阳能应急充电宝",
+      "category": "电子通讯",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M212.jpg",
+      "bytes": 56149,
+      "error": null
+    },
+    {
+      "id": "M213",
+      "tier": "🔵蓝",
+      "name": "精密光纤熔接器备用电极与剥线钳盒",
+      "category": "电子通讯",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M213.jpg",
+      "bytes": 41599,
+      "error": null
+    },
+    {
+      "id": "M214",
+      "tier": "🔵蓝",
+      "name": "工业级高抗扰网线测线仪与压线钳套组",
+      "category": "电子通讯",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M214.jpg",
+      "bytes": 48531,
+      "error": null
+    },
+    {
+      "id": "M215",
+      "tier": "🔵蓝",
+      "name": "退役军用笔记本电脑固态硬盘（未解锁）",
+      "category": "电子通讯",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M215.jpg",
+      "bytes": 41086,
+      "error": null
+    },
+    {
+      "id": "M216",
+      "tier": "🔵蓝",
+      "name": "便携式微型高清内窥镜蛇管探头",
+      "category": "电子通讯",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M216.jpg",
+      "bytes": 38023,
+      "error": null
+    },
+    {
+      "id": "M217",
+      "tier": "🔵蓝",
+      "name": "老式电子万用表与精密电烙铁便携包",
+      "category": "电子通讯",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M217.jpg",
+      "bytes": 78183,
+      "error": null
+    },
+    {
+      "id": "M218",
+      "tier": "🔵蓝",
+      "name": "废弃监测站高敏红外人体感应探头模块",
+      "category": "电子通讯",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M218.jpg",
+      "bytes": 35654,
+      "error": null
+    },
+    {
+      "id": "M219",
+      "tier": "🔵蓝",
+      "name": "船用高流明防水手摇/磁吸强光战术手电",
+      "category": "电子通讯",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M219.jpg",
+      "bytes": 62060,
+      "error": null
+    },
+    {
+      "id": "M220",
+      "tier": "🔵蓝",
+      "name": "拆解笔记本锂电芯与稳压降压主板模块",
+      "category": "电子通讯",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M220.jpg",
+      "bytes": 38945,
+      "error": null
+    },
+    {
+      "id": "M221",
+      "tier": "🔵蓝",
+      "name": "耐高温屏蔽双绞线铜缆整盘（20米）",
+      "category": "电子通讯",
+      "gridKey": "2×2",
+      "width": 1024,
+      "height": 1024,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M221.jpg",
+      "bytes": 124948,
+      "error": null
+    },
+    {
+      "id": "M222",
+      "tier": "🔵蓝",
+      "name": "报废无人机云台微型双轴高清摄像头",
+      "category": "电子通讯",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M222.jpg",
+      "bytes": 32955,
+      "error": null
+    },
+    {
+      "id": "M223",
+      "tier": "🔵蓝",
+      "name": "军标 12V 车载点烟器逆变稳压转接盒",
+      "category": "电子通讯",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M223.jpg",
+      "bytes": 45561,
+      "error": null
+    },
+    {
+      "id": "M224",
+      "tier": "🔵蓝",
+      "name": "退役雷达面板纯铜镀银高频同轴接插件盒",
+      "category": "电子通讯",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M224.jpg",
+      "bytes": 36575,
+      "error": null
+    },
+    {
+      "id": "M225",
+      "tier": "🔵蓝",
+      "name": "通用型防尘防水强磁吸蓝牙信标追踪贴（无权限版）",
+      "category": "电子通讯",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M225.jpg",
+      "bytes": 24455,
+      "error": null
+    },
+    {
+      "id": "M226",
+      "tier": "🔵蓝",
+      "name": "小型便携式 USB 硬件加密密钥狗",
+      "category": "电子通讯",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M226.jpg",
+      "bytes": 18628,
+      "error": null
+    },
+    {
+      "id": "M227",
+      "tier": "🔵蓝",
+      "name": "废墟搜出完整未损的工业级电容与晶振盒",
+      "category": "电子通讯",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M227.jpg",
+      "bytes": 35007,
+      "error": null
+    },
+    {
+      "id": "M228",
+      "tier": "🔵蓝",
+      "name": "高抗干扰车载磁吸长鞭通信天线",
+      "category": "电子通讯",
+      "gridKey": "3×1",
+      "width": 1536,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M228.jpg",
+      "bytes": 46916,
+      "error": null
+    },
+    {
+      "id": "M229",
+      "tier": "🔵蓝",
+      "name": "军用枪管全口径通条与黄铜刷清洁工具箱",
+      "category": "修枪耗材",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M229.jpg",
+      "bytes": 50796,
+      "error": null
+    },
+    {
+      "id": "M230",
+      "tier": "🔵蓝",
+      "name": "高粘度耐高温枪械与导轨合成润滑脂罐",
+      "category": "修枪耗材",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M230.jpg",
+      "bytes": 25158,
+      "error": null
+    },
+    {
+      "id": "M231",
+      "tier": "🔵蓝",
+      "name": "车载防爆快速补胎胶条与便携气泵套装",
+      "category": "修车耗材",
+      "gridKey": "2×2",
+      "width": 1024,
+      "height": 1024,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M231.jpg",
+      "bytes": 129331,
+      "error": null
+    },
+    {
+      "id": "M232",
+      "tier": "🔵蓝",
+      "name": "精密内六角与梅花军用枪械专用扭力螺丝刀组",
+      "category": "修枪耗材",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M232.jpg",
+      "bytes": 58531,
+      "error": null
+    },
+    {
+      "id": "M233",
+      "tier": "🔵蓝",
+      "name": "耐高压氟橡胶 O 型密封圈与弹簧备件箱",
+      "category": "工业耗材",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M233.jpg",
+      "bytes": 37099,
+      "error": null
+    },
+    {
+      "id": "M234",
+      "tier": "🔵蓝",
+      "name": "高强度冷焊 AB 金属修补泥（快干抗压）",
+      "category": "工业耗材",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M234.jpg",
+      "bytes": 31679,
+      "error": null
+    },
+    {
+      "id": "M235",
+      "tier": "🔵蓝",
+      "name": "轻型液压千斤顶与汽车应急搭火线袋",
+      "category": "修车耗材",
+      "gridKey": "2×2",
+      "width": 1024,
+      "height": 1024,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M235.jpg",
+      "bytes": 115028,
+      "error": null
+    },
+    {
+      "id": "M236",
+      "tier": "🔵蓝",
+      "name": "高纯度白钨铜精密电火花加工电极棒",
+      "category": "工业金属",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M236.jpg",
+      "bytes": 56507,
+      "error": null
+    },
+    {
+      "id": "M237",
+      "tier": "🔵蓝",
+      "name": "便携式手持迷你砂轮磨光机（电池款）",
+      "category": "工程工具",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M237.jpg",
+      "bytes": 68335,
+      "error": null
+    },
+    {
+      "id": "M238",
+      "tier": "🔵蓝",
+      "name": "高标号航空煤油与重型引擎积碳清洗剂罐",
+      "category": "工业化工",
+      "gridKey": "1×2",
+      "width": 512,
+      "height": 1024,
+      "imageConfig": {
+        "aspectRatio": "9:16",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M238.jpg",
+      "bytes": 52989,
+      "error": null
+    },
+    {
+      "id": "M239",
+      "tier": "🔵蓝",
+      "name": "不锈钢微型高强度棘轮捆扎带与钢扣（4套）",
+      "category": "工程捆扎",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M239.jpg",
+      "bytes": 67093,
+      "error": null
+    },
+    {
+      "id": "M240",
+      "tier": "🔵蓝",
+      "name": "耐腐蚀船舶用高纯锌阳极防锈牺牲块",
+      "category": "港口金属",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M240.jpg",
+      "bytes": 75089,
+      "error": null
+    },
+    {
+      "id": "M241",
+      "tier": "🔵蓝",
+      "name": "军标 5L 可折叠便携加厚应急防爆油袋",
+      "category": "载具补给",
+      "gridKey": "2×2",
+      "width": 1024,
+      "height": 1024,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M241.jpg",
+      "bytes": 164812,
+      "error": null
+    },
+    {
+      "id": "M242",
+      "tier": "🔵蓝",
+      "name": "高精度工业数显游标卡尺（民用完好）",
+      "category": "工业测量",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M242.jpg",
+      "bytes": 48398,
+      "error": null
+    },
+    {
+      "id": "M243",
+      "tier": "🔵蓝",
+      "name": "防爆型便携式煤油/气体微型喷灯头与气罐",
+      "category": "工程工具",
+      "gridKey": "1×2",
+      "width": 512,
+      "height": 1024,
+      "imageConfig": {
+        "aspectRatio": "9:16",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M243.jpg",
+      "bytes": 66851,
+      "error": null
+    },
+    {
+      "id": "M244",
+      "tier": "🔵蓝",
+      "name": "优质高碳钢备用折叠多功能工兵铲头（无长柄）",
+      "category": "工程工具",
+      "gridKey": "2×2",
+      "width": 1024,
+      "height": 1024,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M244.jpg",
+      "bytes": 120284,
+      "error": null
+    },
+    {
+      "id": "M245",
+      "tier": "🔵蓝",
+      "name": "纯铜散热片与导热硅脂维修小套装",
+      "category": "电子散热",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M245.jpg",
+      "bytes": 25861,
+      "error": null
+    },
+    {
+      "id": "M246",
+      "tier": "🔵蓝",
+      "name": "双头高碳钢撬棍与防滑重型锤（短款）",
+      "category": "破拆工具",
+      "gridKey": "3×1",
+      "width": 1536,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M246.jpg",
+      "bytes": 67567,
+      "error": null
+    },
+    {
+      "id": "M247",
+      "tier": "🔵蓝",
+      "name": "耐酸碱玻璃钢化学试验密封采样瓶组（4只）",
+      "category": "化工采矿",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M247.jpg",
+      "bytes": 58488,
+      "error": null
+    },
+    {
+      "id": "M248",
+      "tier": "🔵蓝",
+      "name": "大型货运铁皮箱液压剪封钳（封条压制钳）",
+      "category": "走私工具",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M248.jpg",
+      "bytes": 44600,
+      "error": null
+    },
+    {
+      "id": "M249",
+      "tier": "🔵蓝",
+      "name": "高韧性凯夫拉防割修补补丁片与强力胶管",
+      "category": "插板维护",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M249.jpg",
+      "bytes": 26960,
+      "error": null
+    },
+    {
+      "id": "M250",
+      "tier": "🔵蓝",
+      "name": "优质精密小型气动喷漆枪与消光黑模型漆罐",
+      "category": "伪装涂装",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M250.jpg",
+      "bytes": 48729,
+      "error": null
+    },
+    {
+      "id": "M251",
+      "tier": "🔵蓝",
+      "name": "新科尔基斯免税店正装苏格兰单一麦芽威士忌",
+      "category": "地区特产",
+      "gridKey": "1×2",
+      "width": 512,
+      "height": 1024,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M251.jpg",
+      "bytes": 55707,
+      "error": null
+    },
+    {
+      "id": "M252",
+      "tier": "🔵蓝",
+      "name": "银湾金融街手冲精品极浅烘咖啡豆铝罐",
+      "category": "地区特产",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M252.jpg",
+      "bytes": 26504,
+      "error": null
+    },
+    {
+      "id": "M253",
+      "tier": "🔵蓝",
+      "name": "白鲸湾企业食堂真空浓缩营养高蛋白代餐棒箱",
+      "category": "地区特产",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M253.jpg",
+      "bytes": 66452,
+      "error": null
+    },
+    {
+      "id": "M254",
+      "tier": "🔵蓝",
+      "name": "老城「大胡子」手工调配浓缩薄荷烟油与铜打火机",
+      "category": "地区特产",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M254.jpg",
+      "bytes": 29499,
+      "error": null
+    },
+    {
+      "id": "M255",
+      "tier": "🔵蓝",
+      "name": "格奥尔基百年糖果作坊铁盒装黑榛子巧克力",
+      "category": "地区特产",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M255.jpg",
+      "bytes": 101764,
+      "error": null
+    },
+    {
+      "id": "M256",
+      "tier": "🔵蓝",
+      "name": "红锚水手特供烈性朗姆酒陶土扁瓶",
+      "category": "地区特产",
+      "gridKey": "1×2",
+      "width": 512,
+      "height": 1024,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M256.jpg",
+      "bytes": 71097,
+      "error": null
+    },
+    {
+      "id": "M257",
+      "tier": "🔵蓝",
+      "name": "海峡深水捕捞烟熏海鳟鱼金属大罐头（3罐）",
+      "category": "地区特产",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M257.jpg",
+      "bytes": 107540,
+      "error": null
+    },
+    {
+      "id": "M258",
+      "tier": "🔵蓝",
+      "name": "沃尔科夫工人老牌浓郁黑麦烈性啤酒整组（4罐）",
+      "category": "地区特产",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M258.jpg",
+      "bytes": 53677,
+      "error": null
+    },
+    {
+      "id": "M259",
+      "tier": "🔵蓝",
+      "name": "废墟车间搜出的苏联时期机械发条桌面闹钟",
+      "category": "复古小件",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M259.jpg",
+      "bytes": 29321,
+      "error": null
+    },
+    {
+      "id": "M260",
+      "tier": "🔵蓝",
+      "name": "喀拉山牧民风干高盐腌牦牛肉干真空大包",
+      "category": "地区特产",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M260.jpg",
+      "bytes": 98099,
+      "error": null
+    },
+    {
+      "id": "M261",
+      "tier": "🔵蓝",
+      "name": "北境野生雪松针叶浓缩润喉维C草药糖罐",
+      "category": "地区特产",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M261.jpg",
+      "bytes": 40154,
+      "error": null
+    },
+    {
+      "id": "M262",
+      "tier": "🔵蓝",
+      "name": "灰河前线士兵私藏手工黄铜雕刻火柴盒",
+      "category": "复古小件",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M262.jpg",
+      "bytes": 42764,
+      "error": null
+    },
+    {
+      "id": "M263",
+      "tier": "🔵蓝",
+      "name": "前线配发真空无烟红茶砖与便携金属滤茶球",
+      "category": "地区特产",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M263.jpg",
+      "bytes": 37085,
+      "error": null
+    },
+    {
+      "id": "M264",
+      "tier": "🔵蓝",
+      "name": "萨尔马特油原牧区特制咸味骆驼奶干礼盒",
+      "category": "地区特产",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M264.jpg",
+      "bytes": 113616,
+      "error": null
+    },
+    {
+      "id": "M265",
+      "tier": "🔵蓝",
+      "name": "戈壁集市手工锤打紫铜小茶壶与托盘",
+      "category": "复古小件",
+      "gridKey": "2×2",
+      "width": 1024,
+      "height": 1024,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M265.jpg",
+      "bytes": 66632,
+      "error": null
+    },
+    {
+      "id": "M266",
+      "tier": "🔵蓝",
+      "name": "科尔基斯南岸庄园初榨特级黑松露橄榄油瓶",
+      "category": "地区特产",
+      "gridKey": "1×2",
+      "width": 512,
+      "height": 1024,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M266.jpg",
+      "bytes": 34065,
+      "error": null
+    },
+    {
+      "id": "M267",
+      "tier": "🔵蓝",
+      "name": "「圣棘」修女会烘焙无添加核桃黑麦压缩面包",
+      "category": "地区特产",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M267.jpg",
+      "bytes": 87790,
+      "error": null
+    },
+    {
+      "id": "M268",
+      "tier": "🔵蓝",
+      "name": "战前黑胶唱片（阿斯帕拉交响乐团绝版盒装）",
+      "category": "复古小件",
+      "gridKey": "2×2",
+      "width": 1024,
+      "height": 1024,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M268.jpg",
+      "bytes": 175389,
+      "error": null
+    },
+    {
+      "id": "M269",
+      "tier": "🔵蓝",
+      "name": "前代军用纯铜机械防水指针气压计（老式）",
+      "category": "复古小件",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M269.jpg",
+      "bytes": 47965,
+      "error": null
+    },
+    {
+      "id": "M270",
+      "tier": "🔵蓝",
+      "name": "高档红木小盒装手卷古巴走私雪茄（5支）",
+      "category": "地区特产",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "model": "gemini-nano-banana-2.1",
+      "status": "skipped_existing",
+      "file": "f:\\G\\战术\\assets\\loot\\M270.jpg",
+      "bytes": 99117,
+      "error": null
+    },
+    {
+      "id": "M271",
+      "tier": "🟢绿",
+      "name": "高粘性工业银灰布基管道胶带卷",
+      "category": "基础杂物",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M271.jpg",
+      "bytes": 41465,
+      "error": null
+    },
+    {
+      "id": "M272",
+      "tier": "🟢绿",
+      "name": "重型黑色尼龙自锁战术扎带（50根捆）",
+      "category": "基础杂物",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M272.jpg",
+      "bytes": 27936,
+      "error": null
+    },
+    {
+      "id": "M273",
+      "tier": "🟢绿",
+      "name": "防锈公制不锈钢内六角螺丝螺母杂件盒",
+      "category": "基础五金",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M273.jpg",
+      "bytes": 29464,
+      "error": null
+    },
+    {
+      "id": "M274",
+      "tier": "🟢绿",
+      "name": "废弃拆机高纯度多股细铜线团",
+      "category": "基础电子",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M274.jpg",
+      "bytes": 62382,
+      "error": null
+    },
+    {
+      "id": "M275",
+      "tier": "🟢绿",
+      "name": "常见 5 号碱性干电池排装（8节）",
+      "category": "基础电子",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M275.jpg",
+      "bytes": 35174,
+      "error": null
+    },
+    {
+      "id": "M276",
+      "tier": "🟢绿",
+      "name": "过期不久但仍可食用的军用高密度压缩饼干块",
+      "category": "基础食品",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M276.jpg",
+      "bytes": 30085,
+      "error": null
+    },
+    {
+      "id": "M277",
+      "tier": "🟢绿",
+      "name": "军标二氧化氯野外紧急饮水净化药片板（20片）",
+      "category": "基础生存",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M277.jpg",
+      "bytes": 37128,
+      "error": null
+    },
+    {
+      "id": "M278",
+      "tier": "🟢绿",
+      "name": "普通卷装医用脱脂无菌纱布卷（2卷）",
+      "category": "基础医疗",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M278.jpg",
+      "bytes": 24725,
+      "error": null
+    },
+    {
+      "id": "M279",
+      "tier": "🟢绿",
+      "name": "非处方普通布洛芬止痛胶囊铝箔板",
+      "category": "基础医疗",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M279.jpg",
+      "bytes": 24732,
+      "error": null
+    },
+    {
+      "id": "M280",
+      "tier": "🟢绿",
+      "name": "通用汽车发动机火花塞（2枚全新盒装）",
+      "category": "基础汽配",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M280.jpg",
+      "bytes": 15799,
+      "error": null
+    },
+    {
+      "id": "M281",
+      "tier": "🟢绿",
+      "name": "1L 塑料壶装半合成汽车机油（未拆封）",
+      "category": "基础汽配",
+      "gridKey": "1×2",
+      "width": 512,
+      "height": 1024,
+      "imageConfig": {
+        "aspectRatio": "9:16",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M281.jpg",
+      "bytes": 29895,
+      "error": null
+    },
+    {
+      "id": "M282",
+      "tier": "🟢绿",
+      "name": "廉价本土红旗牌过滤嘴硬盒香烟（整条未拆？单盒x3）",
+      "category": "基础消耗",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M282.jpg",
+      "bytes": 40578,
+      "error": null
+    },
+    {
+      "id": "M283",
+      "tier": "🟢绿",
+      "name": "一次性防风砂轮打火机（2枚装）",
+      "category": "基础杂物",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M283.jpg",
+      "bytes": 26065,
+      "error": null
+    },
+    {
+      "id": "M284",
+      "tier": "🟢绿",
+      "name": "军用 12 小时夜间化学荧光棒（红绿双色 4 支）",
+      "category": "基础战术",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M284.jpg",
+      "bytes": 28951,
+      "error": null
+    },
+    {
+      "id": "M285",
+      "tier": "🟢绿",
+      "name": "大卷工业加厚黑色防刺穿垃圾袋（10枚装）",
+      "category": "基础杂物",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M285.jpg",
+      "bytes": 23807,
+      "error": null
+    },
+    {
+      "id": "M286",
+      "tier": "🟢绿",
+      "name": "耐用全钢折叠小美工刀与备用刀片盒",
+      "category": "基础工具",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M286.jpg",
+      "bytes": 23068,
+      "error": null
+    },
+    {
+      "id": "M287",
+      "tier": "🟢绿",
+      "name": "500ml 密封塑料瓶装干净矿泉水（2瓶）",
+      "category": "基础饮水",
+      "gridKey": "1×2",
+      "width": 512,
+      "height": 1024,
+      "imageConfig": {
+        "aspectRatio": "9:16",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M287.jpg",
+      "bytes": 59250,
+      "error": null
+    },
+    {
+      "id": "M288",
+      "tier": "🟢绿",
+      "name": "耐高温棕色电工绝缘胶布（3卷装）",
+      "category": "基础电子",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M288.jpg",
+      "bytes": 39358,
+      "error": null
+    },
+    {
+      "id": "M289",
+      "tier": "🟢绿",
+      "name": "生锈但可用的大号重型开口扳手",
+      "category": "基础五金",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M289.jpg",
+      "bytes": 46285,
+      "error": null
+    },
+    {
+      "id": "M290",
+      "tier": "🟢绿",
+      "name": "废弃冰箱拆出的铜质毛细制冷细管盘",
+      "category": "基础回收",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M290.jpg",
+      "bytes": 49514,
+      "error": null
+    },
+    {
+      "id": "M291",
+      "tier": "🟢绿",
+      "name": "罐装高能量速溶黑咖啡铁罐（小罐）",
+      "category": "基础饮品",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M291.jpg",
+      "bytes": 17789,
+      "error": null
+    },
+    {
+      "id": "M292",
+      "tier": "🟢绿",
+      "name": "塑料壳 10 米耐拉钢尺卷尺",
+      "category": "基础五金",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M292.jpg",
+      "bytes": 30635,
+      "error": null
+    },
+    {
+      "id": "M293",
+      "tier": "🟢绿",
+      "name": "老式便携折叠不锈钢固体酒精炉与燃料块（4块）",
+      "category": "基础生存",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M293.jpg",
+      "bytes": 29750,
+      "error": null
+    },
+    {
+      "id": "M294",
+      "tier": "🟢绿",
+      "name": "工业级强力透明 502 快干瞬粘胶水（3支盒装）",
+      "category": "基础五金",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M294.jpg",
+      "bytes": 40126,
+      "error": null
+    },
+    {
+      "id": "M295",
+      "tier": "🟢绿",
+      "name": "老式防水塑料火柴盒与粗砂擦纸",
+      "category": "基础生存",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M295.jpg",
+      "bytes": 27016,
+      "error": null
+    },
+    {
+      "id": "M296",
+      "tier": "🟢绿",
+      "name": "散装 10 克装高纯度焊接松香助焊膏盒",
+      "category": "基础电子",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M296.jpg",
+      "bytes": 35660,
+      "error": null
+    },
+    {
+      "id": "M297",
+      "tier": "🟢绿",
+      "name": "普通黑色塑料双面网格空零件收纳盒",
+      "category": "基础杂物",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M297.jpg",
+      "bytes": 34593,
+      "error": null
+    },
+    {
+      "id": "M298",
+      "tier": "🟢绿",
+      "name": "无标号廉价肉类混杂红油午餐肉方罐头",
+      "category": "基础食品",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M298.jpg",
+      "bytes": 34768,
+      "error": null
+    },
+    {
+      "id": "M299",
+      "tier": "🟢绿",
+      "name": "工业级砂纸与细目钢丝球擦拭包",
+      "category": "基础五金",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M299.jpg",
+      "bytes": 38392,
+      "error": null
+    },
+    {
+      "id": "M300",
+      "tier": "🟢绿",
+      "name": "耐寒橡胶高弹力弹弓与钢珠小布袋",
+      "category": "基础杂物",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M300.jpg",
+      "bytes": 26869,
+      "error": null
+    },
+    {
+      "id": "M301",
+      "tier": "🟢绿",
+      "name": "便携塑料壳老式指南针（基础民用）",
+      "category": "基础导航",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M301.jpg",
+      "bytes": 37545,
+      "error": null
+    },
+    {
+      "id": "M302",
+      "tier": "🟢绿",
+      "name": "瓶装强效工业级除锈防松渗透喷剂",
+      "category": "基础五金",
+      "gridKey": "1×2",
+      "width": 512,
+      "height": 1024,
+      "imageConfig": {
+        "aspectRatio": "9:16",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M302.jpg",
+      "bytes": 40759,
+      "error": null
+    },
+    {
+      "id": "M303",
+      "tier": "🟢绿",
+      "name": "家用小型 8GB 老式 USB-A 塑料优盘",
+      "category": "基础电子",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M303.jpg",
+      "bytes": 17070,
+      "error": null
+    },
+    {
+      "id": "M304",
+      "tier": "🟢绿",
+      "name": "双头强力铝制高频金属求生口哨",
+      "category": "基础生存",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M304.jpg",
+      "bytes": 19717,
+      "error": null
+    },
+    {
+      "id": "M305",
+      "tier": "🟢绿",
+      "name": "工业级蓝色厚玻璃真空保险管一排（10支）",
+      "category": "基础电子",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M305.jpg",
+      "bytes": 32708,
+      "error": null
+    },
+    {
+      "id": "M306",
+      "tier": "🟢绿",
+      "name": "废弃办公室搜出的高强度不锈钢裁纸剪刀",
+      "category": "基础杂物",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M306.jpg",
+      "bytes": 16059,
+      "error": null
+    },
+    {
+      "id": "M307",
+      "tier": "🟢绿",
+      "name": "3 米长高强度防滑编织荧光伞绳卷",
+      "category": "基础生存",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M307.jpg",
+      "bytes": 32442,
+      "error": null
+    },
+    {
+      "id": "M308",
+      "tier": "🟢绿",
+      "name": "超市搜出的廉价高度伏特加塑料扁壶（350ml）",
+      "category": "基础消耗",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M308.jpg",
+      "bytes": 26528,
+      "error": null
+    },
+    {
+      "id": "M309",
+      "tier": "🟢绿",
+      "name": "未开封纯棉压缩一次性毛巾方块（10粒装）",
+      "category": "基础清洁",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M309.jpg",
+      "bytes": 23332,
+      "error": null
+    },
+    {
+      "id": "M310",
+      "tier": "🟢绿",
+      "name": "高亮度红色折叠反光路障三角警示牌（便携小号）",
+      "category": "基础汽配",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M310.jpg",
+      "bytes": 38931,
+      "error": null
+    },
+    {
+      "id": "M311",
+      "tier": "🟢绿",
+      "name": "粗制黑铁铸造机械门插销与重型挂锁体（无原配钥匙）",
+      "category": "基础五金",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M311.jpg",
+      "bytes": 31666,
+      "error": null
+    },
+    {
+      "id": "M312",
+      "tier": "🟢绿",
+      "name": "普通带刻度玻璃量杯与塑料漏斗组合",
+      "category": "基础化工",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M312.jpg",
+      "bytes": 25803,
+      "error": null
+    },
+    {
+      "id": "M313",
+      "tier": "🟢绿",
+      "name": "单支独立包装高浓度葡萄糖口服液安瓿（5支）",
+      "category": "基础补给",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M313.jpg",
+      "bytes": 32073,
+      "error": null
+    },
+    {
+      "id": "M314",
+      "tier": "🟢绿",
+      "name": "汽车拆下来的铜芯直流继电器方盒（2个）",
+      "category": "基础汽配",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M314.jpg",
+      "bytes": 23965,
+      "error": null
+    },
+    {
+      "id": "M315",
+      "tier": "🟢绿",
+      "name": "普通帆布小号腰间通用工具收纳卷包（空包，非穿搭）",
+      "category": "基础容器",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M315.jpg",
+      "bytes": 78294,
+      "error": null
+    },
+    {
+      "id": "M316",
+      "tier": "🟢绿",
+      "name": "瓶装工业级强力去油污洗手磨砂膏罐",
+      "category": "基础清洁",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M316.jpg",
+      "bytes": 23945,
+      "error": null
+    },
+    {
+      "id": "M317",
+      "tier": "🟢绿",
+      "name": "普通老式弹簧机械拉力秤（最大称重 25kg）",
+      "category": "基础测量",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M317.jpg",
+      "bytes": 17031,
+      "error": null
+    },
+    {
+      "id": "M318",
+      "tier": "🟢绿",
+      "name": "未拆封民用级高效活性炭防尘鼻塞滤棉盒",
+      "category": "基础防护",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M318.jpg",
+      "bytes": 15987,
+      "error": null
+    },
+    {
+      "id": "M319",
+      "tier": "🟢绿",
+      "name": "高强度陶瓷研磨小磨石与修刃油石块",
+      "category": "基础工具",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M319.jpg",
+      "bytes": 22147,
+      "error": null
+    },
+    {
+      "id": "M320",
+      "tier": "🟢绿",
+      "name": "黑市散装未印刷金属军用铝饭盒（带扣）",
+      "category": "基础生存",
+      "gridKey": "2×1",
+      "width": 1024,
+      "height": 512,
+      "imageConfig": {
+        "aspectRatio": "16:9",
+        "imageSize": "1K"
+      },
+      "model": "gemini-nano-banana-2.1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\loot\\M320.jpg",
+      "bytes": 55537,
+      "error": null
+    }
+  ]
+}

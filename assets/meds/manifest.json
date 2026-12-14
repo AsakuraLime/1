@@ -1,0 +1,149 @@
+{
+  "updatedAt": "2026-11-30T19:23:35.100Z",
+  "model": "gemini-nano-banana-2.1",
+  "group": "meds",
+  "total": 14,
+  "succeeded": 14,
+  "items": [
+    {
+      "id": "MED_HP_G",
+      "group": "meds",
+      "name": "民用野战急救袋",
+      "tier": "🟢绿",
+      "gridKey": "1×1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\meds\\MED_HP_G.jpg",
+      "bytes": 34570
+    },
+    {
+      "id": "MED_HP_B",
+      "group": "meds",
+      "name": "军规 IFAK 创伤急救包",
+      "tier": "🔵蓝",
+      "gridKey": "1×1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\meds\\MED_HP_B.jpg",
+      "bytes": 36325
+    },
+    {
+      "id": "MED_HP_Y",
+      "group": "meds",
+      "name": "白十字纳米凝胶急救箱",
+      "tier": "🟡金",
+      "gridKey": "2×1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\meds\\MED_HP_Y.jpg",
+      "bytes": 56808
+    },
+    {
+      "id": "MED_SURG_G",
+      "group": "meds",
+      "name": "简易战地缝合夹板包",
+      "tier": "🟢绿",
+      "gridKey": "2×1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\meds\\MED_SURG_G.jpg",
+      "bytes": 59153
+    },
+    {
+      "id": "MED_HP_P",
+      "group": "meds",
+      "name": "埃癸斯速效复合急救箱",
+      "tier": "🟣紫",
+      "gridKey": "2×1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\meds\\MED_HP_P.jpg",
+      "bytes": 55435
+    },
+    {
+      "id": "MED_SURG_B",
+      "group": "meds",
+      "name": "军规外伤手术卷包",
+      "tier": "🔵蓝",
+      "gridKey": "2×1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\meds\\MED_SURG_B.jpg",
+      "bytes": 97663
+    },
+    {
+      "id": "MED_SURG_P",
+      "group": "meds",
+      "name": "白十字精密微创手术箱",
+      "tier": "🟣紫",
+      "gridKey": "2×1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\meds\\MED_SURG_P.jpg",
+      "bytes": 45130
+    },
+    {
+      "id": "MED_BLEED_G2",
+      "group": "meds",
+      "name": "军用旋压止血带",
+      "tier": "🟢绿",
+      "gridKey": "1×1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\meds\\MED_BLEED_G2.jpg",
+      "bytes": 26586
+    },
+    {
+      "id": "MED_BLEED_G1",
+      "group": "meds",
+      "name": "通用弹性无菌绷带",
+      "tier": "🟢绿",
+      "gridKey": "1×1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\meds\\MED_BLEED_G1.jpg",
+      "bytes": 35340
+    },
+    {
+      "id": "MED_BLEED_B1",
+      "group": "meds",
+      "name": "圣棘修道院手作圣膏绷带",
+      "tier": "🔵蓝",
+      "gridKey": "1×1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\meds\\MED_BLEED_B1.jpg",
+      "bytes": 36072
+    },
+    {
+      "id": "MED_BLEED_B2",
+      "group": "meds",
+      "name": "白十字速凝医用止血凝胶",
+      "tier": "🔵蓝",
+      "gridKey": "1×1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\meds\\MED_BLEED_B2.jpg",
+      "bytes": 20335
+    },
+    {
+      "id": "MED_PAIN_P",
+      "group": "meds",
+      "name": "星海神经阻断长效含片",
+      "tier": "🟣紫",
+      "gridKey": "1×1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\meds\\MED_PAIN_P.jpg",
+      "bytes": 25871
+    },
+    {
+      "id": "MED_PAIN_G",
+      "group": "meds",
+      "name": "廉价布洛芬止痛片盒",
+      "tier": "🟢绿",
+      "gridKey": "1×1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\meds\\MED_PAIN_G.jpg",
+      "bytes": 25811
+    },
+    {
+      "id": "MED_PAIN_B",
+      "group": "meds",
+      "name": "军规缓释止痛胶囊瓶",
+      "tier": "🔵蓝",
+      "gridKey": "1×1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\meds\\MED_PAIN_B.jpg",
+      "bytes": 23995
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "updatedAt": "2026-11-30T03:52:56.139Z",
+  "model": "gemini-nano-banana-2.1",
+  "group": "repair",
+  "total": 8,
+  "succeeded": 8,
+  "items": [
+    {
+      "id": "REP_ARM_B",
+      "group": "repair",
+      "name": "蓝级战地轻型甲修包",
+      "tier": "🔵蓝",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\repair\\REP_ARM_B.jpg",
+      "bytes": 83218
+    },
+    {
+      "id": "REP_ARM_P",
+      "group": "repair",
+      "name": "紫级专业战术甲修盒",
+      "tier": "🟣紫",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\repair\\REP_ARM_P.jpg",
+      "bytes": 44198
+    },
+    {
+      "id": "REP_ARM_Y",
+      "group": "repair",
+      "name": "金级高阶复合甲修箱",
+      "tier": "🟡金",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\repair\\REP_ARM_Y.jpg",
+      "bytes": 53685
+    },
+    {
+      "id": "REP_ARM_R",
+      "group": "repair",
+      "name": "红级军工旗舰甲修箱",
+      "tier": "🔴红",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\repair\\REP_ARM_R.jpg",
+      "bytes": 40210
+    },
+    {
+      "id": "REP_HELM_B",
+      "group": "repair",
+      "name": "蓝级基础头盔修补组",
+      "tier": "🔵蓝",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\repair\\REP_HELM_B.jpg",
+      "bytes": 31293
+    },
+    {
+      "id": "REP_HELM_P",
+      "group": "repair",
+      "name": "紫级战术头盔精修包",
+      "tier": "🟣紫",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\repair\\REP_HELM_P.jpg",
+      "bytes": 33002
+    },
+    {
+      "id": "REP_HELM_Y",
+      "group": "repair",
+      "name": "金级高阶头盔修复套件",
+      "tier": "🟡金",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\repair\\REP_HELM_Y.jpg",
+      "bytes": 34507
+    },
+    {
+      "id": "REP_HELM_R",
+      "group": "repair",
+      "name": "红级旗舰头盔整备套件",
+      "tier": "🔴红",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\repair\\REP_HELM_R.jpg",
+      "bytes": 41771
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "updatedAt": "2026-11-30T03:52:56.141Z",
+  "model": "gemini-nano-banana-2.1",
+  "group": "stims",
+  "total": 8,
+  "succeeded": 8,
+  "items": [
+    {
+      "id": "STIM_HEMO_G",
+      "group": "stims",
+      "name": "速凝止血自动注射针",
+      "tier": "🟢绿",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\stims\\STIM_HEMO_G.jpg",
+      "bytes": 20033
+    },
+    {
+      "id": "STIM_PAIN_B",
+      "group": "stims",
+      "name": "吗啡镇痛微针注射器",
+      "tier": "🔵蓝",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\stims\\STIM_PAIN_B.jpg",
+      "bytes": 20847
+    },
+    {
+      "id": "STIM_REGEN_P",
+      "group": "stims",
+      "name": "RC66 战地再生修复针",
+      "tier": "🟣紫",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\stims\\STIM_REGEN_P.jpg",
+      "bytes": 21483
+    },
+    {
+      "id": "STIM_ADREN_P",
+      "group": "stims",
+      "name": "高纯肾上腺素爆发针",
+      "tier": "🟣紫",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\stims\\STIM_ADREN_P.jpg",
+      "bytes": 23433
+    },
+    {
+      "id": "STIM_MULE_Y",
+      "group": "stims",
+      "name": "军规肌力增效承重注射针",
+      "tier": "🟡金",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\stims\\STIM_MULE_Y.jpg",
+      "bytes": 33736
+    },
+    {
+      "id": "STIM_TITAN_R",
+      "group": "stims",
+      "name": "白十字「黄金十分钟」强心凝血针",
+      "tier": "🔴红",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\stims\\STIM_TITAN_R.jpg",
+      "bytes": 23276
+    },
+    {
+      "id": "STIM_ANTIREJ_Y",
+      "group": "stims",
+      "name": "「脊龙」神经抗排异稳态针",
+      "tier": "🟡金",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\stims\\STIM_ANTIREJ_Y.jpg",
+      "bytes": 20157
+    },
+    {
+      "id": "STIM_OVERCLOCK_R",
+      "group": "stims",
+      "name": "星海「神经超频」特勤注射针",
+      "tier": "🔴红",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\stims\\STIM_OVERCLOCK_R.jpg",
+      "bytes": 19312
+    }
+  ]
+}

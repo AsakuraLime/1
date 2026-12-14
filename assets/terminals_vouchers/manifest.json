@@ -1,0 +1,134 @@
+{
+  "updatedAt": "2026-11-30T19:50:47.216Z",
+  "model": "gemini-nano-banana-2.1",
+  "group": "terminals_vouchers",
+  "total": 12,
+  "succeeded": 12,
+  "items": [
+    {
+      "id": "VOUCHER_G",
+      "group": "terminals_vouchers",
+      "name": "绿级组织制式装备配发券",
+      "tier": "🟢绿",
+      "gridKey": "2×1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\terminals_vouchers\\VOUCHER_G.jpg",
+      "bytes": 91261
+    },
+    {
+      "id": "VOUCHER_Y",
+      "group": "terminals_vouchers",
+      "name": "金级王牌特勤装备配发券",
+      "tier": "🟡金",
+      "gridKey": "2×1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\terminals_vouchers\\VOUCHER_Y.jpg",
+      "bytes": 68459
+    },
+    {
+      "id": "TERM_CORP",
+      "group": "terminals_vouchers",
+      "name": "天穹 T-9 军规三防手持终端",
+      "tier": null,
+      "gridKey": "2×1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\terminals_vouchers\\TERM_CORP.jpg",
+      "bytes": 35151,
+      "type": "军工制式手持机"
+    },
+    {
+      "id": "VOUCHER_B",
+      "group": "terminals_vouchers",
+      "name": "蓝级组织制式装备配发券",
+      "tier": "🔵蓝",
+      "gridKey": "2×1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\terminals_vouchers\\VOUCHER_B.jpg",
+      "bytes": 75792
+    },
+    {
+      "id": "VOUCHER_P",
+      "group": "terminals_vouchers",
+      "name": "紫级精锐制式装备配发券",
+      "tier": "🟣紫",
+      "gridKey": "2×1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\terminals_vouchers\\VOUCHER_P.jpg",
+      "bytes": 52787
+    },
+    {
+      "id": "TERM_OLDTOWN",
+      "group": "terminals_vouchers",
+      "name": "老城组装型三防手持终端",
+      "tier": null,
+      "gridKey": "2×1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\terminals_vouchers\\TERM_OLDTOWN.jpg",
+      "bytes": 50131,
+      "type": "民用工坊拼装机"
+    },
+    {
+      "id": "TERM_MERCURY",
+      "group": "terminals_vouchers",
+      "name": "水星 M-4 加密商务终端",
+      "tier": null,
+      "gridKey": "2×1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\terminals_vouchers\\TERM_MERCURY.jpg",
+      "bytes": 57532,
+      "type": "紧凑商务便携机"
+    },
+    {
+      "id": "TERM_FIELD",
+      "group": "terminals_vouchers",
+      "name": "欧亚联营 FT-7 野外工程终端",
+      "type": "工业防尘防水平板机",
+      "tier": null,
+      "gridKey": "2×1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\terminals_vouchers\\TERM_FIELD.jpg",
+      "bytes": 46106
+    },
+    {
+      "id": "MAT_TERM_CABLE_G",
+      "group": "terminals_vouchers",
+      "name": "工业屏蔽排线与散热硅脂",
+      "tier": "🟢绿",
+      "gridKey": "1×1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\terminals_vouchers\\MAT_TERM_CABLE_G.jpg",
+      "bytes": 32208
+    },
+    {
+      "id": "MAT_TERM_CHIP_B",
+      "group": "terminals_vouchers",
+      "name": "加密基带通讯芯片",
+      "tier": "🔵蓝",
+      "gridKey": "1×1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\terminals_vouchers\\MAT_TERM_CHIP_B.jpg",
+      "bytes": 31819
+    },
+    {
+      "id": "TERM_DARKBOX",
+      "group": "terminals_vouchers",
+      "name": "改制去标加密手持终端",
+      "tier": null,
+      "gridKey": "2×1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\terminals_vouchers\\TERM_DARKBOX.jpg",
+      "bytes": 59776,
+      "type": "地下改装机"
+    },
+    {
+      "id": "MAT_TERM_CELL_G",
+      "group": "terminals_vouchers",
+      "name": "高容锂电芯组",
+      "tier": "🟢绿",
+      "gridKey": "1×1",
+      "status": "ok",
+      "file": "f:\\G\\战术\\assets\\terminals_vouchers\\MAT_TERM_CELL_G.jpg",
+      "bytes": 22382
+    }
+  ]
+}
