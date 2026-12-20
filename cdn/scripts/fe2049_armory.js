@@ -6458,4 +6458,4 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
 
 }
 }
-export const bundle="fe2049_armory.js";
+export const bundle="fe2049_armory.js";export const bundleVer="eae75f3ac9";

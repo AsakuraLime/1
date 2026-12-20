@@ -1,15 +1,15 @@
 {
   "name": "断弦海峡",
   "version": "3.2.1",
-  "builtAt": "2026-12-20T21:34:26.132Z",
+  "builtAt": "2026-12-20T21:44:21.516Z",
   "repo": "AsakuraLime/1",
-  "ref": "main",
+  "ref": "v3.2.1",
   "path": "cdn/scripts",
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@main/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@main/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@main/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@main/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v3.2.1/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v3.2.1/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v3.2.1/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v3.2.1/cdn/scripts/"
   ],
   "bundles": [
     {
@@ -19,9 +19,9 @@
         "01_game.js",
         "mvu_turn.js"
       ],
-      "bytes": 638032,
-      "sha256": "9e486140c89421aec18b817ca4b8cc0d85740cad0d3766cd89dc558c60e84693",
-      "ver": "9e486140c8"
+      "bytes": 638068,
+      "sha256": "a394a32e8dd5997ab9b615ae2b6649b4932cca2ad4a9eaa1e509b312012f6b84",
+      "ver": "ce5198d05d"
     },
     {
       "name": "fe2049_armory.js",
@@ -29,9 +29,9 @@
         "07_gunsmith_cad_module.js",
         "08_weapon_svg_renderer.js"
       ],
-      "bytes": 441148,
-      "sha256": "bcdcbcb684a061b35e1592bf3b70937fb5f51184bafa361373854ed2b73e136c",
-      "ver": "bcdcbcb684"
+      "bytes": 441184,
+      "sha256": "87b0baa1587489ce20a4710eff7de8234ca840d7f654c644713808322befc406",
+      "ver": "eae75f3ac9"
     },
     {
       "name": "fe2049_ui.js",
@@ -46,9 +46,9 @@
         "12_floor_mount_and_stream.js",
         "05_floating_terminal_widget.js"
       ],
-      "bytes": 2043759,
-      "sha256": "cbec9b04cdca6be26e756e89d661e2a4d1d99bd086c976cf9f855864d5853edc",
-      "ver": "cbec9b04cd"
+      "bytes": 2043795,
+      "sha256": "34e27cd4cfc0544aff761d8ba373d4c297e9a30cbe7d0f089309ed0d8edb653b",
+      "ver": "6f2aaf268d"
     }
   ]
 }

@@ -2,8 +2,8 @@
   "updatedAt": "2026-11-30T03:50:13.302Z",
   "model": "gemini-nano-banana-2.1",
   "group": "ammo",
-  "total": 34,
-  "succeeded": 34,
+  "total": 38,
+  "succeeded": 38,
   "failed": 0,
   "items": [
     {
@@ -18,6 +18,20 @@
       "status": "ok",
       "file": "f:\\G\\战术\\assets\\ammo\\12.7_b32.jpg",
       "bytes": 28730,
+      "error": null
+    },
+    {
+      "id": "12.7x55_ps12b",
+      "group": "ammo",
+      "series": null,
+      "name": "12.7×55mm PS12B 亚音速穿甲重弹",
+      "tier": "🔴红",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "status": "ok",
+      "file": "f:\\\\G\\\\战术\\\\assets\\\\ammo\\\\12.7x55_ps12b.jpg",
+      "bytes": 24144,
       "error": null
     },
     {
@@ -60,6 +74,20 @@
       "status": "ok",
       "file": "f:\\G\\战术\\assets\\ammo\\12g_dragon.jpg",
       "bytes": 39925,
+      "error": null
+    },
+    {
+      "id": "23x75_shrap10",
+      "group": "ammo",
+      "series": null,
+      "name": "23×75mm Shrapnel-10 重型霰弹",
+      "tier": "🟣紫",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "status": "ok",
+      "file": "f:\\\\G\\\\战术\\\\assets\\\\ammo\\\\23x75_shrap10.jpg",
+      "bytes": 23356,
       "error": null
     },
     {
@@ -116,6 +144,20 @@
       "status": "ok",
       "file": "f:\\G\\战术\\assets\\ammo\\40mm_he.jpg",
       "bytes": 32422,
+      "error": null
+    },
+    {
+      "id": "44mag_jhp",
+      "group": "ammo",
+      "series": null,
+      "name": ".44 Magnum JHP 重型空尖弹",
+      "tier": "🔵蓝",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "status": "ok",
+      "file": "f:\\\\G\\\\战术\\\\assets\\\\ammo\\\\44mag_jhp.jpg",
+      "bytes": 25328,
       "error": null
     },
     {
@@ -410,6 +452,20 @@
       "status": "ok",
       "file": "f:\\G\\战术\\assets\\ammo\\7.62x51_rhein_hv.jpg",
       "bytes": 25730,
+      "error": null
+    },
+    {
+      "id": "7.62x54r_snB",
+      "group": "ammo",
+      "series": null,
+      "name": "7.62×54mmR SNB 钨钢狙击穿甲弹",
+      "tier": "🟡金",
+      "gridKey": "1×1",
+      "width": 512,
+      "height": 512,
+      "status": "ok",
+      "file": "f:\\\\G\\\\战术\\\\assets\\\\ammo\\\\7.62x54r_snB.jpg",
+      "bytes": 23183,
       "error": null
     },
     {
