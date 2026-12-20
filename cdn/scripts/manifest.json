@@ -1,0 +1,54 @@
+{
+  "name": "断弦海峡",
+  "version": "3.2.0",
+  "builtAt": "2026-12-20T13:10:11.629Z",
+  "repo": "AsakuraLime/1",
+  "ref": "main",
+  "path": "cdn/scripts",
+  "mirrors": [
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@main/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@main/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@main/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@main/cdn/scripts/"
+  ],
+  "bundles": [
+    {
+      "name": "fe2049_core.js",
+      "files": [
+        "mvu_access.js",
+        "01_game.js",
+        "mvu_turn.js"
+      ],
+      "bytes": 618004,
+      "sha256": "613b2ce3338aae83bc9b227289cc907462a29f2fb318174a97a5454bb2a668ca",
+      "ver": "613b2ce333"
+    },
+    {
+      "name": "fe2049_armory.js",
+      "files": [
+        "07_gunsmith_cad_module.js",
+        "08_weapon_svg_renderer.js"
+      ],
+      "bytes": 239547,
+      "sha256": "42276ea27b54f917dfadb15f9ce451ea412fd2c13920a70234ccf623954003c8",
+      "ver": "42276ea27b"
+    },
+    {
+      "name": "fe2049_ui.js",
+      "files": [
+        "02_combat_engine.js",
+        "03_market_and_intranet_engine.js",
+        "04_settlement_and_brief.js",
+        "06_backend_combat_engine.js",
+        "09_terminal_net_and_api.js",
+        "10_meta_economy_engine.js",
+        "11_regex_bridge.js",
+        "12_floor_mount_and_stream.js",
+        "05_floating_terminal_widget.js"
+      ],
+      "bytes": 2012720,
+      "sha256": "4d25fb65510d9628cd179c3c53db50b6997993ae5c587207b2ae75051a78db5c",
+      "ver": "4d25fb6551"
+    }
+  ]
+}

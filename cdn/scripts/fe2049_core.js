@@ -1,0 +1,7013 @@
+{
+const __feHost=(()=>{try{return window.parent&&window.parent!==window&&window.parent.document?window.parent:window;}catch(_){return window;}})();
+const __feRun=String(__feHost.__FE2049_LOADER_RUN_ID__||"standalone");
+const __feDone=(__feHost.__FE2049_LOADED_BUNDLES__=__feHost.__FE2049_LOADED_BUNDLES__||{});
+if(__feDone["fe2049_core.js"]!==__feRun){
+__feDone["fe2049_core.js"]=__feRun;
+(function () {
+  const hostWin = (function () {
+    try { if (window.parent && window.parent.document) return window.parent; } catch (_) {}
+    return window;
+  })();
+  const NS = (hostWin.FRONTLINE_2049 = hostWin.FRONTLINE_2049 || {});
+  NS.hostWin = hostWin;
+  NS.hostDoc = hostWin.document;
+  NS.hostApi = function hostApi(name) {
+    try { if (typeof globalThis !== 'undefined' && typeof globalThis[name] === 'function') return globalThis[name]; } catch (_) {}
+    try { if (typeof window !== 'undefined' && typeof window[name] === 'function') return window[name]; } catch (_) {}
+    try { if (hostWin && typeof hostWin[name] === 'function') return hostWin[name]; } catch (_) {}
+    try {
+      const TH = (typeof globalThis !== 'undefined' && globalThis.TavernHelper) || (typeof window !== 'undefined' && window.TavernHelper) || (hostWin && hostWin.TavernHelper);
+      if (TH && typeof TH[name] === 'function') return TH[name].bind(TH);
+    } catch (_) {}
+    return null;
+  };
+
+  NS.hostObj = function hostObj(name) {
+    try { if (typeof globalThis !== 'undefined' && globalThis[name] != null) return globalThis[name]; } catch (_) {}
+    try { if (typeof window !== 'undefined' && window[name] != null) return window[name]; } catch (_) {}
+    try { if (hostWin && hostWin[name] != null) return hostWin[name]; } catch (_) {}
+    try {
+      const TH = (typeof globalThis !== 'undefined' && globalThis.TavernHelper) || (typeof window !== 'undefined' && window.TavernHelper) || (hostWin && hostWin.TavernHelper);
+      if (TH && TH[name] != null) return TH[name];
+    } catch (_) {}
+    return null;
+  };
+
+  NS.getMvu = function getMvu() {
+    try { if (typeof window !== 'undefined' && window.Mvu) return window.Mvu; } catch (_) {}
+    try { if (hostWin && hostWin.Mvu) return hostWin.Mvu; } catch (_) {}
+    try { if (typeof globalThis !== 'undefined' && globalThis.Mvu) return globalThis.Mvu; } catch (_) {}
+    return null;
+  };
+
+  const CHAT_CACHE_BUCKET = 'fe2049_chat_cache';
+  const _memChatCache = {};
+  NS.getChatCache = function getChatCache(key) {
+    try {
+      const getVars = NS.hostApi('getVariables');
+      if (getVars) {
+        const v = getVars({ type: 'chat' });
+        if (v && v[CHAT_CACHE_BUCKET] && Object.prototype.hasOwnProperty.call(v[CHAT_CACHE_BUCKET], key)) {
+          return v[CHAT_CACHE_BUCKET][key];
+        }
+      }
+    } catch (_) {}
+    return Object.prototype.hasOwnProperty.call(_memChatCache, key) ? _memChatCache[key] : undefined;
+  };
+  NS.setChatCache = function setChatCache(key, val) {
+    _memChatCache[key] = val;
+    try {
+      const ins = NS.hostApi('insertOrAssignVariables');
+      if (ins) {
+        const patch = {};
+        patch[CHAT_CACHE_BUCKET] = Object.assign({}, _memChatCache);
+        patch[CHAT_CACHE_BUCKET][key] = val;
+        ins(patch, { type: 'chat' });
+      }
+    } catch (_) {}
+    return val;
+  };
+  NS.currentChatKey = currentChatKey;
+  function currentChatKey() {
+    try {
+      const getCid = NS.hostApi('getCurrentChatId');
+      if (getCid) {
+        const id = getCid();
+        if (id != null && String(id)) return String(id);
+      }
+    } catch (_) {}
+    try {
+      const stCtx = NS.hostApi('getContext') || (hostWin && hostWin.SillyTavern && typeof hostWin.SillyTavern.getContext === 'function' ? hostWin.SillyTavern.getContext.bind(hostWin.SillyTavern) : null);
+      if (stCtx) {
+        const c = stCtx();
+        if (c && c.chatId) return String(c.chatId);
+      }
+    } catch (_) {}
+    return '__default_chat__';
+  }
+  function latestMessageId() {
+    const last = NS.hostApi('getLastMessageId');
+    const id = last && last();
+    return Number.isInteger(id) && id >= 0 ? id : 'latest';
+  }
+
+  function previousProfile(M, id, needSchema) {
+    if (!Number.isInteger(id)) return null;
+    for (let i = id - 1; i >= 0; i--) {
+      const prev = M.getMvuData({ type: 'message', message_id: i });
+      if (!prev?.stat_data?.Player || !prev.stat_data.Inventory) continue;
+      if (!needSchema || (prev.initialized_lorebooks && prev.schema)) return prev;
+    }
+    return null;
+  }
+
+  function writeProfile(M, target, snap) {
+    const d = M.getMvuData(target) || {};
+    if (!d.initialized_lorebooks || !d.schema) {
+      const prev = previousProfile(M, target.message_id, true);
+      if (prev) {
+        if (!d.initialized_lorebooks) d.initialized_lorebooks = clone(prev.initialized_lorebooks);
+        if (!d.schema) d.schema = clone(prev.schema);
+      }
+    }
+    d.stat_data = snap;
+    return M.replaceMvuData(d, target);
+  }
+
+  function isAssistantMessage(id) {
+    if (!Number.isInteger(id) || id < 0) return false;
+    try {
+      const getMsg = NS.hostApi('getChatMessages');
+      if (getMsg) {
+        const list = getMsg(id);
+        const m = Array.isArray(list) ? list[0] : list;
+        if (m) {
+          if (typeof m.role === 'string') return m.role === 'assistant';
+          if (typeof m.is_user === 'boolean') return !m.is_user && !m.is_system;
+        }
+      }
+    } catch (_) {}
+    try {
+      const ctx = hostWin.SillyTavern && hostWin.SillyTavern.getContext && hostWin.SillyTavern.getContext();
+      const m = ctx && Array.isArray(ctx.chat) ? ctx.chat[id] : null;
+      if (m) return !m.is_user && !m.is_system;
+    } catch (_) {}
+    return false;
+  }
+
+   
+  NS.getStateBeforeLatest = function getStateBeforeLatest() {
+    try {
+      const M = NS.getMvu();
+      const lastId = latestMessageId();
+      if (M && typeof M.getMvuData === 'function' && Number.isInteger(lastId) && lastId > 0 && isAssistantMessage(lastId)) {
+        const prev = previousProfile(M, lastId, false);
+        if (prev && prev.stat_data && prev.stat_data.Player && prev.stat_data.Inventory) {
+          return ready(clone(prev.stat_data));
+        }
+      }
+    } catch (_) {}
+    return NS.getState();
+  };
+
+  const clone = x => JSON.parse(JSON.stringify(x));
+  const views = new WeakSet();
+  const ready = s => NS.prepareGame ? NS.prepareGame(s) : s;
+  NS.isCurrentView = s => views.has(s);
+  NS.latestMessageId = latestMessageId;
+  NS.isAssistantMessage = isAssistantMessage;
+  const listeners = new Set();
+  NS.onStateChange = fn => { listeners.add(fn); return () => listeners.delete(fn); };
+  NS.publish = s => {
+    if (!s?.Player) return;
+    for (const fn of listeners) {
+      try { fn(s); } catch (e) { console.error('[2049] 界面更新失败', e); }
+    }
+  };
+  const pending = new Map();
+  const key = id => JSON.stringify([currentChatKey(),id,hostWin.SillyTavern?.getContext?.()?.chat?.[id]?.swipe_id]);
+  const valid = p => p?.stat_data?.Player && p.stat_data.Inventory;
+  NS.readFloor = id => {
+    const m = NS.getMvu();
+    if (!m?.getMvuData) return null;
+    const ticket = pending.get(key(id === 'latest' ? latestMessageId() : id));
+    if (ticket) return clone(ticket.snapshot);
+    const p = m.getMvuData({type:'message', message_id:id});
+    return valid(p) ? p.stat_data : null;
+  };
+  NS.maybeSeedFloor0Mvu = () => {
+    const m = NS.getMvu();
+    if (!NS.initialGame || !m?.replaceMvuData || !m.getMvuData || latestMessageId() > 0 || NS.readFloor('latest')) return false;
+    NS.saveState(NS.initialGame());
+    return true;
+  };
+  NS.getState = () => {
+    const m = NS.getMvu();
+    let s = NS.readFloor('latest');
+    if (!s && m?.getMvuData) s = previousProfile(m, latestMessageId(), false)?.stat_data;
+    
+    if (!s) {
+      if (latestMessageId() > 0 && m?.getMvuData) throw Error('当前对话没有可用的角色存档');
+      return NS.initialGame?.();
+    }
+    const view = ready(clone(s));
+    views.add(view);
+    return view;
+  };
+   
+  const writes = new Set();
+  NS.flushSave = () => Promise.all([...writes]);
+  NS.saveState = (next, receipt) => {
+    if (!next?.Player || !next.Inventory) throw Error('存档结构不完整');
+    NS.validateContacts?.(next);
+    if (receipt) {
+      const q = (next.RuntimeOps ||= {}).最近回执队列 ||= [];
+      q.unshift(receipt);
+      q.splice(12);
+    }
+    const m = NS.getMvu();
+    
+    if (!m?.replaceMvuData) throw Error('MVU 尚未就绪，未写入');
+    const chat = currentChatKey(), id = latestMessageId();
+    const target = {type:'message',message_id:id}, slot = key(id), previous = pending.get(slot);
+    const snapshot = clone(next);
+    const commit = () => writeProfile(m, target, snapshot);
+    const result = previous ? previous.done.then(() => {
+      if (slot === key(id) && pending.has(slot)) return commit();
+    }) : commit();
+    NS._lastSaveError = null;
+    if (result?.then) {
+      const ticket = {snapshot};
+      pending.set(slot,ticket);
+      ticket.done = Promise.resolve(result).catch(err => {
+        if (chat === currentChatKey()) NS._lastSaveError = String(err);
+        console.error('[2049] 楼层写入失败', err);
+      }).finally(()=>{
+        if (pending.get(slot) === ticket) pending.delete(slot);
+        writes.delete(ticket.done);
+      });
+      writes.add(ticket.done);
+    }
+    views.add(next);
+    NS.publish(next);
+    return next;
+  };
+  NS.invalidateWrites = () => pending.clear();
+  NS.resetChatCache = () => { for (const k of Object.keys(_memChatCache)) delete _memChatCache[k]; };
+  const init = () => {
+    NS.retryMvuSchemaRegistration?.();
+    NS.maybeSeedFloor0Mvu();
+    NS.publish(NS.readFloor('latest'));
+    if (hostWin.dispatchEvent && hostWin.Event) hostWin.dispatchEvent(new hostWin.Event('fe2049:state-ready'));
+  };
+  NS.hostApi('eventOn')?.('global_Mvu_initialized', init);
+  if (NS.getMvu()) init();
+  if (hostWin.dispatchEvent && hostWin.Event) hostWin.dispatchEvent(new hostWin.Event('fe2049:access-ready'));
+})();
+
+;
+(function () {
+  const hostWin = (function () {
+    try { if (window.parent && window.parent.document) return window.parent; } catch (_) {}
+    return window;
+  })();
+  const NS = (hostWin.FRONTLINE_2049 = hostWin.FRONTLINE_2049 || {});
+  NS.version = '3.0.0';
+  const DATA_VERSION = 5;
+  NS.DATA_VERSION = DATA_VERSION;
+  NS.hostWin = hostWin;
+  NS.hostDoc = hostWin.document;
+
+  
+
+  function parseLayout(dsl, prefix) {
+    let n = 0;
+    const columns = dsl.split('|').map(col => ({
+      rows: col.split('/').map(row => ({
+        pouches: row.split('+').map(tok => {
+          const [w, h] = tok.trim().split('x').map(Number);
+          n += 1;
+          return { id: `${prefix}${n}`, w, h };
+        })
+      }))
+    }));
+    const pouches = [];
+    columns.forEach(c => c.rows.forEach(r => r.pouches.forEach(p => pouches.push(p))));
+    return { columns, pouches, total: pouches.reduce((s, p) => s + p.w * p.h, 0) };
+  }
+  NS.parseLayout = parseLayout;
+
+  const POCKETS = parseLayout('1x1|1x1|1x1|1x1|1x1', 'k');
+  const TRUNK_LAYOUTS = [
+    parseLayout('4x4', 'v'),          
+    parseLayout('4x4', 'v'),          
+    parseLayout('6x6', 'v'),          
+    parseLayout('4x8|4x8', 'v')       
+  ];
+  const SAFEHOUSE_LAYOUTS = [
+    parseLayout('5x6|5x6', 's'),                  
+    parseLayout('5x10|5x10', 's'),                
+    parseLayout('4x10|4x10|4x10|4x10', 's'),      
+    parseLayout('6x10|6x10|6x10|6x10', 's')       
+  ];
+  const ORG_LAYOUTS = {
+    org: parseLayout('5x8|5x8|5x8', 'o'),                     
+    pmc: parseLayout('5x10|5x10|5x10|5x10|5x10', 'o')         
+  };
+  const VEHICLE_TRUNK = TRUNK_LAYOUTS[0];
+  const SAFEHOUSE_STORE = SAFEHOUSE_LAYOUTS[0];
+
+  
+
+   
+  const GEAR_TABLES = {"MEDS":{"MED_HP_G":{"name":"民用野战急救袋","quality":"绿","w":1,"h":1,"price":280,"img":"assets/meds/MED_HP_G.jpg","cat":"med_hp","durKind":"hp","durMax":120,"healPerUse":45,"speed":"慢","painBeats":0,"stopsLightBleed":false,"kg":0.4},"MED_HP_B":{"name":"军规 IFAK 创伤急救包","quality":"蓝","w":1,"h":1,"price":850,"img":"assets/meds/MED_HP_B.jpg","cat":"med_hp","durKind":"hp","durMax":220,"healPerUse":65,"speed":"中","painBeats":0,"stopsLightBleed":true,"kg":0.4},"MED_HP_P":{"name":"埃癸斯速效复合急救箱","quality":"紫","w":2,"h":1,"price":2400,"img":"assets/meds/MED_HP_P.jpg","cat":"med_hp","durKind":"hp","durMax":340,"healPerUse":85,"speed":"快","painBeats":2,"stopsLightBleed":false,"kg":0.7},"MED_HP_Y":{"name":"白十字纳米凝胶急救箱","quality":"金","w":2,"h":1,"price":5600,"img":"assets/meds/MED_HP_Y.jpg","cat":"med_hp","durKind":"hp","durMax":500,"healPerUse":110,"speed":"很快","painBeats":3,"stopsLightBleed":true,"kg":0.7},"MED_SURG_G":{"name":"简易战地缝合夹板包","quality":"绿","w":2,"h":1,"price":750,"img":"assets/meds/MED_SURG_G.jpg","cat":"med_surg","durKind":"uses","durMax":2,"limbsPerUse":1,"retain":0.55,"speed":"慢","kg":0.6},"MED_SURG_B":{"name":"军规外伤手术卷包","quality":"蓝","w":2,"h":1,"price":2100,"img":"assets/meds/MED_SURG_B.jpg","cat":"med_surg","durKind":"uses","durMax":4,"limbsPerUse":1,"retain":0.7,"speed":"中","kg":0.6},"MED_SURG_P":{"name":"白十字精密微创手术箱","quality":"紫","w":2,"h":1,"price":5400,"img":"assets/meds/MED_SURG_P.jpg","cat":"med_surg","durKind":"uses","durMax":6,"limbsPerUse":2,"retain":0.85,"speed":"快","kg":0.6},"MED_BLEED_G1":{"name":"通用弹性无菌绷带","quality":"绿","w":1,"h":1,"price":60,"img":"assets/meds/MED_BLEED_G1.jpg","cat":"med_bleed","durKind":"uses","durMax":2,"heavy":false,"antiInfection":false,"arteryShield":false,"painBeats":0,"kg":0.15},"MED_BLEED_G2":{"name":"军用旋压止血带","quality":"绿","w":1,"h":1,"price":140,"img":"assets/meds/MED_BLEED_G2.jpg","cat":"med_bleed","durKind":"uses","durMax":1,"heavy":true,"antiInfection":false,"arteryShield":false,"painBeats":0,"kg":0.15},"MED_BLEED_B1":{"name":"圣棘修道院手作圣膏绷带","quality":"蓝","w":1,"h":1,"price":480,"img":"assets/meds/MED_BLEED_B1.jpg","cat":"med_bleed","durKind":"uses","durMax":3,"heavy":true,"antiInfection":true,"arteryShield":false,"painBeats":1,"kg":0.15},"MED_BLEED_B2":{"name":"白十字速凝医用止血凝胶","quality":"蓝","w":1,"h":1,"price":620,"img":"assets/meds/MED_BLEED_B2.jpg","cat":"med_bleed","durKind":"uses","durMax":3,"heavy":true,"antiInfection":false,"arteryShield":true,"painBeats":0,"kg":0.15},"MED_PAIN_G":{"name":"布洛芬片","quality":"绿","w":1,"h":1,"price":140,"img":"assets/meds/MED_PAIN_G.jpg","cat":"med_pain","durKind":"uses","durMax":4,"useSec":5,"durMin":12,"beats":6,"dehydration":10,"kg":0.15},"MED_PAIN_B":{"name":"萘普生缓释胶囊","quality":"蓝","w":1,"h":1,"price":560,"img":"assets/meds/MED_PAIN_B.jpg","cat":"med_pain","durKind":"uses","durMax":6,"useSec":3,"durMin":22,"beats":10,"dehydration":6,"kg":0.15},"MED_PAIN_P":{"name":"复合镇痛含片","quality":"紫","w":1,"h":1,"price":1680,"img":"assets/meds/MED_PAIN_P.jpg","cat":"med_pain","durKind":"uses","durMax":8,"useSec":1.5,"durMin":35,"beats":16,"dehydration":3,"kg":0.15}},"STIMS":{"STIM_HEMO_G":{"name":"速凝止血自动注射针","quality":"绿","w":1,"h":1,"kg":0.08,"price":320,"cat":"stim","durKind":"uses","durMax":1,"img":"assets/stims/STIM_HEMO_G.jpg","fx":{"stop_bleed":true,"instant_hp":10,"duration_beats":1,"side_effect":"无"}},"STIM_PAIN_B":{"name":"吗啡镇痛微针注射器","quality":"蓝","w":1,"h":1,"kg":0.08,"price":680,"cat":"stim","durKind":"uses","durMax":1,"img":"assets/stims/STIM_PAIN_B.jpg","fx":{"ignore_fracture":true,"flinch_immune":true,"duration_beats":4,"side_effect":"水分消耗加快"}},"STIM_REGEN_P":{"name":"RC66 战地再生修复针","quality":"紫","w":1,"h":1,"kg":0.08,"price":1850,"cat":"stim","durKind":"uses","durMax":1,"img":"assets/stims/STIM_REGEN_P.jpg","fx":{"hot_hp_per_beat":22,"duration_beats":3,"side_effect":"药效后轻微饥饿"}},"STIM_ADREN_P":{"name":"高纯肾上腺素爆发针","quality":"紫","w":1,"h":1,"kg":0.08,"price":2100,"cat":"stim","durKind":"uses","durMax":1,"img":"assets/stims/STIM_ADREN_P.jpg","fx":{"reflex_bonus":3,"ergo_bonus":10,"ignore_weight":true,"duration_beats":3,"side_effect":"药效结束手微抖2拍"}},"STIM_MULE_Y":{"name":"军规肌力增效承重注射针","quality":"金","w":1,"h":1,"kg":0.08,"price":3600,"cat":"stim","durKind":"uses","durMax":1,"img":"assets/stims/STIM_MULE_Y.jpg","fx":{"carry_bonus_kg":25,"ignore_armor_move_penalty":true,"duration_beats":6,"side_effect":"承伤微增8%"}},"STIM_ANTIREJ_Y":{"name":"「脊龙」神经抗排异稳态针","quality":"金","w":1,"h":1,"kg":0.08,"price":4200,"cat":"stim","durKind":"uses","durMax":1,"img":"assets/stims/STIM_ANTIREJ_Y.jpg","fx":{"clear_spine_heat":true,"clear_rejection_tremor":true,"duration_beats":5,"side_effect":"无"}},"STIM_TITAN_R":{"name":"白十字「黄金十分钟」强心凝血针","quality":"红","w":1,"h":1,"kg":0.08,"price":8500,"cat":"stim","durKind":"uses","durMax":1,"img":"assets/stims/STIM_TITAN_R.jpg","fx":{"stop_bleed":true,"instant_hp":50,"anti_oneshot_floor_hp":15,"duration_beats":2,"side_effect":"药效后重度脱力需休养"}},"STIM_OVERCLOCK_R":{"name":"星海「神经超频」特勤注射针","quality":"红","w":1,"h":1,"kg":0.08,"price":9200,"cat":"stim","durKind":"uses","durMax":1,"img":"assets/stims/STIM_OVERCLOCK_R.jpg","fx":{"reflex_bonus":6,"physique_bonus":4,"flinch_immune":true,"duration_beats":2,"side_effect":"积累+35脊椎热负荷并大幅脱水"}}},"REPAIRS":{"REP_ARM_B":{"name":"标准护甲维修包","quality":"蓝","w":2,"h":1,"kg":1.1,"price":1200,"cat":"repair_armor","durKind":"points","durMax":90,"kitRank":2,"baseLoss":0.14,"img":"assets/repair/REP_ARM_B.jpg"},"REP_ARM_P":{"name":"高级护甲维修包","quality":"紫","w":2,"h":1,"kg":1.25,"price":2800,"cat":"repair_armor","durKind":"points","durMax":160,"kitRank":3,"baseLoss":0.1,"img":"assets/repair/REP_ARM_P.jpg"},"REP_ARM_Y":{"name":"精英护甲维修包","quality":"金","w":2,"h":1,"kg":1.4,"price":6200,"cat":"repair_armor","durKind":"points","durMax":260,"kitRank":4,"baseLoss":0.07,"img":"assets/repair/REP_ARM_Y.jpg"},"REP_ARM_R":{"name":"旗舰护甲维修包","quality":"红","w":2,"h":1,"kg":1.55,"price":13500,"cat":"repair_armor","durKind":"points","durMax":420,"kitRank":5,"baseLoss":0.04,"img":"assets/repair/REP_ARM_R.jpg"},"REP_HELM_B":{"name":"标准头盔维修包","quality":"蓝","w":1,"h":1,"kg":0.65,"price":950,"cat":"repair_helm","durKind":"points","durMax":60,"kitRank":2,"baseLoss":0.14,"img":"assets/repair/REP_HELM_B.jpg"},"REP_HELM_P":{"name":"高级头盔维修包","quality":"紫","w":1,"h":1,"kg":0.75,"price":2200,"cat":"repair_helm","durKind":"points","durMax":110,"kitRank":3,"baseLoss":0.1,"img":"assets/repair/REP_HELM_P.jpg"},"REP_HELM_Y":{"name":"精英头盔维修包","quality":"金","w":2,"h":1,"kg":0.85,"price":4900,"cat":"repair_helm","durKind":"points","durMax":180,"kitRank":4,"baseLoss":0.07,"img":"assets/repair/REP_HELM_Y.jpg"},"REP_HELM_R":{"name":"旗舰头盔维修包","quality":"红","w":2,"h":1,"kg":0.95,"price":10800,"cat":"repair_helm","durKind":"points","durMax":300,"kitRank":5,"baseLoss":0.04,"img":"assets/repair/REP_HELM_R.jpg"}},"ARMORS":{"ARM_AEGIS_G":{"name":"埃癸斯「羽织」轻型隐蔽防弹背心","series":"埃癸斯轻量化系","quality":"绿","w":2,"h":2,"kg":1.4,"price":2200,"cat":"armor","av":2,"tierRank":1,"durability":42,"repairLoss":0.12,"movePenalty":0,"hearing":0,"visor":false,"img":"assets/armor/ARM_AEGIS_G.jpg"},"ARM_AEGIS_B":{"name":"埃癸斯「疾风」碳纤复合轻甲","series":"埃癸斯轻量化系","quality":"蓝","w":2,"h":2,"kg":2.4,"price":5600,"cat":"armor","av":3,"tierRank":2,"durability":58,"repairLoss":0.14,"movePenalty":0.01,"hearing":0,"visor":false,"img":"assets/armor/ARM_AEGIS_B.jpg"},"ARM_AEGIS_P":{"name":"埃癸斯「流影」超轻陶瓷分体甲","series":"埃癸斯轻量化系","quality":"紫","w":2,"h":2,"kg":3.8,"price":12800,"cat":"armor","av":4,"tierRank":3,"durability":76,"repairLoss":0.17,"movePenalty":0.03,"hearing":0,"visor":false,"img":"assets/armor/ARM_AEGIS_P.jpg"},"ARM_AEGIS_Y":{"name":"埃癸斯「逐光」纳米陶瓷复合甲","series":"埃癸斯轻量化系","quality":"金","w":2,"h":2,"kg":5.3,"price":24500,"cat":"armor","av":5,"tierRank":4,"durability":94,"repairLoss":0.21,"movePenalty":0.05,"hearing":0,"visor":false,"img":"assets/armor/ARM_AEGIS_Y.jpg"},"ARM_AEGIS_R":{"name":"埃癸斯「零阻」碳化硅旗舰轻重甲","series":"埃癸斯轻量化系","quality":"红","w":2,"h":2,"kg":6.8,"price":48000,"cat":"armor","av":6,"tierRank":5,"durability":114,"repairLoss":0.25,"movePenalty":0.06,"hearing":0,"visor":false,"img":"assets/armor/ARM_AEGIS_R.jpg"},"ARM_VOLKOV_G":{"name":"沃尔科夫「铁皮」旧制钢板防破片衣","series":"沃尔科夫重工系","quality":"绿","w":2,"h":2,"kg":4.2,"price":1800,"cat":"armor","av":2,"tierRank":1,"durability":68,"repairLoss":0.05,"movePenalty":0.07,"hearing":0,"visor":false,"img":"assets/armor/ARM_VOLKOV_G.jpg"},"ARM_VOLKOV_B":{"name":"铁道护航「重锤」加厚防弹重甲","series":"沃尔科夫重工系","quality":"蓝","w":2,"h":2,"kg":6.6,"price":4800,"cat":"armor","av":3,"tierRank":2,"durability":94,"repairLoss":0.06,"movePenalty":0.11,"hearing":0,"visor":false,"img":"assets/armor/ARM_VOLKOV_B.jpg"},"ARM_VOLKOV_P":{"name":"霜狼「凛冬」钛钢复合全护重甲","series":"沃尔科夫重工系","quality":"紫","w":2,"h":2,"kg":9.4,"price":11500,"cat":"armor","av":4,"tierRank":3,"durability":122,"repairLoss":0.07,"movePenalty":0.15,"hearing":0,"visor":false,"img":"assets/armor/ARM_VOLKOV_P.jpg"},"ARM_VOLKOV_Y":{"name":"沃尔科夫「堡垒」钛钢重型防护甲","series":"沃尔科夫重工系","quality":"金","w":2,"h":2,"kg":12.6,"price":22000,"cat":"armor","av":5,"tierRank":4,"durability":148,"repairLoss":0.08,"movePenalty":0.19,"hearing":0,"visor":false,"img":"assets/armor/ARM_VOLKOV_Y.jpg"},"ARM_VOLKOV_R":{"name":"沃尔科夫「熊盾」全护领防爆坦克甲","series":"沃尔科夫重工系","quality":"红","w":2,"h":2,"kg":16,"price":43000,"cat":"armor","av":6,"tierRank":5,"durability":178,"repairLoss":0.09,"movePenalty":0.24,"hearing":0,"visor":false,"img":"assets/armor/ARM_VOLKOV_R.jpg"},"ARM_SKYLINE_G":{"name":"远东商社「哨兵」轻型传感背心","series":"天穹感知系","quality":"绿","w":2,"h":2,"kg":1.8,"price":2800,"cat":"armor","av":2,"tierRank":1,"durability":38,"repairLoss":0.16,"movePenalty":0.01,"hearing":0,"visor":false,"img":"assets/armor/ARM_SKYLINE_G.jpg"},"ARM_SKYLINE_B":{"name":"天穹「净空」抗干扰战术携板甲","series":"天穹感知系","quality":"蓝","w":2,"h":2,"kg":3,"price":7200,"cat":"armor","av":3,"tierRank":2,"durability":52,"repairLoss":0.18,"movePenalty":0.02,"hearing":0,"visor":false,"img":"assets/armor/ARM_SKYLINE_B.jpg"},"ARM_SKYLINE_P":{"name":"远东「恒温」智能温控复合胸甲","series":"天穹感知系","quality":"紫","w":2,"h":2,"kg":4.5,"price":15800,"cat":"armor","av":4,"tierRank":3,"durability":70,"repairLoss":0.21,"movePenalty":0.04,"hearing":0,"visor":false,"img":"assets/armor/ARM_SKYLINE_P.jpg"},"ARM_SKYLINE_Y":{"name":"天穹「极光」主动感知复合甲","series":"天穹感知系","quality":"金","w":2,"h":2,"kg":6.2,"price":29500,"cat":"armor","av":5,"tierRank":4,"durability":88,"repairLoss":0.24,"movePenalty":0.06,"hearing":0,"visor":false,"img":"assets/armor/ARM_SKYLINE_Y.jpg"},"ARM_SKYLINE_R":{"name":"天穹「穹顶」电磁预警碳陶旗舰甲","series":"天穹感知系","quality":"红","w":2,"h":2,"kg":8,"price":56000,"cat":"armor","av":6,"tierRank":5,"durability":106,"repairLoss":0.28,"movePenalty":0.08,"hearing":0,"visor":false,"img":"assets/armor/ARM_SKYLINE_R.jpg"},"ARM_ASHEN_G":{"name":"圣棘修道院「耕战」耐磨防弹背心","series":"圣棘实用系","quality":"绿","w":2,"h":2,"kg":2.6,"price":1600,"cat":"armor","av":2,"tierRank":1,"durability":54,"repairLoss":0.08,"movePenalty":0.03,"hearing":0,"visor":false,"img":"assets/armor/ARM_ASHEN_G.jpg"},"ARM_ASHEN_B":{"name":"黑铁工坊「铁砧」快换插板实用甲","series":"圣棘实用系","quality":"蓝","w":2,"h":2,"kg":4,"price":4200,"cat":"armor","av":3,"tierRank":2,"durability":74,"repairLoss":0.09,"movePenalty":0.05,"hearing":0,"visor":false,"img":"assets/armor/ARM_ASHEN_B.jpg"},"ARM_ASHEN_P":{"name":"圣痕「苦修」隐蔽耐酸战术胸甲","series":"圣棘实用系","quality":"紫","w":2,"h":2,"kg":5.8,"price":9800,"cat":"armor","av":4,"tierRank":3,"durability":96,"repairLoss":0.1,"movePenalty":0.08,"hearing":0,"visor":false,"img":"assets/armor/ARM_ASHEN_P.jpg"},"ARM_ASHEN_Y":{"name":"圣棘「守誓」快换插板复合甲","series":"圣棘实用系","quality":"金","w":2,"h":2,"kg":7.6,"price":18800,"cat":"armor","av":5,"tierRank":4,"durability":116,"repairLoss":0.12,"movePenalty":0.1,"hearing":0,"visor":false,"img":"assets/armor/ARM_ASHEN_Y.jpg"},"ARM_ASHEN_R":{"name":"圣棘「巡礼」祝圣复合陶瓷重甲","series":"圣棘实用系","quality":"红","w":2,"h":2,"kg":9.8,"price":36000,"cat":"armor","av":6,"tierRank":5,"durability":140,"repairLoss":0.14,"movePenalty":0.14,"hearing":0,"visor":false,"img":"assets/armor/ARM_ASHEN_R.jpg"}},"HELMETS":{"HELM_AEGIS_G":{"name":"埃癸斯「轻羽」轻量高切防弹盔","series":"埃癸斯轻量化系","quality":"绿","w":2,"h":2,"kg":0.7,"price":1800,"cat":"helmet","av":2,"tierRank":1,"durability":30,"repairLoss":0.08,"movePenalty":0,"hearing":6,"visor":false,"img":"assets/helmets/HELM_AEGIS_G.jpg"},"HELM_AEGIS_B":{"name":"埃癸斯「风切」碳纤高切战术盔","series":"埃癸斯轻量化系","quality":"蓝","w":2,"h":2,"kg":0.9,"price":4200,"cat":"helmet","av":3,"tierRank":2,"durability":40,"repairLoss":0.1,"movePenalty":0,"hearing":10,"visor":false,"img":"assets/helmets/HELM_AEGIS_B.jpg"},"HELM_AEGIS_P":{"name":"埃癸斯「静听」高切拾音集成盔","series":"埃癸斯轻量化系","quality":"紫","w":2,"h":2,"kg":1.1,"price":9600,"cat":"helmet","av":4,"tierRank":3,"durability":50,"repairLoss":0.14,"movePenalty":0,"hearing":15,"visor":false,"img":"assets/helmets/HELM_AEGIS_P.jpg"},"HELM_AEGIS_Y":{"name":"埃癸斯「掠影」碳纤拾音高切盔","series":"埃癸斯轻量化系","quality":"金","w":2,"h":2,"kg":1.3,"price":18500,"cat":"helmet","av":5,"tierRank":4,"durability":60,"repairLoss":0.2,"movePenalty":0,"hearing":19,"visor":false,"img":"assets/helmets/HELM_AEGIS_Y.jpg"},"HELM_AEGIS_R":{"name":"埃癸斯「苍穹」碳化硅零阻高切盔","series":"埃癸斯轻量化系","quality":"红","w":2,"h":2,"kg":1.5,"price":33000,"cat":"helmet","av":6,"tierRank":5,"durability":72,"repairLoss":0.24,"movePenalty":0,"hearing":24,"visor":false,"img":"assets/helmets/HELM_AEGIS_R.jpg"},"HELM_VOLKOV_G":{"name":"旧联邦制式钢质防弹盔","series":"沃尔科夫重工系","quality":"绿","w":2,"h":2,"kg":1.8,"price":1400,"cat":"helmet","av":2,"tierRank":1,"durability":48,"repairLoss":0.08,"movePenalty":0,"hearing":-10,"visor":false,"img":"assets/helmets/HELM_VOLKOV_G.jpg"},"HELM_VOLKOV_B":{"name":"沃尔科夫「焊面」钛钢防弹头盔","series":"沃尔科夫重工系","quality":"蓝","w":2,"h":2,"kg":2.3,"price":4000,"cat":"helmet","av":3,"tierRank":2,"durability":64,"repairLoss":0.1,"movePenalty":0,"hearing":-14,"visor":true,"img":"assets/helmets/HELM_VOLKOV_B.jpg"},"HELM_VOLKOV_P":{"name":"霜狼「壁垒」重型防弹面罩盔","series":"沃尔科夫重工系","quality":"紫","w":2,"h":2,"kg":2.9,"price":9800,"cat":"helmet","av":4,"tierRank":3,"durability":82,"repairLoss":0.14,"movePenalty":0,"hearing":-18,"visor":true,"img":"assets/helmets/HELM_VOLKOV_P.jpg"},"HELM_VOLKOV_Y":{"name":"沃尔科夫「铁闸」全面罩重型盔","series":"沃尔科夫重工系","quality":"金","w":2,"h":2,"kg":3.5,"price":19200,"cat":"helmet","av":5,"tierRank":4,"durability":100,"repairLoss":0.2,"movePenalty":0,"hearing":-23,"visor":true,"img":"assets/helmets/HELM_VOLKOV_Y.jpg"},"HELM_VOLKOV_R":{"name":"沃尔科夫「阿尔金改」全封闭攻坚重盔","series":"沃尔科夫重工系","quality":"红","w":2,"h":2,"kg":4.2,"price":36000,"cat":"helmet","av":6,"tierRank":5,"durability":120,"repairLoss":0.24,"movePenalty":0,"hearing":-28,"visor":true,"img":"assets/helmets/HELM_VOLKOV_R.jpg"},"HELM_SKYLINE_G":{"name":"商社「听风」轻量拾音侦察盔","series":"天穹感知系","quality":"绿","w":2,"h":2,"kg":0.8,"price":2400,"cat":"helmet","av":2,"tierRank":1,"durability":26,"repairLoss":0.08,"movePenalty":0,"hearing":12,"visor":false,"img":"assets/helmets/HELM_SKYLINE_G.jpg"},"HELM_SKYLINE_B":{"name":"天穹「声纳」广域声纹拾音盔","series":"天穹感知系","quality":"蓝","w":2,"h":2,"kg":1,"price":5800,"cat":"helmet","av":3,"tierRank":2,"durability":34,"repairLoss":0.1,"movePenalty":0,"hearing":18,"visor":false,"img":"assets/helmets/HELM_SKYLINE_B.jpg"},"HELM_SKYLINE_P":{"name":"天穹「夜枭」双目微光集成拾音盔","series":"天穹感知系","quality":"紫","w":2,"h":2,"kg":1.2,"price":13500,"cat":"helmet","av":4,"tierRank":3,"durability":44,"repairLoss":0.14,"movePenalty":0,"hearing":26,"visor":false,"img":"assets/helmets/HELM_SKYLINE_P.jpg"},"HELM_SKYLINE_Y":{"name":"天穹「鹰眼」热成像集成盔","series":"天穹感知系","quality":"金","w":2,"h":2,"kg":1.5,"price":26000,"cat":"helmet","av":5,"tierRank":4,"durability":54,"repairLoss":0.2,"movePenalty":0,"hearing":34,"visor":false,"img":"assets/helmets/HELM_SKYLINE_Y.jpg"},"HELM_SKYLINE_R":{"name":"远东「全视」四目热感声纹指挥盔","series":"天穹感知系","quality":"红","w":2,"h":2,"kg":1.8,"price":48000,"cat":"helmet","av":6,"tierRank":5,"durability":66,"repairLoss":0.24,"movePenalty":0,"hearing":44,"visor":false,"img":"assets/helmets/HELM_SKYLINE_R.jpg"},"HELM_ASHEN_G":{"name":"荒原「风沙」防风护目简易盔","series":"圣棘实用系","quality":"绿","w":2,"h":2,"kg":1.2,"price":1200,"cat":"helmet","av":2,"tierRank":1,"durability":36,"repairLoss":0.08,"movePenalty":0,"hearing":0,"visor":false,"img":"assets/helmets/HELM_ASHEN_G.jpg"},"HELM_ASHEN_B":{"name":"老城「守夜」加固实用防弹盔","series":"圣棘实用系","quality":"蓝","w":2,"h":2,"kg":1.5,"price":3400,"cat":"helmet","av":3,"tierRank":2,"durability":48,"repairLoss":0.1,"movePenalty":0,"hearing":2,"visor":false,"img":"assets/helmets/HELM_ASHEN_B.jpg"},"HELM_ASHEN_P":{"name":"圣痕「净息」防毒防闪面罩盔","series":"圣棘实用系","quality":"紫","w":2,"h":2,"kg":1.8,"price":8200,"cat":"helmet","av":4,"tierRank":3,"durability":62,"repairLoss":0.14,"movePenalty":0,"hearing":-2,"visor":false,"img":"assets/helmets/HELM_ASHEN_P.jpg"},"HELM_ASHEN_Y":{"name":"圣棘「晨祷」防化面罩盔","series":"圣棘实用系","quality":"金","w":2,"h":2,"kg":2.2,"price":16200,"cat":"helmet","av":5,"tierRank":4,"durability":78,"repairLoss":0.2,"movePenalty":0,"hearing":-5,"visor":true,"img":"assets/helmets/HELM_ASHEN_Y.jpg"},"HELM_ASHEN_R":{"name":"圣棘「铁冕」全防化复合防弹面甲盔","series":"圣棘实用系","quality":"红","w":2,"h":2,"kg":2.6,"price":29500,"cat":"helmet","av":6,"tierRank":5,"durability":94,"repairLoss":0.24,"movePenalty":0,"hearing":-8,"visor":true,"img":"assets/helmets/HELM_ASHEN_R.jpg"}}};
+   
+   
+  const RUNTIME_CATALOG = {"weapons":{"MPL-1":{"family":"pistol","caliber":"9x19","rpm":380,"v_recoil":64,"h_recoil":66,"ergo":91,"stability":64,"hipfire":79,"range_m":50,"cells":1,"mag_cap":16,"price":2800,"tier":1},"G26-X":{"family":"pistol","caliber":"9x19","rpm":1100,"v_recoil":52,"h_recoil":50,"ergo":88,"stability":54,"hipfire":78,"range_m":45,"cells":1,"mag_cap":17,"price":3200,"tier":1},"G18C Gen6":{"family":"pistol","caliber":"9x19","rpm":1200,"v_recoil":44,"h_recoil":46,"ergo":89,"stability":48,"hipfire":80,"range_m":40,"cells":1,"mag_cap":17,"price":3800,"tier":1},"P365-Flux49":{"family":"pistol","caliber":"9x19","rpm":950,"v_recoil":62,"h_recoil":60,"ergo":85,"stability":62,"hipfire":80,"range_m":70,"cells":2,"mag_cap":21,"price":4600,"tier":1},"M49-Magnum":{"family":"pistol","caliber":"44mag","rpm":180,"v_recoil":28,"h_recoil":42,"ergo":70,"stability":58,"hipfire":65,"range_m":65,"cells":2,"mag_cap":6,"price":4800,"tier":1},"VPO-135M":{"family":"pdw","caliber":"9x19","rpm":1000,"v_recoil":56,"h_recoil":52,"ergo":76,"stability":55,"hipfire":82,"range_m":75,"cells":3,"mag_cap":35,"price":5400,"tier":1},"PP-19-01M":{"family":"pdw","caliber":"9x19","rpm":750,"v_recoil":68,"h_recoil":66,"ergo":82,"stability":64,"hipfire":78,"range_m":95,"cells":3,"mag_cap":30,"price":6800,"tier":1},"OP-SKS":{"family":"dmr","caliber":"7.62x39","rpm":300,"v_recoil":54,"h_recoil":58,"ergo":64,"stability":66,"hipfire":52,"range_m":340,"cells":4,"mag_cap":10,"price":6200,"tier":1},"AK-29M":{"family":"ak","caliber":"7.62x39","rpm":650,"v_recoil":52,"h_recoil":50,"ergo":60,"stability":64,"hipfire":58,"range_m":360,"cells":5,"mag_cap":30,"price":8600,"tier":1},"AK-74M3":{"family":"ak","caliber":"5.45x39","rpm":650,"v_recoil":62,"h_recoil":60,"ergo":64,"stability":66,"hipfire":60,"range_m":380,"cells":5,"mag_cap":30,"price":8200,"tier":1},"M700 PCR":{"family":"sniper","caliber":"7.62x51","rpm":42,"v_recoil":46,"h_recoil":62,"ergo":56,"stability":80,"hipfire":32,"range_m":820,"cells":6,"mag_cap":5,"price":10800,"tier":1},"MP-155 Ultima":{"family":"shotgun","caliber":"12g","rpm":210,"v_recoil":44,"h_recoil":56,"ergo":72,"stability":60,"hipfire":83,"range_m":42,"cells":5,"mag_cap":6,"price":7400,"tier":1},"M4-Super90":{"family":"shotgun","caliber":"12g","rpm":260,"v_recoil":42,"h_recoil":55,"ergo":68,"stability":62,"hipfire":82,"range_m":45,"cells":5,"mag_cap":7,"price":10200,"tier":1},"KS-23M4":{"family":"shotgun","caliber":"23x75","rpm":75,"v_recoil":24,"h_recoil":40,"ergo":52,"stability":56,"hipfire":75,"range_m":35,"cells":4,"mag_cap":4,"price":11000,"tier":1},"FN-57 Mk5":{"family":"pistol","caliber":"5.7x28","rpm":360,"v_recoil":74,"h_recoil":76,"ergo":90,"stability":68,"hipfire":76,"range_m":80,"cells":1,"mag_cap":20,"price":5400,"tier":2},"HK45CT":{"family":"pistol","caliber":"45acp","rpm":340,"v_recoil":58,"h_recoil":64,"ergo":86,"stability":66,"hipfire":76,"range_m":55,"cells":1,"mag_cap":10,"price":5800,"tier":2},"MP7A5":{"family":"pdw","caliber":"4.6x30","rpm":950,"v_recoil":74,"h_recoil":72,"ergo":84,"stability":68,"hipfire":82,"range_m":135,"cells":2,"mag_cap":30,"price":11200,"tier":2},"QCQ-241":{"family":"pdw","caliber":"9x19","rpm":820,"v_recoil":76,"h_recoil":75,"ergo":83,"stability":68,"hipfire":81,"range_m":105,"cells":3,"mag_cap":30,"price":11600,"tier":2},"MPX-SD":{"family":"pdw","caliber":"9x19","rpm":850,"v_recoil":80,"h_recoil":78,"ergo":79,"stability":72,"hipfire":79,"range_m":115,"cells":3,"mag_cap":30,"price":12800,"tier":2},"MP5SD6":{"family":"pdw","caliber":"9x19","rpm":800,"v_recoil":82,"h_recoil":80,"ergo":78,"stability":74,"hipfire":80,"range_m":110,"cells":3,"mag_cap":30,"price":12400,"tier":2},"FN P90 TR":{"family":"pdw","caliber":"5.7x28","rpm":900,"v_recoil":78,"h_recoil":74,"ergo":82,"stability":66,"hipfire":85,"range_m":145,"cells":3,"mag_cap":50,"price":13600,"tier":2},"AK-12M2":{"family":"ak","caliber":"5.45x39","rpm":700,"v_recoil":69,"h_recoil":68,"ergo":70,"stability":70,"hipfire":64,"range_m":400,"cells":5,"mag_cap":30,"price":13400,"tier":2},"M4A4-49":{"family":"ar_sig","caliber":"5.56x45","rpm":850,"v_recoil":70,"h_recoil":69,"ergo":74,"stability":68,"hipfire":66,"range_m":380,"cells":4,"mag_cap":30,"price":13800,"tier":2},"MK18-49":{"family":"ar_sig","caliber":"5.56x45","rpm":880,"v_recoil":64,"h_recoil":66,"ergo":82,"stability":63,"hipfire":76,"range_m":290,"cells":3,"mag_cap":30,"price":14600,"tier":2},"K16A3":{"family":"ar_sig","caliber":"5.56x45","rpm":880,"v_recoil":71,"h_recoil":72,"ergo":75,"stability":66,"hipfire":66,"range_m":350,"cells":4,"mag_cap":30,"price":14400,"tier":2},"AUG A4":{"family":"ar_sig","caliber":"5.56x45","rpm":720,"v_recoil":70,"h_recoil":71,"ergo":73,"stability":72,"hipfire":74,"range_m":430,"cells":4,"mag_cap":30,"price":14800,"tier":2},"QBZ-241":{"family":"qbz","caliber":"5.8x42","rpm":780,"v_recoil":66,"h_recoil":68,"ergo":72,"stability":69,"hipfire":62,"range_m":420,"cells":4,"mag_cap":30,"price":15200,"tier":2},"QBZ-242C":{"family":"qbz","caliber":"5.8x42","rpm":820,"v_recoil":61,"h_recoil":63,"ergo":80,"stability":63,"hipfire":72,"range_m":310,"cells":3,"mag_cap":30,"price":14800,"tier":2},"SA58 OSW":{"family":"battle_rifle","caliber":"7.62x51","rpm":700,"v_recoil":42,"h_recoil":48,"ergo":62,"stability":60,"hipfire":60,"range_m":420,"cells":4,"mag_cap":20,"price":17200,"tier":2},"Saiga-12K-030":{"family":"shotgun","caliber":"12g","rpm":300,"v_recoil":48,"h_recoil":54,"ergo":66,"stability":60,"hipfire":81,"range_m":48,"cells":5,"mag_cap":8,"price":13200,"tier":2},"RPK-49":{"family":"ak","caliber":"7.62x39","rpm":650,"v_recoil":56,"h_recoil":54,"ergo":45,"stability":72,"hipfire":46,"range_m":520,"cells":6,"mag_cap":75,"price":16500,"tier":2},"VSSM Vintorez":{"family":"dmr","caliber":"9x39","rpm":750,"v_recoil":72,"h_recoil":74,"ergo":68,"stability":76,"hipfire":60,"range_m":240,"cells":5,"mag_cap":10,"price":19800,"tier":2},"QBU-241":{"family":"qbz","caliber":"5.8x42","rpm":380,"v_recoil":70,"h_recoil":73,"ergo":60,"stability":80,"hipfire":48,"range_m":680,"cells":5,"mag_cap":20,"price":21800,"tier":2},"Vector-49":{"family":"pdw","caliber":"9x19","rpm":1250,"v_recoil":78,"h_recoil":66,"ergo":81,"stability":64,"hipfire":84,"range_m":95,"cells":3,"mag_cap":30,"price":16800,"tier":3},"HK-437":{"family":"ar_sig","caliber":"5.56x45","rpm":850,"v_recoil":72,"h_recoil":73,"ergo":73,"stability":72,"hipfire":66,"range_m":390,"cells":4,"mag_cap":30,"price":23500,"tier":3},"MCX Spear-LT":{"family":"ar_sig","caliber":"5.56x45","rpm":820,"v_recoil":74,"h_recoil":72,"ergo":78,"stability":70,"hipfire":74,"range_m":350,"cells":4,"mag_cap":30,"price":24800,"tier":3},"Mk47 Resolute":{"family":"ar_sig","caliber":"7.62x39","rpm":680,"v_recoil":62,"h_recoil":64,"ergo":68,"stability":68,"hipfire":62,"range_m":410,"cells":5,"mag_cap":30,"price":25600,"tier":3},"SIG-49 Spear-C":{"family":"ar_sig","caliber":"6.5x48","rpm":800,"v_recoil":62,"h_recoil":64,"ergo":66,"stability":70,"hipfire":60,"range_m":480,"cells":4,"mag_cap":30,"price":26800,"tier":3},"ASM Val":{"family":"ak","caliber":"9x39","rpm":900,"v_recoil":76,"h_recoil":74,"ergo":74,"stability":68,"hipfire":74,"range_m":200,"cells":4,"mag_cap":20,"price":27200,"tier":3},"SCAR-H Mk22":{"family":"battle_rifle","caliber":"7.62x51","rpm":620,"v_recoil":54,"h_recoil":60,"ergo":60,"stability":72,"hipfire":54,"range_m":560,"cells":5,"mag_cap":20,"price":25200,"tier":3},"ASH-12.7M":{"family":"ak","caliber":"12.7x55","rpm":500,"v_recoil":38,"h_recoil":46,"ergo":54,"stability":60,"hipfire":62,"range_m":190,"cells":4,"mag_cap":20,"price":26400,"tier":3},"Mk14 Mod 1 EBR":{"family":"battle_rifle","caliber":"7.62x51","rpm":680,"v_recoil":52,"h_recoil":58,"ergo":52,"stability":78,"hipfire":48,"range_m":660,"cells":6,"mag_cap":20,"price":28800,"tier":3},"SR-25M4":{"family":"ar_sig","caliber":"7.62x51","rpm":320,"v_recoil":64,"h_recoil":70,"ergo":56,"stability":80,"hipfire":44,"range_m":740,"cells":5,"mag_cap":20,"price":27500,"tier":3},"SVCh-49":{"family":"ak","caliber":"7.62x54R","rpm":300,"v_recoil":58,"h_recoil":62,"ergo":60,"stability":78,"hipfire":46,"range_m":780,"cells":5,"mag_cap":15,"price":26200,"tier":3},"Mk46 Mod 2":{"family":"lmg","caliber":"5.56x45","rpm":850,"v_recoil":66,"h_recoil":62,"ergo":46,"stability":74,"hipfire":54,"range_m":560,"cells":6,"mag_cap":100,"price":29500,"tier":3},"XM250-L":{"family":"lmg","caliber":"6.5x48","rpm":750,"v_recoil":60,"h_recoil":58,"ergo":40,"stability":74,"hipfire":48,"range_m":620,"cells":6,"mag_cap":100,"price":33000,"tier":3},"ORSIS-T5000M":{"family":"sniper","caliber":"338lapua","rpm":48,"v_recoil":48,"h_recoil":68,"ergo":48,"stability":86,"hipfire":28,"range_m":1100,"cells":6,"mag_cap":5,"price":36500,"tier":3},"AXMC-49":{"family":"sniper","caliber":"338lapua","rpm":45,"v_recoil":46,"h_recoil":66,"ergo":44,"stability":88,"hipfire":25,"range_m":1180,"cells":6,"mag_cap":5,"price":39500,"tier":3},"KSVK-49":{"family":"sniper","caliber":"12.7x108","rpm":32,"v_recoil":24,"h_recoil":46,"ergo":26,"stability":84,"hipfire":15,"range_m":1400,"cells":7,"mag_cap":5,"price":52000,"tier":3}},"signature_weapons":{"W01":{"code":"W01","name":"「寒针」定制 FN-57 Mk5（陶瓷消音微声版）","holderId":"CH01","img":"assets/weapons/W01_CH01.jpg","price":45000},"W02":{"code":"W02","name":"「白羽截断者」定制 M4-Super90 破门霰弹（纯白陶瓷镀层）","holderId":"CH03","img":"assets/weapons/W02_CH03.jpg","price":56000},"W03":{"code":"W03","name":"「霜牙」重改 SIG-49 Spear-C（6.5mm 高压战术卡宾）","holderId":"CH05","img":"assets/weapons/W03_CH05.jpg","price":69000},"W04":{"code":"W04","name":"「镀金天平」双管袖珍左轮（手工雕花收藏防身枪）","holderId":"CH06","img":"assets/weapons/W04_CH06.jpg","price":44500},"W05":{"code":"W05","name":"「大西洋幽灵」定制 HK-437（.300 BLK 静音特勤型）","holderId":"CH07","img":"assets/weapons/W05_CH07.jpg","price":64500},"W06":{"code":"W06","name":"「沙漠玫瑰」镀金微声 P365-Flux49（珍珠母贝握把）","holderId":"CH08","img":"assets/weapons/W06_CH08.jpg","price":52500},"W07":{"code":"W07","name":"「黑天鹅」超薄陶瓷袖珍手枪（大腿蕾丝枪套暗藏）","holderId":"CH09","img":"assets/weapons/W07_CH09.jpg","price":44500},"W08":{"code":"W08","name":"「盐渍老炮」锯短双管战术霰弹（防锈船用涂层）","holderId":"CH11","img":"assets/weapons/W08_CH11.jpg","price":55000},"W09":{"code":"W09","name":"「冷锻一号」莱茵-斯太尔原型精密步枪（未量产验证机）","holderId":"CH13","img":"assets/weapons/W09_CH13.jpg","price":65000},"W10":{"code":"W10","name":"「折翼·光刃」定制 Vector-49（高频连射喷气突击版）","holderId":"CH14","img":"assets/weapons/W10_CH14.jpg","price":62000},"W11":{"code":"W11","name":"「惊蛰」定制 QBZ-242C 短管突击卡宾（有托折叠高机动作战版）","holderId":"CH15","img":"assets/weapons/W11_CH15.jpg","price":62500},"W12":{"code":"W12","name":"「风洞火舌」微涡轮热熔信号手枪（改制近距爆燃副武器）","holderId":"CH17","img":"assets/weapons/W12_CH17.jpg","price":46500},"W13":{"code":"W13","name":"「暖泉毒刺」微型折叠袖珍手枪（藏于高跟鞋跟暗格/浴袍腰带）","holderId":"CH21","img":"assets/weapons/W13_CH21.jpg","price":43500},"W14":{"code":"W14","name":"「止血钳」旧白十字制式 MPX-SD（磨去编号微声版）","holderId":"CH23","img":"assets/weapons/W14_CH23.jpg","price":52500},"W15":{"code":"W15","name":"「黑铁重锤」手工魔改 AK-29M（镗改非标 7.62×39M 重管版）","holderId":"CH24","img":"assets/weapons/W15_CH24.jpg","price":64000},"W16":{"code":"W16","name":"「玫瑰双管」百年古董雕花双管猎枪（吧台下暗扣固定）","holderId":"CH25","img":"assets/weapons/W16_CH25.jpg","price":56500},"W17":{"code":"W17","name":"「铜秤」定制 SR-25M4 精准执法步枪（带激光身份核验瞄具）","holderId":"CH26","img":"assets/weapons/W17_CH26.jpg","price":70500},"W18":{"code":"W18","name":"「破窗器」折叠托 12G 泵动防暴霰弹（挂在救护车驾驶座侧）","holderId":"CH27","img":"assets/weapons/W18_CH27.jpg","price":56000},"W19":{"code":"W19","name":"「漂白」微声 P365 紧凑手枪（防酸碱特氟龙涂层）","holderId":"CH28","img":"assets/weapons/W19_CH28.jpg","price":46000},"W20":{"code":"W20","name":"「暗镜」微声伸缩枪托 MP7A5（便携侦察包收纳版）","holderId":"CH29","img":"assets/weapons/W20_CH29.jpg","price":51500},"W21":{"code":"W21","name":"「铁笼獠牙」镀铬加长管 .44 沙漠左轮（电车帮拳王信物）","holderId":"CH30","img":"assets/weapons/W21_CH30.jpg","price":48500},"W22":{"code":"W22","name":"「折骨」电击刺刀改制微冲（高利贷收债专用）","holderId":"CH31","img":"assets/weapons/W22_CH31.jpg","price":51000},"W23":{"code":"W23","name":"「老家伙」保养极佳的前联邦制式 Makarov-49 消音手枪","holderId":"CH32","img":"assets/weapons/W23_CH32.jpg","price":46000},"W24":{"code":"W24","name":"「街坊盾」老式重管 RPK-49 轻机枪（哨卡沙袋架设）","holderId":"CH33","img":"assets/weapons/W24_CH33.jpg","price":74000},"W25":{"code":"W25","name":"「海妖之吻」黑金双色定制 G26-X 全自动手枪（配 33 发快拔弹匣）","holderId":"CH34","img":"assets/weapons/W25_CH34.jpg","price":43500},"W26":{"code":"W26","name":"「浓雾火铳」防海水锈蚀改装 12G 半自动船用霰弹","holderId":"CH35","img":"assets/weapons/W26_CH35.jpg","price":56000},"W27":{"code":"W27","name":"「账本」袖珍 .32 微声左轮（藏于羊毛大衣内衬）","holderId":"CH36","img":"assets/weapons/W27_CH36.jpg","price":46000},"W28":{"code":"W28","name":"「天平坠」定制 K16A3 紧凑卡宾（配智能麻醉/实弹双匣）","holderId":"CH37","img":"assets/weapons/W28_CH37.jpg","price":61000},"W29":{"code":"W29","name":"「电磁焊枪」改装高频电磁脉冲短步枪（EMP 辅助型）","holderId":"CH38","img":"assets/weapons/W29_CH38.jpg","price":65000},"W30":{"code":"W30","name":"「鬼秤」古董镶玉大口径 .50 改装手炮（黑市镇场孤品）","holderId":"CH39","img":"assets/weapons/W30_CH39.jpg","price":52500},"W31":{"code":"W31","name":"「铁闸」重装 XM250-L 班用轻机枪（铁砧安保重火标配）","holderId":"CH40","img":"assets/weapons/W31_CH40.jpg","price":75500},"W32":{"code":"W32","name":"「黑桃K」银白雕花折叠袖珍手枪（藏于赌桌底磁吸槽与大腿吊带枪套）","holderId":"CH41","img":"assets/weapons/W32_CH41.jpg","price":44500},"W33":{"code":"W33","name":"「开箱刀」锯短版 AK-74U 折叠微冲（盲盒仓防劫专用）","holderId":"CH42","img":"assets/weapons/W33_CH42.jpg","price":50500},"W34":{"code":"W34","name":"「毒蜂」定制黄金喷漆 MP7A5（配神经麻痹毒针下挂器）","holderId":"CH43","img":"assets/weapons/W34_CH43.jpg","price":54500},"W35":{"code":"W35","name":"「沙砾之眼」轻量定制 SCAR-H Mk22（沙漠迷彩/1-6x 速瞄）","holderId":"CH44","img":"assets/weapons/W35_CH44.jpg","price":71500},"W36":{"code":"W36","name":"「白噪音」魔改频谱一体 MPX-SD（枪身焊有无线抓包天线）","holderId":"CH45","img":"assets/weapons/W36_CH45.jpg","price":50000},"W37":{"code":"W37","name":"「枕木」军工防护版 QBZ-241 标准步枪（配工程热熔破拆枪榴弹）","holderId":"CH46","img":"assets/weapons/W37_CH46.jpg","price":65000},"W38":{"code":"W38","name":"「道岔」重改 SVCh-49 精确射手步枪（装甲列车射击孔专用短管）","holderId":"CH47","img":"assets/weapons/W38_CH47.jpg","price":72500},"W39":{"code":"W39","name":"「防毒面具」改装 40mm 化武烟幕/酸蚀榴弹发射器（配微声手枪）","holderId":"CH48","img":"assets/weapons/W39_CH48.jpg","price":51000},"W40":{"code":"W40","name":"「剥皮锯」锯短双管霰弹+链锯刺刀（血腥改装凶器）","holderId":"CH49","img":"assets/weapons/W40_CH49.jpg","price":55000},"W41":{"code":"W41","name":"「铁栏」制式重改 HK-437 检查站突击步枪（配强光爆闪灯）","holderId":"CH50","img":"assets/weapons/W41_CH50.jpg","price":66000},"W42":{"code":"W42","name":"「雪鸮」伪装布缠绕 ORSIS-T5000M（.338 高寒精密狙击步枪）","holderId":"CH51","img":"assets/weapons/W42_CH51.jpg","price":85000},"W43":{"code":"W43","name":"「夜隼」全黑静音 SIG-49 夜间渗透卡宾（四目夜视红外协同版）","holderId":"CH52","img":"assets/weapons/W43_CH52.jpg","price":67500},"W44":{"code":"W44","name":"「铁镐王」重改大口径 12.7mm 反器材步枪（矿山炸药筒改装消焰器）","holderId":"CH53","img":"assets/weapons/W44_CH53.jpg","price":91500},"W45":{"code":"W45","name":"「高压电」工程特供 QBZ-241（配绝缘握把与防爆手电）","holderId":"CH54","img":"assets/weapons/W45_CH54.jpg","price":61500},"W46":{"code":"W46","name":"「霜刃」冷锻定制 AK-29M（北方重工出口局检验官私枪）","holderId":"CH55","img":"assets/weapons/W46_CH55.jpg","price":62000},"W47":{"code":"W47","name":"「牧羊人」战壕定制重枪管 AK-29M + GP-49 下挂 40mm 榴弹","holderId":"CH57","img":"assets/weapons/W47_CH57.jpg","price":62500},"W48":{"code":"W48","name":"「红十字微光」旧款折叠微声手枪（藏在手术台抽屉）","holderId":"CH58","img":"assets/weapons/W48_CH58.jpg","price":44500},"W49":{"code":"W49","name":"「碎桥」自制触发式遥控定向雷组 + 老式微声微冲","holderId":"CH59","img":"assets/weapons/W49_CH59.jpg","price":52000},"W50":{"code":"W50","name":"「沙狼弯刀」镀铜雕花 SCAR-H 重型沙漠战斗步枪（配长弹匣）","holderId":"CH61","img":"assets/weapons/W50_CH61.jpg","price":72500},"W51":{"code":"W51","name":"「油阀」防爆无火花特制 HK-437 工业安保步枪","holderId":"CH62","img":"assets/weapons/W51_CH62.jpg","price":65500},"W52":{"code":"W52","name":"「荒漠玫瑰」高精短管 SVCh-49（藏在补给站柜台暗夹层）","holderId":"CH63","img":"assets/weapons/W52_CH63.jpg","price":70000},"W53":{"code":"W53","name":"「黑曜葡萄」意大利手工雕花定制 P365-Flux49（黑曜石镶嵌握把）","holderId":"CH64","img":"assets/weapons/W53_CH64.jpg","price":52000},"W54":{"code":"W54","name":"「玫瑰剪」前联邦财长警卫队遗留 AXMC-49 精装狙击步枪","holderId":"CH65","img":"assets/weapons/W54_CH65.jpg","price":85000},"W55":{"code":"W55","name":"「暗礁」全天候防水消音 MP7A5（海蚀洞两栖防卫定制版）","holderId":"CH66","img":"assets/weapons/W55_CH66.jpg","price":53000},"W56":{"code":"W56","name":"「圣母颂·白荆棘」鎏金象牙白定制 SIG-49 Spear-C（枪托嵌圣骨银匣）","holderId":"CH67","img":"assets/weapons/W56_CH67.jpg","price":69500},"W57":{"code":"W57","name":"「苦修钟声」刻经重管 RPK-49 班用机枪（配 75 发黄铜祝圣弹鼓）","holderId":"CH68","img":"assets/weapons/W57_CH68.jpg","price":74500},"W58":{"code":"W58","name":"「赤翎·断羽」定制 QBZ-241 有托模块化高压步枪（暗红哑光涂装）","holderId":"OP01","img":"assets/weapons/W58_OP01.jpg","price":62000},"W59":{"code":"W59","name":"「黑百合·零息」特调 HK-437 亚音速微声暗杀卡宾","holderId":"OP02","img":"assets/weapons/W59_OP02.jpg","price":67000},"W60":{"code":"W60","name":"「碎砧」液压稳枪定制 XM250-L 链式轻机枪","holderId":"OP03","img":"assets/weapons/W60_OP03.jpg","price":74000},"W61":{"code":"W61","name":"「红心Q」红宝石准星定制 FN-57 Mk5（隐蔽微声穿甲版）","holderId":"OP04","img":"assets/weapons/W61_OP04.jpg","price":47000},"W62":{"code":"W62","name":"「青鸾」星海试作级 SIG-49 Spear-C（低噪精密突击版）","holderId":"OP05","img":"assets/weapons/W62_OP05.jpg","price":70500},"W63":{"code":"W63","name":"「沧溟」手工精调 SR-25M4（灰河反器材穿甲定制）","holderId":"OP06","img":"assets/weapons/W63_OP06.jpg","price":93000},"W64":{"code":"W64","name":"「绯影」偷自天穹防务的原型 Vector-49（电磁加速短冲）","holderId":"OP07","img":"assets/weapons/W64_OP07.jpg","price":53500},"W65":{"code":"W65","name":"「响尾蛇」沙暴重改 SCAR-H Mk22（下挂三联微型榴弹筒）","holderId":"OP08","img":"assets/weapons/W65_OP08.jpg","price":74000},"W66":{"code":"W66","name":"「海燕」两栖水下/陆地双模突击步枪（特制箭形穿甲弹）","holderId":"OP09","img":"assets/weapons/W66_OP09.jpg","price":62000},"W67":{"code":"W67","name":"「雪白·赎罪」去标定制 MPX-SD（白十字医护精锐版）","holderId":"OP10","img":"assets/weapons/W67_OP10.jpg","price":51500},"W68":{"code":"W68","name":"「雷管」自改重管 M4-Super90（12G 破门爆裂独头弹专用）","holderId":"OP11","img":"assets/weapons/W68_OP11.jpg","price":55000},"W69":{"code":"W69","name":"「跳频」轻量化赛博涂装 P365-Flux49（外挂战术解码屏）","holderId":"OP12","img":"assets/weapons/W69_OP12.jpg","price":50500},"W70":{"code":"W70","name":"「霜鸦」复合碳纤折叠战术弩 + 定制微声 K16A3 短步枪","holderId":"OP13","img":"assets/weapons/W70_OP13.jpg","price":63500},"W71":{"code":"W71","name":"「黑豹」双持定制比赛级 G26-X（高光红黑碳纤套筒）","holderId":"OP14","img":"assets/weapons/W71_OP14.jpg","price":49500},"W72":{"code":"W72","name":"「定风波」军规精改 AXMC-49（.338 Lapua-M 长程反狙击步枪）","holderId":"OP15","img":"assets/weapons/W72_OP15.jpg","price":84000},"W73":{"code":"W73","name":"「涡轮」单手驾驶专用锯短折叠 MP7A5（配方向盘磁吸快挂架）","holderId":"OP16","img":"assets/weapons/W73_OP16.jpg","price":50500},"W74":{"code":"W74","name":"「白芍·续命」纯白陶瓷镀层定制 HK-437（下挂注射榴弹器）","holderId":"OP17","img":"assets/weapons/W74_OP17.jpg","price":65000},"W75":{"code":"W75","name":"「听风」定制消音 SVCh-49（极轻量化山地精确射手步枪）","holderId":"OP18","img":"assets/weapons/W75_OP18.jpg","price":73000},"W76":{"code":"W76","name":"「火花塞」改装高频电弧霰弹枪（M4-Super90 工程爆破改型）","holderId":"OP19","img":"assets/weapons/W76_OP19.jpg","price":55000},"W77":{"code":"W77","name":"「沙暴」短管突击型 AK-29M（沙漠雕花快拆消焰版）","holderId":"OP20","img":"assets/weapons/W77_OP20.jpg","price":63000},"W78":{"code":"W78","name":"「赤霄」莱茵与瓦尔哈拉联合定制 SIG-49 原型突击步枪","holderId":"OP21","img":"assets/weapons/W78_OP21.jpg","price":70500},"W79":{"code":"W79","name":"「灰烬制造者」手工重改 ORSIS-T5000M（12.7/.338 双枪管快换版）","holderId":"OP22","img":"assets/weapons/W79_OP22.jpg","price":93000},"W80":{"code":"W80","name":"「折鹤」纯白极简握把供弹紧凑微冲（MP7A5 陶瓷静音定制）","holderId":"OP23","img":"assets/weapons/W80_OP23.jpg","price":50000},"W81":{"code":"W81","name":"「红鲤」镀金短管 Vector-49 + 高频碳纤震荡双短刃","holderId":"OP24","img":"assets/weapons/W81_OP24.jpg","price":52000},"W82":{"code":"W82","name":"「熊掌」全身防弹盾 + 定制大口径自动霰弹（单手稳持版）","holderId":"OP25","img":"assets/weapons/W82_OP25.jpg","price":56000},"W83":{"code":"W83","name":"「夜莺之歌」英伦手工胡桃木/钛金混搭定制 P365-Flux49","holderId":"OP26","img":"assets/weapons/W83_OP26.jpg","price":53000},"W84":{"code":"W84","name":"「雷公」定制短管 QBZ-241（配飞控导轨联动瞄具）","holderId":"OP27","img":"assets/weapons/W84_OP27.jpg","price":61000},"W85":{"code":"W85","name":"「曼陀罗」特制气动毒针/实弹双管微声卡宾（MPX-SD 改型）","holderId":"OP28","img":"assets/weapons/W85_OP28.jpg","price":65000},"W86":{"code":"W86","name":"「沧澜」全钛防水涂装定制 SR-25M4（海上快艇稳射版）","holderId":"OP29","img":"assets/weapons/W86_OP29.jpg","price":74500},"W87":{"code":"W87","name":"「断弦」前联邦内卫精锐遗留 AK-29M（加厚机匣+下挂破门短喷）","holderId":"OP30","img":"assets/weapons/W87_OP30.jpg","price":62500},"W88":{"code":"W88","name":"「游标」全模块化手工魔改 K16A3（5秒快换三口径枪管）","holderId":"OP31","img":"assets/weapons/W88_OP31.jpg","price":62500},"W89":{"code":"W89","name":"「霓虹双星」紫金阳极氧化双持定制 G26-X（微声快拔版）","holderId":"OP32","img":"assets/weapons/W89_OP32.jpg","price":50000},"W90":{"code":"W90","name":"「秃鹫」轻量化沙漠迷彩 HK-437（1-6x 测距速瞄版）","holderId":"OP33","img":"assets/weapons/W90_OP33.jpg","price":65000},"W91":{"code":"W91","name":"「银针」定制微声 FN-57 Mk5（白银镀层防身版）","holderId":"OP34","img":"assets/weapons/W91_OP34.jpg","price":46000},"W92":{"code":"W92","name":"「铁锤」重改 M4-Super90 龙息弹专属战术霰弹","holderId":"OP35","img":"assets/weapons/W92_OP35.jpg","price":56500},"W93":{"code":"W93","name":"「极光」纯白高寒定制 SIG-49 Spear-C（极地冰蓝导光条版）","holderId":"OP36","img":"assets/weapons/W93_OP36.jpg","price":66500},"W94":{"code":"W94","name":"「赦罪黑钟」纯黑镜面定制 MPX-SD 微声冲锋枪 + 高频电击破甲连枷","holderId":"OP37","img":"assets/weapons/W94_OP37.jpg","price":52500},"W95":{"code":"W95","name":"「晚钟·慈悲」黑丝绒消音布包裹定制 SR-25M4（红底十字准星版）","holderId":"OP38","img":"assets/weapons/W95_OP38.jpg","price":73000},"W96":{"code":"W96","name":"「圣膏·救赎」白银十字镶嵌定制 K16A3 微声短卡宾","holderId":"OP39","img":"assets/weapons/W96_OP39.jpg","price":62500},"W97":{"code":"W97","name":"「断罪」黑钛重改 M4-Super90 半自动霰弹 + 高频碳钨合金直刀","holderId":"OP40","img":"assets/weapons/W97_OP40.jpg","price":57000},"W98":{"code":"W98","name":"「无影针」一体消音碳纤定制 HK-437（零金属反光版）","holderId":"OP41","img":"assets/weapons/W98_OP41.jpg","price":66500},"W99":{"code":"W99","name":"「银狼公爵」莱茵手工孤品定制 SCAR-H Mk22（拉丝银钛机匣版）","holderId":"OP42","img":"assets/weapons/W99_OP42.jpg","price":75000}},"ammo":{"9x19_reload":{"id":"9x19_reload","name":"9×19mm 黑坊复装铅弹","caliber":"9x19","tier":"绿","dmg":48,"pen":11,"armorDmg":8,"bleedChance":0.35,"legMult":1.15,"jamChance":0.05,"subsonic":false,"incendiary":false,"explosive":false,"sedation":0,"box30Price":150,"pricePerRound":5,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":"assets/ammo/9x19_reload.jpg"},"9x19_pst":{"id":"9x19_pst","name":"9×19mm PST 军规钢芯弹","caliber":"9x19","tier":"蓝","dmg":54,"pen":22,"armorDmg":12,"bleedChance":0.2,"legMult":1,"jamChance":0.005,"subsonic":false,"incendiary":false,"explosive":false,"sedation":0,"box30Price":540,"pricePerRound":18,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":"assets/ammo/9x19_pst.jpg"},"9x19_rip":{"id":"9x19_rip","name":"9×19mm RIP 达姆空尖弹","caliber":"9x19","tier":"紫","dmg":78,"pen":12,"armorDmg":6,"bleedChance":0.65,"legMult":1.35,"jamChance":0.005,"subsonic":false,"incendiary":false,"explosive":false,"sedation":0,"box30Price":1200,"pricePerRound":40,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":"assets/ammo/9x19_rip.jpg"},"9x19_7n31":{"id":"9x19_7n31","name":"9×19mm 7N31 超压钨芯弹","caliber":"9x19","tier":"金","dmg":46,"pen":39,"armorDmg":20,"bleedChance":0.2,"legMult":1,"jamChance":0.01,"subsonic":false,"incendiary":false,"explosive":false,"sedation":0,"box30Price":2850,"pricePerRound":95,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":"assets/ammo/9x19_7n31.jpg"},"5.7_ss197":{"id":"5.7_ss197","name":"5.7×28mm SS197 扩张空尖弹","caliber":"5.7x28","tier":"蓝","dmg":62,"pen":16,"armorDmg":10,"bleedChance":0.4,"legMult":1.2,"jamChance":0.005,"subsonic":false,"incendiary":false,"explosive":false,"sedation":0,"box30Price":660,"pricePerRound":22,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":"assets/ammo/5.7_ss197.jpg"},"5.7_ss190":{"id":"5.7_ss190","name":"5.7×28mm SS190 制式穿甲弹","caliber":"5.7x28","tier":"紫","dmg":49,"pen":33,"armorDmg":18,"bleedChance":0.2,"legMult":1,"jamChance":0.005,"subsonic":false,"incendiary":false,"explosive":false,"sedation":0,"box30Price":1440,"pricePerRound":48,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":"assets/ammo/5.7_ss190.jpg"},"pdw_tranq":{"id":"pdw_tranq","name":"神经阻滞微针麻醉弹","caliber":"5.7x28","tier":"紫","dmg":10,"pen":18,"armorDmg":2,"bleedChance":0.05,"legMult":1,"jamChance":0.01,"subsonic":false,"incendiary":false,"explosive":false,"sedation":55,"box30Price":1800,"pricePerRound":60,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":"assets/ammo/pdw_tranq.jpg"},"4.6_l191":{"id":"4.6_l191","name":"4.6×30mm L191-AP 商社钨芯弹","caliber":"4.6x30","tier":"金","dmg":45,"pen":44,"armorDmg":22,"bleedChance":0.22,"legMult":1,"jamChance":0.005,"subsonic":false,"incendiary":false,"explosive":false,"sedation":0,"box30Price":3000,"pricePerRound":100,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":"assets/ammo/4.6_l191.jpg"},"44mag_jhp":{"id":"44mag_jhp","name":".44 Magnum JHP 重型空尖弹","caliber":"44mag","tier":"紫","dmg":108,"pen":28,"armorDmg":26,"bleedChance":0.58,"legMult":1.25,"jamChance":0.003,"subsonic":false,"incendiary":false,"explosive":false,"sedation":0,"box30Price":1560,"pricePerRound":52,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":"assets/ammo/44mag_jhp.jpg"},"45_fmj":{"id":"45_fmj","name":".45 ACP FMJ 亚音速被甲弹","caliber":"45acp","tier":"绿","dmg":68,"pen":16,"armorDmg":10,"bleedChance":0.22,"legMult":1,"jamChance":0.005,"subsonic":true,"incendiary":false,"explosive":false,"sedation":0,"box30Price":300,"pricePerRound":10,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":""},"45_jhp":{"id":"45_jhp","name":".45 ACP JHP 重型空尖弹","caliber":"45acp","tier":"蓝","dmg":88,"pen":12,"armorDmg":7,"bleedChance":0.58,"legMult":1.25,"jamChance":0.005,"subsonic":true,"incendiary":false,"explosive":false,"sedation":0,"box30Price":690,"pricePerRound":23,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":""},"45_match":{"id":"45_match","name":".45 ACP Match +P 竞赛重弹","caliber":"45acp","tier":"紫","dmg":74,"pen":25,"armorDmg":16,"bleedChance":0.32,"legMult":1,"jamChance":0.004,"subsonic":true,"incendiary":false,"explosive":false,"sedation":0,"box30Price":1350,"pricePerRound":45,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":""},"45_ap":{"id":"45_ap","name":".45 ACP AP 钢芯穿甲弹","caliber":"45acp","tier":"金","dmg":62,"pen":38,"armorDmg":24,"bleedChance":0.28,"legMult":1,"jamChance":0.006,"subsonic":true,"incendiary":false,"explosive":false,"sedation":0,"box30Price":2940,"pricePerRound":98,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":""},"5.8_civil":{"id":"5.8_civil","name":"5.8×42mm 民用翻新弹","caliber":"5.8x42","tier":"绿","dmg":55,"pen":22,"armorDmg":12,"bleedChance":0.2,"legMult":1,"jamChance":0.03,"subsonic":false,"incendiary":false,"explosive":false,"sedation":0,"box30Price":300,"pricePerRound":10,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":"assets/ammo/5.8_civil.jpg"},"5.8_dbp191":{"id":"5.8_dbp191","name":"5.8×42mm DBP-191 制式钢芯重弹","caliber":"5.8x42","tier":"紫","dmg":60,"pen":42,"armorDmg":22,"bleedChance":0.25,"legMult":1,"jamChance":0.004,"subsonic":false,"incendiary":false,"explosive":false,"sedation":0,"box30Price":1500,"pricePerRound":50,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":"assets/ammo/5.8_dbp191.jpg"},"5.8_dbp45":{"id":"5.8_dbp45","name":"5.8×42mm DBP-45 特种钨合金高穿弹","caliber":"5.8x42","tier":"金","dmg":55,"pen":53,"armorDmg":28,"bleedChance":0.28,"legMult":1,"jamChance":0.005,"subsonic":false,"incendiary":false,"explosive":false,"sedation":0,"box30Price":3450,"pricePerRound":115,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":"assets/ammo/5.8_dbp45.jpg"},"5.8_dbu_sub":{"id":"5.8_dbu_sub","name":"5.8×42mm DBU-Sub 微声亚音速穿甲弹","caliber":"5.8x42","tier":"紫","dmg":63,"pen":36,"armorDmg":18,"bleedChance":0.25,"legMult":1,"jamChance":0.006,"subsonic":true,"incendiary":false,"explosive":false,"sedation":0,"box30Price":1680,"pricePerRound":56,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":"assets/ammo/5.8_dbu_sub.jpg"},"5.56_kratovo":{"id":"5.56_kratovo","name":"5.56×45mm 克拉托沃复装弹","caliber":"5.56x45","tier":"绿","dmg":51,"pen":20,"armorDmg":10,"bleedChance":0.18,"legMult":1,"jamChance":0.04,"subsonic":false,"incendiary":false,"explosive":false,"sedation":0,"box30Price":270,"pricePerRound":9,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":"assets/ammo/5.56_kratovo.jpg"},"5.56_m855a1":{"id":"5.56_m855a1","name":"5.56×45mm M855A1 军规钢尖弹","caliber":"5.56x45","tier":"紫","dmg":54,"pen":41,"armorDmg":21,"bleedChance":0.25,"legMult":1,"jamChance":0.005,"subsonic":false,"incendiary":false,"explosive":false,"sedation":0,"box30Price":1560,"pricePerRound":52,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":"assets/ammo/5.56_m855a1.jpg"},"300blk_ap_sub":{"id":"300blk_ap_sub","name":".300 BLK AP-Sub 静音穿甲弹","caliber":"300blk","tier":"紫","dmg":60,"pen":38,"armorDmg":20,"bleedChance":0.3,"legMult":1,"jamChance":0.006,"subsonic":true,"incendiary":false,"explosive":false,"sedation":0,"box30Price":1740,"pricePerRound":58,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":"assets/ammo/300blk_ap_sub.jpg"},"5.56_m995":{"id":"5.56_m995","name":"5.56×45mm M995 钨芯高穿弹","caliber":"5.56x45","tier":"金","dmg":47,"pen":52,"armorDmg":28,"bleedChance":0.25,"legMult":1,"jamChance":0.006,"subsonic":false,"incendiary":false,"explosive":false,"sedation":0,"box30Price":3600,"pricePerRound":120,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":"assets/ammo/5.56_m995.jpg"},"5.56_ssa_ap":{"id":"5.56_ssa_ap","name":"5.56×45mm SSA AP 钨合金穿甲弹","caliber":"5.56x45","tier":"红","dmg":44,"pen":58,"armorDmg":34,"bleedChance":0.3,"legMult":1,"jamChance":0.008,"subsonic":false,"incendiary":false,"explosive":false,"sedation":0,"box30Price":6600,"pricePerRound":220,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":""},"6.5_steel":{"id":"6.5_steel","name":"6.5×48mm 普通钢芯标弹","caliber":"6.5x48","tier":"蓝","dmg":58,"pen":36,"armorDmg":20,"bleedChance":0.25,"legMult":1,"jamChance":0.005,"subsonic":false,"incendiary":false,"explosive":false,"sedation":0,"box30Price":900,"pricePerRound":30,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":"assets/ammo/6.5_steel.jpg"},"6.5_dual_ap":{"id":"6.5_dual_ap","name":"6.5×48mm 双基高能破甲弹","caliber":"6.5x48","tier":"紫","dmg":56,"pen":46,"armorDmg":26,"bleedChance":0.28,"legMult":1,"jamChance":0.005,"subsonic":false,"incendiary":false,"explosive":false,"sedation":0,"box30Price":1950,"pricePerRound":65,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":"assets/ammo/6.5_dual_ap.jpg"},"6.5_ap_hv":{"id":"6.5_ap_hv","name":"6.5×48mm AP-HV 钨芯高穿弹","caliber":"6.5x48","tier":"金","dmg":54,"pen":56,"armorDmg":32,"bleedChance":0.3,"legMult":1,"jamChance":0.006,"subsonic":false,"incendiary":false,"explosive":false,"sedation":0,"box30Price":3900,"pricePerRound":130,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":"assets/ammo/6.5_ap_hv.jpg"},"6.5_blessed_silver":{"id":"6.5_blessed_silver","name":"6.5×48mm M1189 镀银铜被甲穿甲弹","caliber":"6.5x48","tier":"红","dmg":59,"pen":58,"armorDmg":34,"bleedChance":0.35,"legMult":1,"jamChance":0.004,"subsonic":false,"incendiary":false,"explosive":false,"sedation":0,"box30Price":5400,"pricePerRound":180,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":"assets/ammo/6.5_blessed_silver.jpg"},"7.62x39_junk":{"id":"7.62x39_junk","name":"7.62×39mmM 锈锚劣质复装弹","caliber":"7.62x39","tier":"绿","dmg":60,"pen":19,"armorDmg":12,"bleedChance":0.25,"legMult":1,"jamChance":0.07,"subsonic":false,"incendiary":false,"explosive":false,"sedation":0,"box30Price":210,"pricePerRound":7,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":"assets/ammo/7.62x39_junk.jpg"},"7.62x39_ps":{"id":"7.62x39_ps","name":"7.62×39mmM PS 制式钢芯弹","caliber":"7.62x39","tier":"蓝","dmg":62,"pen":33,"armorDmg":18,"bleedChance":0.25,"legMult":1,"jamChance":0.005,"subsonic":false,"incendiary":false,"explosive":false,"sedation":0,"box30Price":720,"pricePerRound":24,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":"assets/ammo/7.62x39_ps.jpg"},"7.62x39_us":{"id":"7.62x39_us","name":"7.62×39mmM US 亚音速重弹","caliber":"7.62x39","tier":"紫","dmg":66,"pen":29,"armorDmg":16,"bleedChance":0.28,"legMult":1,"jamChance":0.006,"subsonic":true,"incendiary":false,"explosive":false,"sedation":0,"box30Price":1320,"pricePerRound":44,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":"assets/ammo/7.62x39_us.jpg"},"7.62x39_mai_ap":{"id":"7.62x39_mai_ap","name":"7.62×39mmM MAI-AP 钨芯高穿弹","caliber":"7.62x39","tier":"金","dmg":57,"pen":51,"armorDmg":28,"bleedChance":0.28,"legMult":1,"jamChance":0.006,"subsonic":false,"incendiary":false,"explosive":false,"sedation":0,"box30Price":3300,"pricePerRound":110,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":"assets/ammo/7.62x39_mai_ap.jpg"},"5.45_hp":{"id":"5.45_hp","name":"5.45×39mm HP 空尖扩张弹","caliber":"5.45x39","tier":"绿","dmg":74,"pen":11,"armorDmg":6,"bleedChance":0.55,"legMult":1.28,"jamChance":0.015,"subsonic":false,"incendiary":false,"explosive":false,"sedation":0,"box30Price":240,"pricePerRound":8,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":""},"5.45_ps":{"id":"5.45_ps","name":"5.45×39mm PS 制式钢芯弹","caliber":"5.45x39","tier":"蓝","dmg":54,"pen":28,"armorDmg":14,"bleedChance":0.22,"legMult":1,"jamChance":0.005,"subsonic":false,"incendiary":false,"explosive":false,"sedation":0,"box30Price":630,"pricePerRound":21,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":""},"5.45_bp":{"id":"5.45_bp","name":"5.45×39mm BP 强化穿甲弹","caliber":"5.45x39","tier":"紫","dmg":49,"pen":39,"armorDmg":21,"bleedChance":0.24,"legMult":1,"jamChance":0.005,"subsonic":false,"incendiary":false,"explosive":false,"sedation":0,"box30Price":1470,"pricePerRound":49,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":""},"5.45_bs":{"id":"5.45_bs","name":"5.45×39mm BS 碳化钨高穿弹","caliber":"5.45x39","tier":"金","dmg":44,"pen":51,"armorDmg":28,"bleedChance":0.26,"legMult":1,"jamChance":0.006,"subsonic":false,"incendiary":false,"explosive":false,"sedation":0,"box30Price":3360,"pricePerRound":112,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":""},"5.45_7n39":{"id":"5.45_7n39","name":"5.45×39mm 7N39 针尖钨芯弹","caliber":"5.45x39","tier":"红","dmg":42,"pen":60,"armorDmg":36,"bleedChance":0.3,"legMult":1,"jamChance":0.007,"subsonic":false,"incendiary":false,"explosive":false,"sedation":0,"box30Price":6900,"pricePerRound":230,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":""},"9x39_sp5":{"id":"9x39_sp5","name":"9×39mm SP-5 亚音速重弹","caliber":"9x39","tier":"蓝","dmg":70,"pen":30,"armorDmg":18,"bleedChance":0.3,"legMult":1,"jamChance":0.005,"subsonic":true,"incendiary":false,"explosive":false,"sedation":0,"box30Price":960,"pricePerRound":32,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":""},"9x39_sp6":{"id":"9x39_sp6","name":"9×39mm SP-6 亚音速穿甲弹","caliber":"9x39","tier":"紫","dmg":66,"pen":44,"armorDmg":26,"bleedChance":0.32,"legMult":1,"jamChance":0.005,"subsonic":true,"incendiary":false,"explosive":false,"sedation":0,"box30Price":1920,"pricePerRound":64,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":""},"9x39_spp":{"id":"9x39_spp","name":"9×39mm SPP 强化亚音速穿甲弹","caliber":"9x39","tier":"金","dmg":64,"pen":50,"armorDmg":32,"bleedChance":0.35,"legMult":1,"jamChance":0.006,"subsonic":true,"incendiary":false,"explosive":false,"sedation":0,"box30Price":3750,"pricePerRound":125,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":""},"9x39_7n12":{"id":"9x39_7n12","name":"9×39mm 7N12 BP 亚音速重穿弹","caliber":"9x39","tier":"红","dmg":62,"pen":55,"armorDmg":38,"bleedChance":0.38,"legMult":1,"jamChance":0.006,"subsonic":true,"incendiary":false,"explosive":false,"sedation":0,"box30Price":6300,"pricePerRound":210,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":""},"7.62x51_fmj":{"id":"7.62x51_fmj","name":"7.62×51mm 狩猎全被甲弹","caliber":"7.62x51","tier":"蓝","dmg":82,"pen":31,"armorDmg":20,"bleedChance":0.35,"legMult":1,"jamChance":0.005,"subsonic":false,"incendiary":false,"explosive":false,"sedation":0,"box30Price":960,"pricePerRound":32,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":"assets/ammo/7.62x51_fmj.jpg"},"7.62x51_m80a1":{"id":"7.62x51_m80a1","name":"7.62×51mm M80A1 军规穿甲弹","caliber":"7.62x51","tier":"紫","dmg":78,"pen":45,"armorDmg":28,"bleedChance":0.35,"legMult":1,"jamChance":0.005,"subsonic":false,"incendiary":false,"explosive":false,"sedation":0,"box30Price":1860,"pricePerRound":62,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":"assets/ammo/7.62x51_m80a1.jpg"},"7.62x51_m61":{"id":"7.62x51_m61","name":"7.62×51mm M61 高穿钨芯弹","caliber":"7.62x51","tier":"金","dmg":72,"pen":59,"armorDmg":36,"bleedChance":0.38,"legMult":1,"jamChance":0.006,"subsonic":false,"incendiary":false,"explosive":false,"sedation":0,"box30Price":4050,"pricePerRound":135,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":"assets/ammo/7.62x51_m61.jpg"},"7.62x51_rhein_hv":{"id":"7.62x51_rhein_hv","name":"7.62×51mm 莱茵高膛压测绘弹","caliber":"7.62x51","tier":"红","dmg":85,"pen":62,"armorDmg":40,"bleedChance":0.4,"legMult":1,"jamChance":0.01,"subsonic":false,"incendiary":false,"explosive":false,"sedation":0,"box30Price":6000,"pricePerRound":200,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":"assets/ammo/7.62x51_rhein_hv.jpg"},"7.62x54r_snB":{"id":"7.62x54r_snB","name":"7.62×54mmR SNB 钨钢狙击穿甲弹","caliber":"7.62x54R","tier":"金","dmg":84,"pen":61,"armorDmg":38,"bleedChance":0.42,"legMult":1,"jamChance":0.005,"subsonic":false,"incendiary":false,"explosive":false,"sedation":0,"box30Price":3900,"pricePerRound":130,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":"assets/ammo/7.62x54r_snB.jpg"},"7.62x54r_7n37":{"id":"7.62x54r_7n37","name":"7.62×54mmR 7N37 碳化钨狙击穿甲弹","caliber":"7.62x54R","tier":"红","dmg":86,"pen":68,"armorDmg":44,"bleedChance":0.48,"legMult":1,"jamChance":0.006,"subsonic":false,"incendiary":false,"explosive":false,"sedation":0,"box30Price":7500,"pricePerRound":250,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":""},"12.7x55_ps12b":{"id":"12.7x55_ps12b","name":"12.7×55mm PS12B 亚音速穿甲重弹","caliber":"12.7x55","tier":"金","dmg":112,"pen":48,"armorDmg":38,"bleedChance":0.48,"legMult":1,"jamChance":0.006,"subsonic":true,"incendiary":false,"explosive":false,"sedation":0,"box30Price":3750,"pricePerRound":125,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":"assets/ammo/12.7x55_ps12b.jpg"},"338_ap":{"id":"338_ap","name":".338 Lapua-M AP 穿甲弹","caliber":"338lapua","tier":"红","dmg":115,"pen":66,"armorDmg":48,"bleedChance":0.65,"legMult":1,"jamChance":0.004,"subsonic":false,"incendiary":false,"explosive":false,"sedation":0,"box30Price":7800,"pricePerRound":260,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":"assets/ammo/338_ap.jpg"},"12.7_b32":{"id":"12.7_b32","name":"12.7×108mm B-32 穿甲燃烧弹","caliber":"12.7x108","tier":"红","dmg":165,"pen":72,"armorDmg":70,"bleedChance":0.85,"legMult":1,"jamChance":0.005,"subsonic":false,"incendiary":false,"explosive":false,"sedation":0,"box30Price":9600,"pricePerRound":320,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":"assets/ammo/12.7_b32.jpg"},"12g_buck":{"id":"12g_buck","name":"12G 8.5mm 鹿弹","caliber":"12g","tier":"绿","dmg":128,"pen":10,"armorDmg":14,"bleedChance":0.6,"legMult":1.3,"jamChance":0.005,"subsonic":false,"incendiary":false,"explosive":false,"sedation":0,"box30Price":360,"pricePerRound":12,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":"assets/ammo/12g_buck.jpg"},"12g_ap20":{"id":"12g_ap20","name":"12G AP-20 穿甲独头弹","caliber":"12g","tier":"紫","dmg":145,"pen":38,"armorDmg":34,"bleedChance":0.45,"legMult":1,"jamChance":0.006,"subsonic":false,"incendiary":false,"explosive":false,"sedation":0,"box30Price":1620,"pricePerRound":54,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":"assets/ammo/12g_ap20.jpg"},"12g_dragon":{"id":"12g_dragon","name":"12G 龙息镁粉燃烧霰弹","caliber":"12g","tier":"金","dmg":138,"pen":16,"armorDmg":22,"bleedChance":0.55,"legMult":1.2,"jamChance":0.012,"subsonic":false,"incendiary":true,"explosive":false,"sedation":0,"box30Price":3000,"pricePerRound":100,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":"assets/ammo/12g_dragon.jpg"},"23x75_shrap10":{"id":"23x75_shrap10","name":"23×75mm Shrapnel-10 重型霰弹","caliber":"23x75","tier":"紫","dmg":185,"pen":14,"armorDmg":24,"bleedChance":0.65,"legMult":1.35,"jamChance":0.005,"subsonic":false,"incendiary":false,"explosive":false,"sedation":0,"box30Price":1740,"pricePerRound":58,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":"assets/ammo/23x75_shrap10.jpg"},"40mm_he":{"id":"40mm_he","name":"40mm 高爆破片榴弹","caliber":"40mm","tier":"金","dmg":220,"pen":35,"armorDmg":55,"bleedChance":0.85,"legMult":1,"jamChance":0.005,"subsonic":false,"incendiary":false,"explosive":true,"sedation":0,"box30Price":4200,"pricePerRound":140,"w":1,"h":1,"kg":0.012,"cat":"ammo","img":"assets/ammo/40mm_he.jpg"}},"rigs":{"RIG_G1":{"name":"民用四联轻便胸挂","tier":"绿","total_cells":8,"layout":{"1x2":4},"dsl":"1x2|1x2|1x2|1x2","layout_desc":"四列并排 1×2 竖仓","weight_kg":0.6,"stealth_penalty":0,"price":850},"RIG_G2":{"name":"老城民兵帆布携行胸挂","tier":"绿","total_cells":10,"layout":{"1x2":2,"1x1":6},"dsl":"1x1/1x1|1x2|1x1/1x1|1x2|1x1/1x1","layout_desc":"五列对称：两侧与中轴各叠两个 1×1，内侧两列各 1×2","weight_kg":0.9,"stealth_penalty":0,"price":1050},"RIG_G3":{"name":"冲锋枪快拔微胸挂","tier":"绿","total_cells":12,"layout":{"1x3":4},"dsl":"1x3|1x3|1x3|1x3","layout_desc":"四列并排 1×3 长匣竖仓","weight_kg":0.8,"stealth_penalty":0,"price":1350},"RIG_G4":{"name":"荒原皮带式挂包胸挂","tier":"绿","total_cells":10,"layout":{"2x2":1,"1x2":2,"1x1":2},"dsl":"1x2/1x1|2x2|1x2/1x1","layout_desc":"三列对称：中置 2×2 大袋，两侧各上 1×2 下 1×1","weight_kg":1,"stealth_penalty":0,"price":1250},"RIG_B1":{"name":"铁砧标准步枪战术胸挂","tier":"蓝","total_cells":14,"layout":{"1x2":5,"1x1":4},"dsl":"1x2/1x1|1x2/1x1|1x2|1x2/1x1|1x2/1x1","layout_desc":"五列对称：上排五列 1×2，外侧四列下方各配 1×1","weight_kg":1.2,"stealth_penalty":0,"price":2400},"RIG_B2":{"name":"北岸长匣突击胸挂","tier":"蓝","total_cells":14,"layout":{"1x3":2,"1x2":2,"1x1":4},"dsl":"1x3|1x2/1x1|1x1/1x1|1x2/1x1|1x3","layout_desc":"五列对称：最外侧 1×3 长匣，内侧各上 1×2 下 1×1，中轴叠两个 1×1","weight_kg":1.3,"stealth_penalty":0,"price":2700},"RIG_B3":{"name":"医护外勤分格胸挂","tier":"蓝","total_cells":16,"layout":{"2x2":1,"1x2":2,"2x1":1,"1x1":6},"dsl":"1x1/1x1|1x2/1x1|2x2/2x1|1x2/1x1|1x1/1x1","layout_desc":"五列对称：中置上 2×2 下 2×1 横袋，内侧各上 1×2 下 1×1，外侧各叠两个 1×1","weight_kg":1.4,"stealth_penalty":0,"price":2950},"RIG_B4":{"name":"车轮护航多用途胸挂","tier":"蓝","total_cells":16,"layout":{"1x2":6,"1x1":4},"dsl":"1x2/1x1|1x2/1x1|1x2|1x2|1x2/1x1|1x2/1x1","layout_desc":"六列对称：上排六列 1×2，外侧四列下方各配 1×1","weight_kg":1.5,"stealth_penalty":-1,"price":2800},"RIG_P1":{"name":"埃癸斯激光切割全能胸挂","tier":"紫","total_cells":18,"layout":{"1x3":2,"1x2":4,"1x1":4},"dsl":"1x3|1x2/1x1|1x2/1x1|1x2/1x1|1x2/1x1|1x3","layout_desc":"六列对称：最外侧 1×3 长匣，中间四列各上 1×2 下 1×1","weight_kg":1.1,"stealth_penalty":0,"price":5800},"RIG_P2":{"name":"霜狼重火弹鼓携行胸挂","tier":"紫","total_cells":20,"layout":{"2x2":2,"1x2":4,"1x1":4},"dsl":"1x2/1x2|2x2/1x1+1x1|2x2/1x1+1x1|1x2/1x2","layout_desc":"四列对称：两侧各上下叠两组 1×2，中置双 2×2 弹鼓仓且下各配两个并排 1×1","weight_kg":2,"stealth_penalty":-1,"price":6600},"RIG_P3":{"name":"夜枭静音微声渗透胸挂","tier":"紫","total_cells":19,"layout":{"1x3":2,"3x1":1,"2x2":1,"1x2":2,"1x1":2},"dsl":"1x3|1x2/1x1|2x2/3x1|1x2/1x1|1x3","layout_desc":"五列对称：最外侧 1×3 长匣，内侧各上 1×2 下 1×1，中置上 2×2 下 3×1 横长仓","weight_kg":1.4,"stealth_penalty":1,"price":6400},"RIG_P4":{"name":"天穹指挥官大容量胸挂","tier":"紫","total_cells":22,"layout":{"2x2":2,"1x2":3,"2x1":2,"1x1":4},"dsl":"1x2/1x1|2x2/2x1|1x1/1x2/1x1|2x2/2x1|1x2/1x1","layout_desc":"五列对称：中轴 1×1/1×2/1×1，内侧双 2×2 下各配 2×1 横袋，外侧各上 1×2 下 1×1","weight_kg":1.9,"stealth_penalty":-1,"price":7800}},"backpacks":{"BAG_G1":{"name":"20L 老城民用通勤双肩包","tier":"绿","cells":12,"weight_kg":0.7,"quick_drop":false,"price":900,"dsl":"2x3|2x3","layout":"两列 2×3 竖仓"},"BAG_G2":{"name":"24L 拾荒折叠尼龙突击包","tier":"绿","cells":16,"weight_kg":0.9,"quick_drop":false,"price":1300,"dsl":"4x4","layout":"单仓 4×4 敞口方仓"},"BAG_B1":{"name":"32L 铁砧战术巡逻背包","tier":"蓝","cells":20,"weight_kg":1.4,"quick_drop":true,"price":3200,"dsl":"2x5|2x5","layout":"两列 2×5 竖仓"},"BAG_B2":{"name":"38L 克拉托沃工兵装备包","tier":"蓝","cells":24,"weight_kg":1.8,"quick_drop":true,"price":4100,"dsl":"4x6","layout":"单仓 4×6 无隔板竖主仓"},"BAG_P1":{"name":"48L 霜狼山地重装行军包","tier":"紫","cells":28,"weight_kg":2.5,"quick_drop":true,"price":8500,"dsl":"2x7|2x7","layout":"两列 2×7 深竖仓"},"BAG_P2":{"name":"52L 埃癸斯减重快拆突击背囊","tier":"紫","cells":30,"weight_kg":1.7,"quick_drop":true,"price":11200,"dsl":"2x6|1x6|2x6","layout":"两侧 2×6 主竖仓 + 中间 1×6 窄竖仓"},"BAG_Y1":{"name":"65L 瓦尔哈拉外骨骼兼容巨型背囊","tier":"金","cells":40,"weight_kg":3,"quick_drop":true,"price":21000,"dsl":"5x8","layout":"单仓 5×8 无隔板巨型竖主仓"},"BAG_Y2":{"name":"58L 黑曜石法拉第屏蔽走私背囊","tier":"金","cells":36,"weight_kg":2.8,"quick_drop":true,"faraday_lined":true,"price":26500,"dsl":"2x6|2x6|2x6","layout":"三列 2×6 屏蔽竖仓"}},"terminal_system":{"functional_parity":true,"no_quality_tier":true,"loot_intact_probability":0.75,"material_aliases":{"MAT_TERM_CHIP_B":"M114"},"repair_recipe":{"materials":["M114"],"aliases":{"M114":"MAT_TERM_CHIP_B"},"fee_sdu":800},"craft_recipe":{"label":"老城平价拼装终端","materials":["M114","MAT_TERM_CABLE_G","MAT_TERM_CELL_G"],"aliases":{"M114":"MAT_TERM_CHIP_B"},"fee_sdu":800},"milspec_craft_recipe":{"label":"军规全件装配终端","materials":["M112","M113","M114","M115"],"fee_sdu":1800},"models":[{"id":"TERM_CORP","name":"天穹 T-9 军规三防手持终端","type":"军工制式手持机"},{"id":"TERM_MERCURY","name":"水星 M-4 加密商务终端","type":"紧凑商务便携机"},{"id":"TERM_FIELD","name":"欧亚联营 FT-7 野外工程终端","type":"工业防尘防水平板机"},{"id":"TERM_OLDTOWN","name":"老城组装型三防手持终端","type":"民用工坊拼装机"},{"id":"TERM_DARKBOX","name":"改制去标加密手持终端","type":"地下改装机"}]},"market_events":[{"id":"EV_AMMO_THEFT_762","title":"北岸弹药库失窃：大批 7.62 弹药流入黑市","duration_days":9,"effects":{"ammo_762":0.55,"weapon_ak":0.88}},{"id":"EV_DAM_BLACKOUT","title":"喀拉铁门大坝覆冰跳闸：能源与冷链抗排异药紧缺","duration_days":10,"effects":{"battery":1.55,"antirej":1.6,"fuel":1.45}},{"id":"EV_CONVOY_AMBUSH","title":"白鲸湾护航车队遇袭：高阶陶瓷插板与金红甲修大涨","duration_days":8,"effects":{"armor_high":1.4,"repair_high":1.42}},{"id":"EV_HARBOR_FOG","title":"红锚海峡平流浓雾封港：西式进口弹与高阶医疗上浮","duration_days":6,"effects":{"ammo_west":1.3,"med_high":1.32,"boat_fee":2}},{"id":"EV_CHEM_LEAK","title":"第四石化残罐二次泄漏：防毒盔、滤罐与止痛药飙升","duration_days":7,"effects":{"helmet_hazmat":1.55,"painkiller":1.48}},{"id":"EV_ABBEY_HARVEST","title":"圣棘河谷丰收义诊：圣膏绷带与基础医疗平价回落","duration_days":8,"effects":{"bleed":0.72,"med_basic":0.75}},{"id":"EV_ASHEN_ARTILLERY","title":"灰河停火线炮战升级：高穿弹与手术箱价格跳涨","duration_days":10,"effects":{"ammo_ap":1.4,"surgery":1.45,"stim":1.35}},{"id":"EV_LIBRA_CLEARANCE","title":"天平座旧盐仓折价清仓：二手步枪与蓝紫胸挂背包打折","duration_days":6,"effects":{"rig":0.72,"backpack":0.74,"weapon_mid":0.78}},{"id":"EV_PIPELINE_RAID","title":"萨尔马特油管遇袭：油料、汽修件与手雷价格走高","duration_days":9,"effects":{"fuel":1.45,"throwable":1.38}},{"id":"EV_MERCURY_AUCTION","title":"水星季度绝密专场大拍前夕：地区红金藏品溢价","duration_days":5,"effects":{"collectible_high":1.25,"launder_fee":1.2}},{"id":"EV_CARGO_ARRIVAL","title":"欧亚与沃尔科夫补给船靠泊：5.8 弹药与重工甲平价放量","duration_days":7,"effects":{"ammo_58":0.75,"armor_volkov":0.78}},{"id":"EV_BELUGA_LOCKDOWN","title":"白鲸湾反渗透清查：电子芯片与感知系头甲短期紧俏","duration_days":7,"effects":{"electronics":1.35,"armor_skyline":1.32}},{"id":"EV_ACADEMY_RAID","title":"学生自卫团海燕分队夜袭电诈分窝点：大批查抄电子通讯件流入老城","duration_days":7,"effects":{"electronics":0.75,"medical":0.85},"news_summary":"科尔基斯学生自卫团海燕分队昨夜突袭一处专骗学生的高仿实习电诈分窝点，救出十余名被困学生，查获的大批通讯基带与电子配件经拆解流入老城维修市面，近期芯片与电子杂件价格明显回落。"}],"loot_320":{"M001":{"id":"M001","name":"十月崩盘前央行黄金压印纪念金砖","tier":"红","w":2,"h":1,"kg":2,"price":50000,"img":"assets/loot/M001.jpg","cat":"collectible","funcClass":"treasure_red","regions":["R1"],"tags":["collectible","collectible_high","luxury","gift_high"],"sinks":["mercury_exchange","faction_gift","org_liquidation","black_market_hot"],"blackMarketMult":0.88,"storageClass":"grid"},"M002":{"id":"M002","name":"新科尔基斯议会纯金珐琅国徽权杖首","tier":"红","w":2,"h":2,"kg":2.6,"price":72000,"img":"assets/loot/M002.jpg","cat":"collectible","funcClass":"treasure_red","regions":["R1"],"tags":["collectible","collectible_high","luxury"],"sinks":["mercury_exchange","faction_gift","org_liquidation","black_market_hot"],"blackMarketMult":0.88,"storageClass":"grid"},"M003":{"id":"M003","name":"未拆封 4 纳米光刻反射镜组模块","tier":"红","w":2,"h":2,"kg":3.2,"price":75000,"img":"assets/loot/M003.jpg","cat":"collectible","funcClass":"treasure_red","regions":["R2"],"tags":["collectible","collectible_high","luxury","electronics"],"sinks":["mercury_exchange","faction_gift","org_liquidation","faction_contract","black_market_hot"],"blackMarketMult":0.88,"storageClass":"grid"},"M004":{"id":"M004","name":"星海神经图谱全息晶圆母盘","tier":"红","w":1,"h":1,"kg":0.45,"price":66000,"img":"assets/loot/M004.jpg","cat":"collectible","funcClass":"treasure_red","regions":["R2"],"tags":["collectible","collectible_high","luxury","electronics"],"sinks":["mercury_exchange","faction_gift","org_liquidation","faction_contract","black_market_hot"],"blackMarketMult":0.88,"storageClass":"grid"},"M005":{"id":"M005","name":"格奥尔基百年地下金库银质浮雕圣像匣","tier":"红","w":2,"h":2,"kg":2.4,"price":56000,"img":"assets/loot/M005.jpg","cat":"collectible","funcClass":"treasure_red","regions":["R3"],"tags":["collectible","collectible_high","luxury","religious"],"sinks":["mercury_exchange","faction_gift","org_liquidation","black_market_hot"],"blackMarketMult":0.88,"storageClass":"grid"},"M006":{"id":"M006","name":"旧市政档案馆海峡地契铅封金属卷筒","tier":"红","w":2,"h":1,"kg":1.6,"price":54000,"img":"assets/loot/M006.jpg","cat":"collectible","funcClass":"treasure_red","regions":["R3"],"tags":["collectible","collectible_high","luxury"],"sinks":["mercury_exchange","faction_gift","org_liquidation","faction_contract","black_market_hot"],"blackMarketMult":0.88,"storageClass":"grid"},"M007":{"id":"M007","name":"前代冷战潜艇特种声呐阵列核心","tier":"红","w":2,"h":2,"kg":4.2,"price":48000,"img":"assets/loot/M007.jpg","cat":"collectible","funcClass":"treasure_red","regions":["R4"],"tags":["collectible","collectible_high","luxury","electronics"],"sinks":["mercury_exchange","faction_gift","org_liquidation","faction_contract","black_market_hot"],"blackMarketMult":0.88,"storageClass":"grid"},"M008":{"id":"M008","name":"红锚海盗王初代纯金海象牙烟斗匣","tier":"红","w":2,"h":1,"kg":0.85,"price":58000,"img":"assets/loot/M008.jpg","cat":"collectible","funcClass":"treasure_red","regions":["R4"],"tags":["collectible","collectible_high","luxury","gift_high"],"sinks":["mercury_exchange","faction_gift","org_liquidation","black_market_hot"],"blackMarketMult":0.88,"storageClass":"grid"},"M009":{"id":"M009","name":"瓦尔哈拉微型矢量涡轮核心原型机","tier":"红","w":2,"h":2,"kg":4.8,"price":62000,"img":"assets/loot/M009.jpg","cat":"collectible","funcClass":"treasure_red","regions":["R5"],"tags":["collectible","collectible_high","luxury","industrial"],"sinks":["mercury_exchange","faction_gift","org_liquidation","blacksite_upgrade","black_market_hot"],"blackMarketMult":0.88,"storageClass":"grid"},"M010":{"id":"M010","name":"冷战军工铱-铂超导合金标准棒","tier":"红","w":2,"h":1,"kg":7.5,"price":53000,"img":"assets/loot/M010.jpg","cat":"collectible","funcClass":"treasure_red","regions":["R5"],"tags":["collectible","collectible_high","luxury","industrial"],"sinks":["mercury_exchange","faction_gift","org_liquidation","black_market_hot"],"blackMarketMult":0.88,"storageClass":"grid"},"M011":{"id":"M011","name":"坠毁隐身机飞行与火控黑匣子","tier":"红","w":2,"h":2,"kg":3.8,"price":68000,"img":"assets/loot/M011.jpg","cat":"collectible","funcClass":"treasure_red","regions":["R6"],"tags":["collectible","collectible_high","luxury","electronics"],"sinks":["mercury_exchange","faction_gift","org_liquidation","faction_contract","black_market_hot"],"blackMarketMult":0.88,"storageClass":"grid"},"M012":{"id":"M012","name":"高加索沙皇时期镀金珐琅镶宝仪式军刀","tier":"红","w":3,"h":1,"kg":1.6,"price":64000,"img":"assets/loot/M012.jpg","cat":"collectible","funcClass":"treasure_red","regions":["R6"],"tags":["collectible","collectible_high","luxury","gift_high"],"sinks":["mercury_exchange","faction_gift","org_liquidation","black_market_hot"],"blackMarketMult":0.88,"storageClass":"grid"},"M013":{"id":"M013","name":"灰河前线未引爆战术核电池同位素芯体","tier":"红","w":2,"h":2,"kg":6.8,"price":78000,"img":"assets/loot/M013.jpg","cat":"collectible","funcClass":"treasure_red","regions":["R7"],"tags":["collectible","collectible_high","luxury","fuel"],"sinks":["mercury_exchange","faction_gift","org_liquidation","blacksite_upgrade","black_market_hot"],"blackMarketMult":0.88,"storageClass":"grid"},"M014":{"id":"M014","name":"北方第4师团纯金加密司令印鉴盒","tier":"红","w":1,"h":1,"kg":0.9,"price":59000,"img":"assets/loot/M014.jpg","cat":"collectible","funcClass":"treasure_red","regions":["R7"],"tags":["collectible","collectible_high","luxury"],"sinks":["mercury_exchange","faction_gift","org_liquidation","black_market_hot"],"blackMarketMult":0.88,"storageClass":"grid"},"M015":{"id":"M015","name":"萨尔马特古油田深井金刚石钻头钻石芯","tier":"红","w":2,"h":1,"kg":3.4,"price":51000,"img":"assets/loot/M015.jpg","cat":"collectible","funcClass":"treasure_red","regions":["R8"],"tags":["collectible","collectible_high","luxury","industrial","fuel"],"sinks":["mercury_exchange","faction_gift","org_liquidation","faction_contract","black_market_hot"],"blackMarketMult":0.88,"storageClass":"grid"},"M016":{"id":"M016","name":"欧亚跨海输油管网总控加密密钥盘","tier":"红","w":2,"h":1,"kg":1.8,"price":63000,"img":"assets/loot/M016.jpg","cat":"collectible","funcClass":"treasure_red","regions":["R8"],"tags":["collectible","collectible_high","luxury","electronics","fuel"],"sinks":["mercury_exchange","faction_gift","org_liquidation","faction_contract","black_market_hot"],"blackMarketMult":0.88,"storageClass":"grid"},"M017":{"id":"M017","name":"瓦尔迪家族 18 世纪红宝石金丝怀表与家族徽印","tier":"红","w":1,"h":1,"kg":0.35,"price":61000,"img":"assets/loot/M017.jpg","cat":"collectible","funcClass":"treasure_red","regions":["R9"],"tags":["collectible","collectible_high","luxury","gift_high"],"sinks":["mercury_exchange","faction_gift","org_liquidation","black_market_hot"],"blackMarketMult":0.88,"storageClass":"grid"},"M018":{"id":"M018","name":"「圣棘」修女会初代纯银荆棘圣骨匣","tier":"红","w":2,"h":2,"kg":2.6,"price":55000,"img":"assets/loot/M018.jpg","cat":"collectible","funcClass":"treasure_red","regions":["R9"],"tags":["collectible","collectible_high","luxury","religious"],"sinks":["mercury_exchange","faction_gift","org_liquidation"],"blackMarketMult":0.5,"storageClass":"grid"},"M019":{"id":"M019","name":"军工级便携式卫星加密终端手提箱","tier":"红","w":3,"h":2,"kg":5.2,"price":62000,"img":"assets/loot/M019.jpg","cat":"electronics","funcClass":"electronics_part","regions":["R1","R6"],"tags":["electronics"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","black_market_hot"],"blackMarketMult":0.72,"storageClass":"grid"},"M020":{"id":"M020","name":"星海高纯度神经元桥接原浆罐","tier":"红","w":1,"h":2,"kg":1.4,"price":54000,"img":"assets/loot/M020.jpg","cat":"medical","funcClass":"medical_high","regions":["R2","R1"],"tags":["medical","med_high"],"sinks":["field_use","blacksite_craft","blacksite_upgrade","faction_contract","dept_barter","mercury_exchange"],"durKind":"uses","durMax":1,"blackMarketMult":0.74,"useEffect":{"medicalSupport":true},"storageClass":"grid"},"M021":{"id":"M021","name":"「白帆」离岸私钥硬钱包与寡头黑金总账","tier":"红","w":1,"h":1,"kg":0.25,"price":49000,"img":"assets/loot/M021.jpg","cat":"industrial","funcClass":"industrial","regions":["R1","R9"],"tags":["industrial","contraband"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","black_market_hot"],"blackMarketMult":0.92,"dirty":true,"storageClass":"grid"},"M022":{"id":"M022","name":"白十字特级干细胞速生创伤救护箱","tier":"红","w":2,"h":2,"kg":2.2,"price":42000,"img":"assets/loot/M022.jpg","cat":"medical","funcClass":"medical_high","regions":["R1","R9"],"tags":["medical","med_high"],"sinks":["field_use","blacksite_craft","blacksite_upgrade","faction_contract","dept_barter","mercury_exchange"],"durKind":"uses","durMax":1,"blackMarketMult":0.74,"useEffect":{"fullRevive":true,"healHp":140,"stopAllBleed":true,"cureFracture":true},"storageClass":"grid"},"M023":{"id":"M023","name":"「天平座」未激活高阶赏金空白黑卡","tier":"红","w":1,"h":1,"kg":0.06,"price":46000,"img":"assets/loot/M023.jpg","cat":"industrial","funcClass":"industrial","regions":["R4","R7"],"tags":["industrial","contraband"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","black_market_hot"],"blackMarketMult":0.92,"dirty":true,"storageClass":"grid"},"M024":{"id":"M024","name":"莱茵-斯太尔下一代激光测距弹道火控仪","tier":"红","w":2,"h":1,"kg":0.95,"price":47000,"img":"assets/loot/M024.jpg","cat":"electronics","funcClass":"optics_module","regions":["R2","R7"],"tags":["electronics","optics"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","black_market_hot"],"blackMarketMult":0.72,"storageClass":"grid"},"M025":{"id":"M025","name":"海风 AI 深伪电诈园母盘与全量肉鸡库","tier":"红","w":2,"h":1,"kg":1.2,"price":41000,"img":"assets/loot/M025.jpg","cat":"industrial","funcClass":"industrial","regions":["R4","R7"],"tags":["industrial"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","black_market_hot"],"blackMarketMult":0.92,"dirty":true,"storageClass":"grid"},"M026":{"id":"M026","name":"「脊龙-III」军工级全脊柱神经主控匣","tier":"红","w":2,"h":2,"kg":2.4,"price":65000,"img":"assets/loot/M026.jpg","cat":"electronics","funcClass":"electronics_part","regions":["R2","R1"],"tags":["electronics","antirej"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","black_market_hot"],"blackMarketMult":0.72,"storageClass":"grid"},"M027":{"id":"M027","name":"高浓缩武器级铀-钛穿甲合金坯料块","tier":"红","w":2,"h":1,"kg":8,"price":43000,"img":"assets/loot/M027.jpg","cat":"ammo_mat","funcClass":"ammo_mat","regions":["R6","R8"],"tags":["industrial","ammo_ap"],"sinks":["blacksite_craft","dept_barter","faction_contract","mercury_exchange","blacksite_upgrade"],"blackMarketMult":0.78,"storageClass":"grid"},"M028":{"id":"M028","name":"十月前国防部全境地下掩体总工程图纸微缩胶片箱","tier":"红","w":2,"h":1,"kg":1.5,"price":57000,"img":"assets/loot/M028.jpg","cat":"industrial","funcClass":"industrial","regions":["R6","R7"],"tags":["industrial"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","black_market_hot"],"blackMarketMult":0.68,"storageClass":"grid"},"M029":{"id":"M029","name":"白帆暗盘行金库总控生物磁卡","tier":"红","w":1,"h":1,"kg":0.03,"price":45000,"img":"assets/loot/M029.jpg","cat":"keycard","funcClass":"keycard_red","regions":["R1","R4"],"tags":["keycard","keycard_red","intel","electronics"],"sinks":["keycard_unlock","dept_barter","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":3,"blackMarketMult":0.82,"useEffect":{"unlockDoorTier":"red","keycardId":"M029"},"storageClass":"collection","gridless":true},"M030":{"id":"M030","name":"星海白塔负三层神经核心室黑卡","tier":"红","w":1,"h":1,"kg":0.03,"price":52000,"img":"assets/loot/M030.jpg","cat":"keycard","funcClass":"keycard_red","regions":["R2","R1"],"tags":["keycard","keycard_red","intel","electronics"],"sinks":["keycard_unlock","dept_barter","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":3,"blackMarketMult":0.82,"useEffect":{"unlockDoorTier":"red","keycardId":"M030"},"storageClass":"collection","gridless":true},"M031":{"id":"M031","name":"莱茵-斯太尔原型军械试验库红卡","tier":"红","w":1,"h":1,"kg":0.03,"price":49000,"img":"assets/loot/M031.jpg","cat":"keycard","funcClass":"keycard_red","regions":["R2","R5"],"tags":["keycard","keycard_red","intel","electronics"],"sinks":["keycard_unlock","dept_barter","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":3,"blackMarketMult":0.82,"useEffect":{"unlockDoorTier":"red","keycardId":"M031"},"storageClass":"collection","gridless":true},"M032":{"id":"M032","name":"半淹潜艇洞库鱼雷舱封存门禁卡","tier":"红","w":1,"h":1,"kg":0.03,"price":44000,"img":"assets/loot/M032.jpg","cat":"keycard","funcClass":"keycard_red","regions":["R5","R4"],"tags":["keycard","keycard_red","intel","electronics"],"sinks":["keycard_unlock","dept_barter","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":3,"blackMarketMult":0.82,"useEffect":{"unlockDoorTier":"red","keycardId":"M032"},"storageClass":"collection","gridless":true},"M033":{"id":"M033","name":"盾构-12 战略同位素冷库主门卡","tier":"红","w":1,"h":1,"kg":0.03,"price":56000,"img":"assets/loot/M033.jpg","cat":"keycard","funcClass":"keycard_red","regions":["R6","R7"],"tags":["keycard","keycard_red","intel","electronics"],"sinks":["keycard_unlock","dept_barter","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":3,"blackMarketMult":0.82,"useEffect":{"unlockDoorTier":"red","keycardId":"M033"},"storageClass":"collection","gridless":true},"M034":{"id":"M034","name":"盾构-07 深层指挥掩体核爆门磁卡","tier":"红","w":1,"h":1,"kg":0.03,"price":48000,"img":"assets/loot/M034.jpg","cat":"keycard","funcClass":"keycard_red","regions":["R6"],"tags":["keycard","keycard_red","intel","electronics"],"sinks":["keycard_unlock","dept_barter","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":3,"blackMarketMult":0.82,"useEffect":{"unlockDoorTier":"red","keycardId":"M034"},"storageClass":"collection","gridless":true},"M035":{"id":"M035","name":"北方内卫军前线地下指挥部密码红卡","tier":"红","w":1,"h":1,"kg":0.03,"price":46000,"img":"assets/loot/M035.jpg","cat":"keycard","funcClass":"keycard_red","regions":["R7"],"tags":["keycard","keycard_red","intel","electronics"],"sinks":["keycard_unlock","dept_barter","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":3,"blackMarketMult":0.82,"useEffect":{"unlockDoorTier":"red","keycardId":"M035"},"storageClass":"collection","gridless":true},"M036":{"id":"M036","name":"白十字总院特级移植冷库管理员卡","tier":"红","w":1,"h":1,"kg":0.03,"price":43000,"img":"assets/loot/M036.jpg","cat":"keycard","funcClass":"keycard_red","regions":["R1","R3"],"tags":["keycard","keycard_red","intel","electronics"],"sinks":["keycard_unlock","dept_barter","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":3,"blackMarketMult":0.82,"useEffect":{"unlockDoorTier":"red","keycardId":"M036"},"storageClass":"collection","gridless":true},"M037":{"id":"M037","name":"海妖宫顶层水下贵宾暗房贵宾黑卡","tier":"红","w":1,"h":1,"kg":0.03,"price":41000,"img":"assets/loot/M037.jpg","cat":"keycard","funcClass":"keycard_red","regions":["R4","R9"],"tags":["keycard","keycard_red","intel","electronics"],"sinks":["keycard_unlock","dept_barter","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":3,"blackMarketMult":0.82,"useEffect":{"unlockDoorTier":"red","keycardId":"M037"},"storageClass":"collection","gridless":true},"M038":{"id":"M038","name":"瓦尔迪酒庄地下密室与潜艇闸口卡","tier":"红","w":1,"h":1,"kg":0.03,"price":47000,"img":"assets/loot/M038.jpg","cat":"keycard","funcClass":"keycard_red","regions":["R9","R1"],"tags":["keycard","keycard_red","intel","electronics"],"sinks":["keycard_unlock","dept_barter","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":3,"blackMarketMult":0.82,"useEffect":{"unlockDoorTier":"red","keycardId":"M038"},"storageClass":"collection","gridless":true},"M039":{"id":"M039","name":"「凤凰」全效再生与瞬间止血军工注射笔","tier":"红","w":1,"h":1,"kg":0.08,"price":36000,"img":"assets/loot/M039.jpg","cat":"stim","funcClass":"stim_red","regions":["R1","R2","R7"],"tags":["stim","medical","med_high","bleed"],"sinks":["field_use","dept_barter","faction_contract","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":1,"blackMarketMult":0.76,"useEffect":{"durationMin":10,"hotHpPerBeat":35,"stopAllBleed":true,"cureFracture":true,"afterEffect":"脱力虚弱30分钟"},"storageClass":"grid"},"M040":{"id":"M040","name":"「阿瑞斯」神经极速超频与痛觉剥离剂","tier":"红","w":1,"h":1,"kg":0.08,"price":32000,"img":"assets/loot/M040.jpg","cat":"stim","funcClass":"stim_red","regions":["R2","R7"],"tags":["stim","medical","med_high","painkiller"],"sinks":["field_use","dept_barter","faction_contract","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":1,"blackMarketMult":0.76,"useEffect":{"durationMin":5,"aimBonus":2,"mobilityBonus":2,"ignoreHeavyWound":true,"afterEffect":"神经剧痛与视力模糊45分钟"},"storageClass":"grid"},"M041":{"id":"M041","name":"星海「零排异」全脊柱基因稳定针剂","tier":"红","w":1,"h":1,"kg":0.08,"price":34000,"img":"assets/loot/M041.jpg","cat":"stim","funcClass":"stim_red","regions":["R2","R1"],"tags":["stim","medical","med_high","antirej"],"sinks":["field_use","dept_barter","faction_contract","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":1,"blackMarketMult":0.76,"useEffect":{"clearSpineHeat":true,"clearRejection":true,"boostSyncCap":true},"storageClass":"grid"},"M042":{"id":"M042","name":"「幽灵」红外热特征压制与心率降频剂","tier":"红","w":1,"h":1,"kg":0.08,"price":29000,"img":"assets/loot/M042.jpg","cat":"stim","funcClass":"stim_red","regions":["R2","R6","R7"],"tags":["stim","medical","med_high"],"sinks":["field_use","dept_barter","faction_contract","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":1,"blackMarketMult":0.76,"useEffect":{"durationMin":15,"thermalSuppress":true,"stealthBonus":3,"afterEffect":"畏寒20分钟"},"storageClass":"grid"},"M043":{"id":"M043","name":"「泰坦-X」极限骨骼肌肉瞬时增压针","tier":"红","w":1,"h":1,"kg":0.08,"price":31000,"img":"assets/loot/M043.jpg","cat":"stim","funcClass":"stim_red","regions":["R5","R6","R7"],"tags":["stim","medical","med_high"],"sinks":["field_use","dept_barter","faction_contract","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":1,"blackMarketMult":0.76,"useEffect":{"durationMin":12,"carryBonusKg":25,"afterEffect":"肌肉拉伤风险+30%"},"storageClass":"grid"},"M044":{"id":"M044","name":"白十字「起死回生」强心电激活急救液","tier":"红","w":1,"h":1,"kg":0.08,"price":38000,"img":"assets/loot/M044.jpg","cat":"stim","funcClass":"stim_red","regions":["R1","R9"],"tags":["stim","medical","med_high"],"sinks":["field_use","dept_barter","faction_contract","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":1,"blackMarketMult":0.76,"useEffect":{"reviveDownedAlly":true,"windowBeats":2,"instantHp":45},"storageClass":"grid"},"M045":{"id":"M045","name":"「夜隼」暗夜视觉神经敏化微针剂","tier":"红","w":1,"h":1,"kg":0.08,"price":28000,"img":"assets/loot/M045.jpg","cat":"stim","funcClass":"stim_red","regions":["R4","R6","R7"],"tags":["stim","medical","med_high"],"sinks":["field_use","dept_barter","faction_contract","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":1,"blackMarketMult":0.76,"useEffect":{"durationMin":20,"nightVision":true,"afterEffect":"强光直射短暂致盲"},"storageClass":"grid"},"M046":{"id":"M046","name":"加密战术信息终端（完好成品）","tier":"金","w":1,"h":1,"kg":0.45,"price":14500,"img":"assets/loot/M046.jpg","cat":"terminal","funcClass":"terminal_intact","regions":["R1","R2","R7"],"tags":["electronics","terminal","intel"],"sinks":["field_use","dept_barter","mercury_exchange","org_liquidation"],"blackMarketMult":0.8,"useEffect":{"unlockTerminalUi":true},"storageClass":"grid"},"M047":{"id":"M047","name":"黑曜石自动化母港 B 区保税仓金卡","tier":"金","w":1,"h":1,"kg":0.03,"price":19000,"img":"assets/loot/M047.jpg","cat":"keycard","funcClass":"keycard_gold","regions":["R1","R4"],"tags":["keycard","keycard_gold","intel","electronics"],"sinks":["keycard_unlock","dept_barter","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":5,"blackMarketMult":0.82,"useEffect":{"unlockDoorTier":"gold","keycardId":"M047"},"storageClass":"collection","gridless":true},"M048":{"id":"M048","name":"瓦尔哈拉风洞整备厂动力组件库门卡","tier":"金","w":1,"h":1,"kg":0.03,"price":22000,"img":"assets/loot/M048.jpg","cat":"keycard","funcClass":"keycard_gold","regions":["R2","R5"],"tags":["keycard","keycard_gold","intel","electronics"],"sinks":["keycard_unlock","dept_barter","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":5,"blackMarketMult":0.82,"useEffect":{"unlockDoorTier":"gold","keycardId":"M048"},"storageClass":"collection","gridless":true},"M049":{"id":"M049","name":"天穹频谱测试塔机房电子卡","tier":"金","w":1,"h":1,"kg":0.03,"price":20500,"img":"assets/loot/M049.jpg","cat":"keycard","funcClass":"keycard_gold","regions":["R2"],"tags":["keycard","keycard_gold","intel","electronics"],"sinks":["keycard_unlock","dept_barter","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":5,"blackMarketMult":0.82,"useEffect":{"unlockDoorTier":"gold","keycardId":"M049"},"storageClass":"collection","gridless":true},"M050":{"id":"M050","name":"埃癸斯特种材料织造厂插板检验室卡","tier":"金","w":1,"h":1,"kg":0.03,"price":21000,"img":"assets/loot/M050.jpg","cat":"keycard","funcClass":"keycard_gold","regions":["R2","R1"],"tags":["keycard","keycard_gold","intel","electronics"],"sinks":["keycard_unlock","dept_barter","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":5,"blackMarketMult":0.82,"useEffect":{"unlockDoorTier":"gold","keycardId":"M050"},"storageClass":"collection","gridless":true},"M051":{"id":"M051","name":"水星交易所白鲸湾分店 VIP 保管箱卡","tier":"金","w":1,"h":1,"kg":0.03,"price":24000,"img":"assets/loot/M051.jpg","cat":"keycard","funcClass":"keycard_gold","regions":["R2","R1"],"tags":["keycard","keycard_gold","intel","electronics"],"sinks":["keycard_unlock","dept_barter","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":5,"blackMarketMult":0.82,"useEffect":{"unlockDoorTier":"gold","keycardId":"M051"},"storageClass":"collection","gridless":true},"M052":{"id":"M052","name":"红锚无主集装箱暗拍仓锁库金卡","tier":"金","w":1,"h":1,"kg":0.03,"price":18000,"img":"assets/loot/M052.jpg","cat":"keycard","funcClass":"keycard_gold","regions":["R4"],"tags":["keycard","keycard_gold","intel","electronics"],"sinks":["keycard_unlock","dept_barter","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":5,"blackMarketMult":0.82,"useEffect":{"unlockDoorTier":"gold","keycardId":"M052"},"storageClass":"collection","gridless":true},"M053":{"id":"M053","name":"天平座清算行物证封存库权限卡","tier":"金","w":1,"h":1,"kg":0.03,"price":19500,"img":"assets/loot/M053.jpg","cat":"keycard","funcClass":"keycard_gold","regions":["R4","R3"],"tags":["keycard","keycard_gold","intel","electronics"],"sinks":["keycard_unlock","dept_barter","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":5,"blackMarketMult":0.82,"useEffect":{"unlockDoorTier":"gold","keycardId":"M053"},"storageClass":"collection","gridless":true},"M054":{"id":"M054","name":"沃尔科夫石化地下防爆总控室门卡","tier":"金","w":1,"h":1,"kg":0.03,"price":20000,"img":"assets/loot/M054.jpg","cat":"keycard","funcClass":"keycard_gold","regions":["R5","R8"],"tags":["keycard","keycard_gold","intel","electronics"],"sinks":["keycard_unlock","dept_barter","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":5,"blackMarketMult":0.82,"useEffect":{"unlockDoorTier":"gold","keycardId":"M054"},"storageClass":"collection","gridless":true},"M055":{"id":"M055","name":"铁门水电大坝机房与暗网矿场通道卡","tier":"金","w":1,"h":1,"kg":0.03,"price":21500,"img":"assets/loot/M055.jpg","cat":"keycard","funcClass":"keycard_gold","regions":["R6"],"tags":["keycard","keycard_gold","intel","electronics"],"sinks":["keycard_unlock","dept_barter","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":5,"blackMarketMult":0.82,"useEffect":{"unlockDoorTier":"gold","keycardId":"M055"},"storageClass":"collection","gridless":true},"M056":{"id":"M056","name":"巨人之眼雷达站地库核心门禁卡","tier":"金","w":1,"h":1,"kg":0.03,"price":23000,"img":"assets/loot/M056.jpg","cat":"keycard","funcClass":"keycard_gold","regions":["R6","R7"],"tags":["keycard","keycard_gold","intel","electronics"],"sinks":["keycard_unlock","dept_barter","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":5,"blackMarketMult":0.82,"useEffect":{"unlockDoorTier":"gold","keycardId":"M056"},"storageClass":"collection","gridless":true},"M057":{"id":"M057","name":"三号洲际输油堡垒物资库通行卡","tier":"金","w":1,"h":1,"kg":0.03,"price":18500,"img":"assets/loot/M057.jpg","cat":"keycard","funcClass":"keycard_gold","regions":["R8"],"tags":["keycard","keycard_gold","intel","electronics"],"sinks":["keycard_unlock","dept_barter","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":5,"blackMarketMult":0.82,"useEffect":{"unlockDoorTier":"gold","keycardId":"M057"},"storageClass":"collection","gridless":true},"M058":{"id":"M058","name":"长生泉再生公馆贵宾加密档案室卡","tier":"金","w":1,"h":1,"kg":0.03,"price":25000,"img":"assets/loot/M058.jpg","cat":"keycard","funcClass":"keycard_gold","regions":["R1","R9"],"tags":["keycard","keycard_gold","intel","electronics"],"sinks":["keycard_unlock","dept_barter","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":5,"blackMarketMult":0.82,"useEffect":{"unlockDoorTier":"gold","keycardId":"M058"},"storageClass":"collection","gridless":true},"M059":{"id":"M059","name":"「猛犸」重型脊柱耐受与稳枪注射剂","tier":"金","w":1,"h":1,"kg":0.08,"price":9800,"img":"assets/loot/M059.jpg","cat":"stim","funcClass":"stim_gold","regions":["R2","R5","R7"],"tags":["stim","medical","med_high"],"sinks":["field_use","dept_barter","faction_contract","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":1,"blackMarketMult":0.76,"useEffect":{"durationMin":15,"recoilControlBonus":2,"spineHeatReduce":20,"afterEffect":"手臂微酸"},"storageClass":"grid"},"M060":{"id":"M060","name":"「凝血皇」战地快速血管封堵针","tier":"金","w":1,"h":1,"kg":0.08,"price":8600,"img":"assets/loot/M060.jpg","cat":"stim","funcClass":"stim_gold","regions":["R1","R3","R7"],"tags":["stim","medical","med_high","bleed"],"sinks":["field_use","dept_barter","faction_contract","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":1,"blackMarketMult":0.76,"useEffect":{"stopAllBleed":true,"clearShock":true},"storageClass":"grid"},"M061":{"id":"M061","name":"「猎豹」高频反应与肾上腺素合剂","tier":"金","w":1,"h":1,"kg":0.08,"price":9200,"img":"assets/loot/M061.jpg","cat":"stim","funcClass":"stim_gold","regions":["R3","R4","R7"],"tags":["stim","medical","med_high"],"sinks":["field_use","dept_barter","faction_contract","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":1,"blackMarketMult":0.76,"useEffect":{"durationMin":6,"reflexBonus":1.5,"mobilityBonus":1.5,"afterEffect":"心率过速与饥饿骤增"},"storageClass":"grid"},"M062":{"id":"M062","name":"「清醒梦」高浓镇定与神经防震荡针","tier":"金","w":1,"h":1,"kg":0.08,"price":8400,"img":"assets/loot/M062.jpg","cat":"stim","funcClass":"stim_gold","regions":["R2","R6","R7"],"tags":["stim","medical","med_high","painkiller"],"sinks":["field_use","dept_barter","faction_contract","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":1,"blackMarketMult":0.76,"useEffect":{"durationMin":20,"immuneFlash":true,"immuneConcussion":true},"storageClass":"grid"},"M063":{"id":"M063","name":"「铁壁」肌肉痛阈值锁死止痛针","tier":"金","w":1,"h":1,"kg":0.08,"price":7900,"img":"assets/loot/M063.jpg","cat":"stim","funcClass":"stim_gold","regions":["R3","R7","R9"],"tags":["stim","medical","med_high","painkiller"],"sinks":["field_use","dept_barter","faction_contract","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":1,"blackMarketMult":0.76,"useEffect":{"durationMin":12,"ignoreFracture":true,"painkiller":true},"storageClass":"grid"},"M064":{"id":"M064","name":"星海「脊龙」长效神经抗排异针剂盒（4支）","tier":"金","w":1,"h":1,"kg":0.08,"price":7200,"img":"assets/loot/M064.jpg","cat":"stim","funcClass":"stim_gold","regions":["R1","R2","R3"],"tags":["stim","medical","med_high","antirej"],"sinks":["field_use","dept_barter","faction_contract","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":4,"blackMarketMult":0.76,"useEffect":{"spineHeatReduce":60,"clearRejectionTremor":true},"storageClass":"grid"},"M065":{"id":"M065","name":"「清道夫」抗辐射与重金属排毒螯合针","tier":"金","w":1,"h":1,"kg":0.08,"price":8100,"img":"assets/loot/M065.jpg","cat":"stim","funcClass":"stim_gold","regions":["R5","R6","R8"],"tags":["stim","medical","med_high","hazmat"],"sinks":["field_use","dept_barter","faction_contract","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":1,"blackMarketMult":0.76,"useEffect":{"clearRadiation":true,"clearHeavyMetal":true},"storageClass":"grid"},"M066":{"id":"M066","name":"「雪橇犬」极地抗寒与微循环防冻针","tier":"金","w":1,"h":1,"kg":0.08,"price":6900,"img":"assets/loot/M066.jpg","cat":"stim","funcClass":"stim_gold","regions":["R6","R7"],"tags":["stim","medical","med_high"],"sinks":["field_use","dept_barter","faction_contract","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":1,"blackMarketMult":0.76,"useEffect":{"durationMin":240,"immuneFrostbite":true},"storageClass":"grid"},"M067":{"id":"M067","name":"「破雾」高压支气管扩张抗毒气针剂","tier":"金","w":1,"h":1,"kg":0.08,"price":7600,"img":"assets/loot/M067.jpg","cat":"stim","funcClass":"stim_gold","regions":["R5","R7","R8"],"tags":["stim","medical","med_high","hazmat"],"sinks":["field_use","dept_barter","faction_contract","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":1,"blackMarketMult":0.76,"useEffect":{"clearGas":true,"clearSmokeChoke":true},"storageClass":"grid"},"M068":{"id":"M068","name":"「白银之血」人工合成代用血浆扩容剂","tier":"金","w":2,"h":1,"kg":0.08,"price":10500,"img":"assets/loot/M068.jpg","cat":"stim","funcClass":"stim_gold","regions":["R1","R3","R7"],"tags":["stim","medical","med_high","bleed"],"sinks":["field_use","dept_barter","faction_contract","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":1,"blackMarketMult":0.76,"useEffect":{"restoreBloodVolume":true,"clearBlackout":true,"instantHp":35},"storageClass":"grid"},"M069":{"id":"M069","name":"瑞士崩盘前典藏机械飞返计时腕表","tier":"金","w":1,"h":1,"kg":0.95,"price":19500,"img":"assets/loot/M069.jpg","cat":"collectible","funcClass":"collectible_gold","regions":["R1"],"tags":["collectible","collectible_high","luxury","gift_high"],"sinks":["mercury_exchange","faction_gift","org_liquidation","dept_barter","black_market_hot"],"blackMarketMult":0.78,"storageClass":"grid"},"M070":{"id":"M070","name":"新科尔基斯央行银质纪念币礼盒（12枚）","tier":"金","w":2,"h":1,"kg":1.6,"price":18000,"img":"assets/loot/M070.jpg","cat":"collectible","funcClass":"collectible_gold","regions":["R1"],"tags":["collectible","collectible_high","luxury","gift_high"],"sinks":["mercury_exchange","faction_gift","org_liquidation","dept_barter","black_market_hot"],"blackMarketMult":0.78,"storageClass":"grid"},"M071":{"id":"M071","name":"瓦尔哈拉风洞钛合金精密压气机叶盘","tier":"金","w":2,"h":2,"kg":2.9,"price":22500,"img":"assets/loot/M071.jpg","cat":"collectible","funcClass":"collectible_gold","regions":["R2"],"tags":["collectible","collectible_high","luxury","electronics","industrial"],"sinks":["mercury_exchange","faction_gift","org_liquidation","dept_barter","faction_contract","black_market_hot"],"blackMarketMult":0.78,"storageClass":"grid"},"M072":{"id":"M072","name":"星海实验室 18K 镀金单晶神经晶棒","tier":"金","w":1,"h":2,"kg":1.6,"price":21000,"img":"assets/loot/M072.jpg","cat":"collectible","funcClass":"collectible_gold","regions":["R2"],"tags":["collectible","collectible_high","luxury"],"sinks":["mercury_exchange","faction_gift","org_liquidation","dept_barter","faction_contract","black_market_hot"],"blackMarketMult":0.78,"storageClass":"grid"},"M073":{"id":"M073","name":"格奥尔基百年老酒馆手绘纯铜蒸馏酒壶","tier":"金","w":2,"h":2,"kg":2.9,"price":14800,"img":"assets/loot/M073.jpg","cat":"collectible","funcClass":"collectible_gold","regions":["R3"],"tags":["collectible","collectible_high","luxury","gift_high"],"sinks":["mercury_exchange","faction_gift","org_liquidation","dept_barter","black_market_hot"],"blackMarketMult":0.78,"storageClass":"grid"},"M074":{"id":"M074","name":"前代市政厅失窃镀金雕花青铜座钟","tier":"金","w":2,"h":2,"kg":3.8,"price":16500,"img":"assets/loot/M074.jpg","cat":"collectible","funcClass":"collectible_gold","regions":["R3"],"tags":["collectible","collectible_high","luxury"],"sinks":["mercury_exchange","faction_gift","org_liquidation","dept_barter","black_market_hot"],"blackMarketMult":0.78,"storageClass":"grid"},"M075":{"id":"M075","name":"红锚走私船长镀金六分仪航海礼盒","tier":"金","w":2,"h":2,"kg":2.9,"price":17200,"img":"assets/loot/M075.jpg","cat":"collectible","funcClass":"collectible_gold","regions":["R4"],"tags":["collectible","collectible_high","luxury"],"sinks":["mercury_exchange","faction_gift","org_liquidation","dept_barter","black_market_hot"],"blackMarketMult":0.78,"storageClass":"grid"},"M076":{"id":"M076","name":"黑曜石远洋巨轮纯银船铃纪念徽章箱","tier":"金","w":2,"h":1,"kg":1.6,"price":15600,"img":"assets/loot/M076.jpg","cat":"collectible","funcClass":"collectible_gold","regions":["R4"],"tags":["collectible","collectible_high","luxury"],"sinks":["mercury_exchange","faction_gift","org_liquidation","dept_barter","black_market_hot"],"blackMarketMult":0.78,"storageClass":"grid"},"M077":{"id":"M077","name":"沃尔科夫首席总工纯金游标卡尺礼盒","tier":"金","w":2,"h":1,"kg":1.6,"price":16800,"img":"assets/loot/M077.jpg","cat":"collectible","funcClass":"collectible_gold","regions":["R5"],"tags":["collectible","collectible_high","luxury","industrial"],"sinks":["mercury_exchange","faction_gift","org_liquidation","dept_barter","black_market_hot"],"blackMarketMult":0.78,"storageClass":"grid"},"M078":{"id":"M078","name":"高精密数控五轴微雕刀头与膛线拉刀组","tier":"金","w":2,"h":1,"kg":1.6,"price":15200,"img":"assets/loot/M078.jpg","cat":"collectible","funcClass":"collectible_gold","regions":["R5"],"tags":["collectible","collectible_high","luxury","industrial"],"sinks":["mercury_exchange","faction_gift","org_liquidation","dept_barter","faction_contract","blacksite_upgrade","black_market_hot"],"blackMarketMult":0.78,"storageClass":"grid"},"M079":{"id":"M079","name":"喀拉山冷战雷达站纯银高纯度波导管","tier":"金","w":2,"h":1,"kg":1.6,"price":18400,"img":"assets/loot/M079.jpg","cat":"collectible","funcClass":"collectible_gold","regions":["R6"],"tags":["collectible","collectible_high","luxury","electronics"],"sinks":["mercury_exchange","faction_gift","org_liquidation","dept_barter","faction_contract","black_market_hot"],"blackMarketMult":0.78,"storageClass":"grid"},"M080":{"id":"M080","name":"前代机械式精密潜望防空测距经纬仪","tier":"金","w":2,"h":2,"kg":2.9,"price":19200,"img":"assets/loot/M080.jpg","cat":"collectible","funcClass":"collectible_gold","regions":["R6"],"tags":["collectible","collectible_high","luxury"],"sinks":["mercury_exchange","faction_gift","org_liquidation","dept_barter","black_market_hot"],"blackMarketMult":0.78,"storageClass":"grid"},"M081":{"id":"M081","name":"灰河前线未拆封金印高级军官慰问勋章盒","tier":"金","w":2,"h":1,"kg":1.6,"price":16000,"img":"assets/loot/M081.jpg","cat":"collectible","funcClass":"collectible_gold","regions":["R7"],"tags":["collectible","collectible_high","luxury","gift_high"],"sinks":["mercury_exchange","faction_gift","org_liquidation","dept_barter","black_market_hot"],"blackMarketMult":0.78,"storageClass":"grid"},"M082":{"id":"M082","name":"前联邦加密机械转轮密码机残本","tier":"金","w":2,"h":2,"kg":2.9,"price":23500,"img":"assets/loot/M082.jpg","cat":"collectible","funcClass":"collectible_gold","regions":["R7"],"tags":["collectible","collectible_high","luxury","electronics"],"sinks":["mercury_exchange","faction_gift","org_liquidation","dept_barter","black_market_hot"],"blackMarketMult":0.78,"storageClass":"grid"},"M083":{"id":"M083","name":"萨尔马特油原初代井喷纯金钻头模型","tier":"金","w":2,"h":2,"kg":2.9,"price":17600,"img":"assets/loot/M083.jpg","cat":"collectible","funcClass":"collectible_gold","regions":["R8"],"tags":["collectible","collectible_high","luxury","industrial"],"sinks":["mercury_exchange","faction_gift","org_liquidation","dept_barter","black_market_hot"],"blackMarketMult":0.78,"storageClass":"grid"},"M084":{"id":"M084","name":"戈壁古驿站出土镶银青铜波斯星盘","tier":"金","w":2,"h":2,"kg":2.9,"price":20800,"img":"assets/loot/M084.jpg","cat":"collectible","funcClass":"collectible_gold","regions":["R8"],"tags":["collectible","collectible_high","luxury"],"sinks":["mercury_exchange","faction_gift","org_liquidation","dept_barter","black_market_hot"],"blackMarketMult":0.78,"storageClass":"grid"},"M085":{"id":"M085","name":"瓦尔迪庄园 1998 年份珍藏级铂金封口白兰地","tier":"金","w":1,"h":2,"kg":1.6,"price":18800,"img":"assets/loot/M085.jpg","cat":"collectible","funcClass":"collectible_gold","regions":["R9"],"tags":["collectible","collectible_high","luxury","gift_high"],"sinks":["mercury_exchange","faction_gift","org_liquidation","dept_barter","black_market_hot"],"blackMarketMult":0.78,"storageClass":"grid"},"M086":{"id":"M086","name":"南岸修道院手抄羊皮纸鎏金插画诗集箱","tier":"金","w":2,"h":2,"kg":2.9,"price":17500,"img":"assets/loot/M086.jpg","cat":"collectible","funcClass":"collectible_gold","regions":["R9"],"tags":["collectible","collectible_high","luxury","religious"],"sinks":["mercury_exchange","faction_gift","org_liquidation","dept_barter"],"blackMarketMult":0.5,"storageClass":"grid"},"M087":{"id":"M087","name":"法拉第全频段电磁屏蔽收纳袋（军规）","tier":"金","w":2,"h":1,"kg":0.45,"price":6800,"img":"assets/loot/M087.jpg","cat":"tactical_gear","funcClass":"anti_track","regions":["R2","R4","R7"],"tags":["electronics","anti_track","tactical"],"sinks":["field_use","dept_barter","blacksite_craft","mercury_exchange","black_market_hot"],"blackMarketMult":0.9,"useEffect":{"shieldDirtyItems":true},"storageClass":"grid"},"M088":{"id":"M088","name":"高纯度矢量喷气微涡轮合成推进剂罐（双联）","tier":"金","w":1,"h":2,"kg":1.4,"price":4800,"img":"assets/loot/M088.jpg","cat":"fuel_chem","funcClass":"fuel_chem","regions":["R2","R5","R7"],"tags":["industrial","fuel"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","black_market_hot","field_use"],"blackMarketMult":0.68,"useEffect":{"fieldTool":"M088"},"storageClass":"grid"},"M089":{"id":"M089","name":"双目军规热成像与低光融合核心组件","tier":"金","w":2,"h":1,"kg":0.9,"price":18500,"img":"assets/loot/M089.jpg","cat":"electronics","funcClass":"optics_module","regions":["R2","R7","R6"],"tags":["electronics","optics"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","black_market_hot"],"blackMarketMult":0.72,"storageClass":"grid"},"M090":{"id":"M090","name":"跳频加密军用战术电台主机","tier":"金","w":2,"h":1,"kg":0.9,"price":11200,"img":"assets/loot/M090.jpg","cat":"electronics","funcClass":"electronics_part","regions":["R6","R7","R8"],"tags":["electronics"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","black_market_hot","field_use"],"blackMarketMult":0.72,"useEffect":{"tacticalUtility":"M090"},"storageClass":"grid"},"M091":{"id":"M091","name":"埃癸斯 6 级碳化硅陶瓷独立防弹插板（全新）","tier":"金","w":2,"h":2,"kg":2.6,"price":16000,"img":"assets/loot/M091.jpg","cat":"armor_mat","funcClass":"armor_mat","regions":["R1","R2","R7"],"tags":["industrial","armor_high","ammo_ap","repair_high"],"sinks":["blacksite_craft","dept_barter","faction_contract","mercury_exchange","blacksite_upgrade","field_use"],"blackMarketMult":0.78,"useEffect":{"gearMaintenance":"M091"},"storageClass":"grid"},"M092":{"id":"M092","name":"军用无声热熔破门切割焊枪套装","tier":"金","w":2,"h":2,"kg":3.6,"price":9600,"img":"assets/loot/M092.jpg","cat":"tactical_tool","funcClass":"tactical_tool","regions":["R5","R6","R8"],"tags":["industrial","tool"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","black_market_hot","field_use"],"blackMarketMult":0.68,"useEffect":{"fieldTool":"M092"},"storageClass":"grid"},"M093":{"id":"M093","name":"空投高精度 GPS 测绘陀螺稳定单元","tier":"金","w":2,"h":2,"kg":3.6,"price":17400,"img":"assets/loot/M093.jpg","cat":"industrial","funcClass":"industrial","regions":["R6","R5"],"tags":["industrial"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","black_market_hot"],"blackMarketMult":0.68,"storageClass":"grid"},"M094":{"id":"M094","name":"黑曜石航运特批全境电子清关通行卡","tier":"金","w":1,"h":1,"kg":0.55,"price":12000,"img":"assets/loot/M094.jpg","cat":"electronics","funcClass":"electronics_part","regions":["R4","R1","R8"],"tags":["electronics"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","black_market_hot"],"blackMarketMult":0.72,"storageClass":"grid"},"M095":{"id":"M095","name":"军规无烟低温高速发射药密封桶","tier":"金","w":2,"h":2,"kg":3.2,"price":10500,"img":"assets/loot/M095.jpg","cat":"ammo_mat","funcClass":"ammo_mat","regions":["R5","R7"],"tags":["industrial","ammo_ap"],"sinks":["blacksite_craft","dept_barter","faction_contract","mercury_exchange","blacksite_upgrade"],"blackMarketMult":0.78,"storageClass":"grid"},"M096":{"id":"M096","name":"特种高纯氟化制冷压缩机芯","tier":"金","w":2,"h":2,"kg":4.5,"price":11800,"img":"assets/loot/M096.jpg","cat":"industrial","funcClass":"industrial","regions":["R5","R8"],"tags":["industrial","hardware"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","black_market_hot"],"blackMarketMult":0.68,"storageClass":"grid"},"M097":{"id":"M097","name":"外籍高管空白可写入加密指纹假证件包","tier":"金","w":1,"h":1,"kg":0.55,"price":8400,"img":"assets/loot/M097.jpg","cat":"electronics","funcClass":"electronics_part","regions":["R1","R4","R3"],"tags":["electronics","contraband"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","black_market_hot"],"blackMarketMult":1.15,"dirty":true,"storageClass":"grid"},"M098":{"id":"M098","name":"「黑血」高硫重质原油提纯催化柱","tier":"金","w":1,"h":2,"kg":0.9,"price":12600,"img":"assets/loot/M098.jpg","cat":"fuel_chem","funcClass":"fuel_chem","regions":["R8","R5"],"tags":["industrial","fuel"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","black_market_hot"],"blackMarketMult":0.68,"storageClass":"grid"},"M099":{"id":"M099","name":"军用宽带频谱扫频与针孔窃听探测器","tier":"金","w":2,"h":1,"kg":0.9,"price":9200,"img":"assets/loot/M099.jpg","cat":"electronics","funcClass":"intel_hardware","regions":["R1","R3","R4"],"tags":["electronics","intel"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","black_market_hot","field_use"],"blackMarketMult":0.72,"useEffect":{"tacticalUtility":"M099"},"storageClass":"grid"},"M100":{"id":"M100","name":"冷链封存未污染高纯度战地血清凝血包","tier":"金","w":2,"h":1,"kg":0.55,"price":8800,"img":"assets/loot/M100.jpg","cat":"medical","funcClass":"medical_high","regions":["R1","R3","R7"],"tags":["medical","med_high","bleed"],"sinks":["field_use","blacksite_craft","blacksite_upgrade","faction_contract","dept_barter","mercury_exchange"],"durKind":"uses","durMax":1,"blackMarketMult":0.74,"useEffect":{"stopBleed":true,"heavy":true},"storageClass":"grid"},"M101":{"id":"M101","name":"地下算力矿场水冷超频加密算力板","tier":"金","w":2,"h":1,"kg":0.9,"price":14000,"img":"assets/loot/M101.jpg","cat":"electronics","funcClass":"intel_hardware","regions":["R6","R4","R7"],"tags":["electronics","intel","contraband"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","black_market_hot"],"blackMarketMult":1.15,"dirty":true,"storageClass":"grid"},"M102":{"id":"M102","name":"莱茵高精度激光弹道风速测定微站","tier":"金","w":2,"h":1,"kg":2,"price":11500,"img":"assets/loot/M102.jpg","cat":"industrial","funcClass":"industrial","regions":["R2","R6","R7"],"tags":["industrial"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","black_market_hot"],"blackMarketMult":0.68,"storageClass":"grid"},"M103":{"id":"M103","name":"重型静音液压破门顶撑器","tier":"金","w":3,"h":1,"kg":5.4,"price":10200,"img":"assets/loot/M103.jpg","cat":"tactical_tool","funcClass":"tactical_tool","regions":["R5","R7","R8"],"tags":["industrial","tool","hardware"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","black_market_hot","field_use"],"blackMarketMult":0.68,"useEffect":{"fieldTool":"M103"},"storageClass":"grid"},"M104":{"id":"M104","name":"便携式野战便携无人机反制干扰枪芯模块","tier":"金","w":2,"h":2,"kg":1.6,"price":15500,"img":"assets/loot/M104.jpg","cat":"electronics","funcClass":"electronics_part","regions":["R2","R6","R7"],"tags":["electronics"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","black_market_hot","field_use"],"blackMarketMult":0.72,"useEffect":{"tacticalUtility":"M104"},"storageClass":"grid"},"M105":{"id":"M105","name":"黑市未登记高密军用电池阵列箱","tier":"金","w":2,"h":2,"kg":4.2,"price":9400,"img":"assets/loot/M105.jpg","cat":"electronics","funcClass":"power_cell","regions":["R5","R8","R6"],"tags":["electronics","battery"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","black_market_hot"],"blackMarketMult":1.15,"dirty":true,"storageClass":"grid"},"M106":{"id":"M106","name":"红锚地下赌场高面额纯钛防伪筹码盒","tier":"金","w":2,"h":1,"kg":1.05,"price":13200,"img":"assets/loot/M106.jpg","cat":"specialty","funcClass":"social_luxury","regions":["R4","R3"],"tags":["contraband","regional_specialty"],"sinks":["faction_gift","dept_barter","mercury_exchange","org_liquidation","black_market_hot"],"blackMarketMult":0.95,"dirty":true,"storageClass":"grid"},"M107":{"id":"M107","name":"星海生物微型神经修复纳米缝合仪","tier":"金","w":2,"h":1,"kg":0.55,"price":14800,"img":"assets/loot/M107.jpg","cat":"medical","funcClass":"medical_high","regions":["R1","R2"],"tags":["medical","med_high","surgery"],"sinks":["field_use","blacksite_craft","blacksite_upgrade","faction_contract","dept_barter","mercury_exchange"],"durKind":"uses","durMax":1,"blackMarketMult":0.74,"useEffect":{"repairLimb":true},"storageClass":"grid"},"M108":{"id":"M108","name":"前代防核生化正压空气滤清核心罐（金标）","tier":"金","w":2,"h":2,"kg":0.55,"price":8900,"img":"assets/loot/M108.jpg","cat":"medical","funcClass":"medical_high","regions":["R5","R6"],"tags":["medical","med_high","hazmat"],"sinks":["field_use","blacksite_craft","blacksite_upgrade","faction_contract","dept_barter","mercury_exchange"],"durKind":"uses","durMax":1,"blackMarketMult":0.74,"useEffect":{"medicalSupport":true},"storageClass":"grid"},"M109":{"id":"M109","name":"跨海隐身走私快艇卫星导航与消磁控制盒","tier":"金","w":2,"h":1,"kg":0.9,"price":12400,"img":"assets/loot/M109.jpg","cat":"electronics","funcClass":"electronics_part","regions":["R4","R9"],"tags":["electronics"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","black_market_hot"],"blackMarketMult":1.15,"dirty":true,"storageClass":"grid"},"M110":{"id":"M110","name":"白十字特批空运医疗急救信标强效增程器","tier":"金","w":1,"h":1,"kg":0.22,"price":11000,"img":"assets/loot/M110.jpg","cat":"medical","funcClass":"medical_high","regions":["R1","R6","R7"],"tags":["medical","med_high"],"sinks":["field_use","blacksite_craft","blacksite_upgrade","faction_contract","dept_barter","mercury_exchange"],"durKind":"uses","durMax":1,"blackMarketMult":0.74,"useEffect":{"medicalSupport":true},"storageClass":"grid"},"M111":{"id":"M111","name":"破损碎屏信息终端（损坏待修）","tier":"紫","w":1,"h":1,"kg":0.45,"price":2200,"img":"assets/loot/M111.jpg","cat":"terminal_mat","funcClass":"terminal_broken","regions":["R3","R4","R5","R7"],"tags":["electronics","terminal_mat"],"sinks":["blacksite_craft","dept_barter","mercury_exchange","org_liquidation"],"blackMarketMult":0.72,"storageClass":"grid"},"M112":{"id":"M112","name":"高精度微电路主板（终端材料 1/4）","tier":"紫","w":1,"h":1,"kg":0.25,"price":1850,"img":"assets/loot/M112.jpg","cat":"terminal_mat","funcClass":"terminal_component","regions":["R2","R3","R5"],"tags":["electronics","terminal_mat"],"sinks":["blacksite_craft","blacksite_upgrade","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.76,"storageClass":"grid"},"M113":{"id":"M113","name":"抗眩光防弹触控屏模组（终端材料 2/4）","tier":"紫","w":1,"h":1,"kg":0.25,"price":1650,"img":"assets/loot/M113.jpg","cat":"terminal_mat","funcClass":"terminal_component","regions":["R1","R2","R3"],"tags":["electronics","terminal_mat"],"sinks":["blacksite_craft","blacksite_upgrade","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.76,"storageClass":"grid"},"M114":{"id":"M114","name":"加密基带通讯芯片（终端材料 3/4）","tier":"紫","w":1,"h":1,"kg":0.25,"price":2400,"img":"assets/loot/M114.jpg","cat":"terminal_mat","funcClass":"terminal_component","regions":["R1","R4","R7"],"tags":["electronics","terminal_mat"],"sinks":["blacksite_craft","blacksite_upgrade","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.76,"storageClass":"grid"},"M115":{"id":"M115","name":"军规固态高密电池组（终端材料 4/4）","tier":"紫","w":1,"h":1,"kg":0.25,"price":1500,"img":"assets/loot/M115.jpg","cat":"terminal_mat","funcClass":"terminal_component","regions":["R5","R6","R8"],"tags":["electronics","terminal_mat","battery"],"sinks":["blacksite_craft","blacksite_upgrade","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.76,"storageClass":"grid"},"M116":{"id":"M116","name":"天鹅绒私人游艇码头 3 号锚泊库铜钥匙","tier":"紫","w":1,"h":1,"kg":0.06,"price":6400,"img":"assets/loot/M116.jpg","cat":"key","funcClass":"key_purple","regions":["R1"],"tags":["key","key_purple","intel"],"sinks":["keycard_unlock","dept_barter","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":10,"blackMarketMult":0.78,"useEffect":{"unlockDoorTier":"purple","keyId":"M116"},"storageClass":"collection","gridless":true},"M117":{"id":"M117","name":"圣索菲亚歌剧院后台贵宾化妆间钥匙","tier":"紫","w":1,"h":1,"kg":0.06,"price":6200,"img":"assets/loot/M117.jpg","cat":"key","funcClass":"key_purple","regions":["R1"],"tags":["key","key_purple","intel"],"sinks":["keycard_unlock","dept_barter","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":10,"blackMarketMult":0.78,"useEffect":{"unlockDoorTier":"purple","keyId":"M117"},"storageClass":"collection","gridless":true},"M118":{"id":"M118","name":"白鲸湾外包大厅 204 档案铁门钥匙","tier":"紫","w":1,"h":1,"kg":0.06,"price":6800,"img":"assets/loot/M118.jpg","cat":"key","funcClass":"key_purple","regions":["R2"],"tags":["key","key_purple","intel"],"sinks":["keycard_unlock","dept_barter","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":10,"blackMarketMult":0.78,"useEffect":{"unlockDoorTier":"purple","keyId":"M118"},"storageClass":"collection","gridless":true},"M119":{"id":"M119","name":"折翼天使备勤基地整备二库挂锁钥匙","tier":"紫","w":1,"h":1,"kg":0.06,"price":7500,"img":"assets/loot/M119.jpg","cat":"key","funcClass":"key_purple","regions":["R2"],"tags":["key","key_purple","intel"],"sinks":["keycard_unlock","dept_barter","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":10,"blackMarketMult":0.78,"useEffect":{"unlockDoorTier":"purple","keyId":"M119"},"storageClass":"collection","gridless":true},"M120":{"id":"M120","name":"弹壳与玫瑰地下酒吧酒窖暗门钥匙","tier":"紫","w":1,"h":1,"kg":0.06,"price":5400,"img":"assets/loot/M120.jpg","cat":"key","funcClass":"key_purple","regions":["R3"],"tags":["key","key_purple","intel"],"sinks":["keycard_unlock","dept_barter","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":10,"blackMarketMult":0.78,"useEffect":{"unlockDoorTier":"purple","keyId":"M120"},"storageClass":"collection","gridless":true},"M121":{"id":"M121","name":"黑铁私人改枪工坊地下零件库房钥匙","tier":"紫","w":1,"h":1,"kg":0.06,"price":6100,"img":"assets/loot/M121.jpg","cat":"key","funcClass":"key_purple","regions":["R3"],"tags":["key","key_purple","intel"],"sinks":["keycard_unlock","dept_barter","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":10,"blackMarketMult":0.78,"useEffect":{"unlockDoorTier":"purple","keyId":"M121"},"storageClass":"collection","gridless":true},"M122":{"id":"M122","name":"红锚三号浮船坞轮机舱重铁门钥匙","tier":"紫","w":1,"h":1,"kg":0.06,"price":5900,"img":"assets/loot/M122.jpg","cat":"key","funcClass":"key_purple","regions":["R4"],"tags":["key","key_purple","intel"],"sinks":["keycard_unlock","dept_barter","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":10,"blackMarketMult":0.78,"useEffect":{"unlockDoorTier":"purple","keyId":"M122"},"storageClass":"collection","gridless":true},"M123":{"id":"M123","name":"红锚鬼市地下三号暗格储物箱钥匙","tier":"紫","w":1,"h":1,"kg":0.06,"price":6600,"img":"assets/loot/M123.jpg","cat":"key","funcClass":"key_purple","regions":["R4"],"tags":["key","key_purple","intel"],"sinks":["keycard_unlock","dept_barter","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":10,"blackMarketMult":0.78,"useEffect":{"unlockDoorTier":"purple","keyId":"M123"},"storageClass":"collection","gridless":true},"M124":{"id":"M124","name":"三号十万吨干船坞吊车控制塔钥匙","tier":"紫","w":1,"h":1,"kg":0.06,"price":6300,"img":"assets/loot/M124.jpg","cat":"key","funcClass":"key_purple","regions":["R5"],"tags":["key","key_purple","intel"],"sinks":["keycard_unlock","dept_barter","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":10,"blackMarketMult":0.78,"useEffect":{"unlockDoorTier":"purple","keyId":"M124"},"storageClass":"collection","gridless":true},"M125":{"id":"M125","name":"封存精密冶金车间工具库防盗钥匙","tier":"紫","w":1,"h":1,"kg":0.06,"price":6900,"img":"assets/loot/M125.jpg","cat":"key","funcClass":"key_purple","regions":["R5"],"tags":["key","key_purple","intel"],"sinks":["keycard_unlock","dept_barter","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":10,"blackMarketMult":0.78,"useEffect":{"unlockDoorTier":"purple","keyId":"M125"},"storageClass":"collection","gridless":true},"M126":{"id":"M126","name":"白桦高山矿业镇爆破器材库钥匙","tier":"紫","w":1,"h":1,"kg":0.06,"price":7100,"img":"assets/loot/M126.jpg","cat":"key","funcClass":"key_purple","regions":["R6"],"tags":["key","key_purple","intel"],"sinks":["keycard_unlock","dept_barter","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":10,"blackMarketMult":0.78,"useEffect":{"unlockDoorTier":"purple","keyId":"M126"},"storageClass":"collection","gridless":true},"M127":{"id":"M127","name":"北方重工局山地转运库 4 号铁门钥匙","tier":"紫","w":1,"h":1,"kg":0.06,"price":7400,"img":"assets/loot/M127.jpg","cat":"key","funcClass":"key_purple","regions":["R6"],"tags":["key","key_purple","intel"],"sinks":["keycard_unlock","dept_barter","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":10,"blackMarketMult":0.78,"useEffect":{"unlockDoorTier":"purple","keyId":"M127"},"storageClass":"collection","gridless":true},"M128":{"id":"M128","name":"半塌市立第一医院地下药房铁栅钥匙","tier":"紫","w":1,"h":1,"kg":0.06,"price":7200,"img":"assets/loot/M128.jpg","cat":"key","funcClass":"key_purple","regions":["R7"],"tags":["key","key_purple","intel"],"sinks":["keycard_unlock","dept_barter","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":10,"blackMarketMult":0.78,"useEffect":{"unlockDoorTier":"purple","keyId":"M128"},"storageClass":"collection","gridless":true},"M129":{"id":"M129","name":"灰河折骨签单行地下暗牢与物证箱钥匙","tier":"紫","w":1,"h":1,"kg":0.06,"price":6500,"img":"assets/loot/M129.jpg","cat":"key","funcClass":"key_purple","regions":["R7"],"tags":["key","key_purple","intel"],"sinks":["keycard_unlock","dept_barter","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":10,"blackMarketMult":0.78,"useEffect":{"unlockDoorTier":"purple","keyId":"M129"},"storageClass":"collection","gridless":true},"M130":{"id":"M130","name":"戈壁十里铺油罐车维修库后门钥匙","tier":"紫","w":1,"h":1,"kg":0.06,"price":5800,"img":"assets/loot/M130.jpg","cat":"key","funcClass":"key_purple","regions":["R8"],"tags":["key","key_purple","intel"],"sinks":["keycard_unlock","dept_barter","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":10,"blackMarketMult":0.78,"useEffect":{"unlockDoorTier":"purple","keyId":"M130"},"storageClass":"collection","gridless":true},"M131":{"id":"M131","name":"黑血谷土炼镇账房铁皮柜钥匙","tier":"紫","w":1,"h":1,"kg":0.06,"price":6000,"img":"assets/loot/M131.jpg","cat":"key","funcClass":"key_purple","regions":["R8"],"tags":["key","key_purple","intel"],"sinks":["keycard_unlock","dept_barter","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":10,"blackMarketMult":0.78,"useEffect":{"unlockDoorTier":"purple","keyId":"M131"},"storageClass":"collection","gridless":true},"M132":{"id":"M132","name":"玫瑰山庄地下酒窖与保安室通行钥匙","tier":"紫","w":1,"h":1,"kg":0.06,"price":6700,"img":"assets/loot/M132.jpg","cat":"key","funcClass":"key_purple","regions":["R9"],"tags":["key","key_purple","intel"],"sinks":["keycard_unlock","dept_barter","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":10,"blackMarketMult":0.78,"useEffect":{"unlockDoorTier":"purple","keyId":"M132"},"storageClass":"collection","gridless":true},"M133":{"id":"M133","name":"蔚蓝悬崖疗养院海蚀洞秘库钥匙","tier":"紫","w":1,"h":1,"kg":0.06,"price":7000,"img":"assets/loot/M133.jpg","cat":"key","funcClass":"key_purple","regions":["R9"],"tags":["key","key_purple","intel"],"sinks":["keycard_unlock","dept_barter","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":10,"blackMarketMult":0.78,"useEffect":{"unlockDoorTier":"purple","keyId":"M133"},"storageClass":"collection","gridless":true},"M134":{"id":"M134","name":"军规吗啡-合成强效镇痛自动注射笔","tier":"紫","w":1,"h":1,"kg":0.08,"price":3400,"img":"assets/loot/M134.jpg","cat":"stim","funcClass":"stim_purple","regions":["R3","R7","R9"],"tags":["stim","medical","med_basic","painkiller"],"sinks":["field_use","dept_barter","blacksite_craft","faction_contract","mercury_exchange"],"durKind":"uses","durMax":1,"blackMarketMult":0.76,"useEffect":{"durationMin":10,"painkiller":true},"storageClass":"grid"},"M135":{"id":"M135","name":"黑市走私未标号神经兴奋剂安瓿组","tier":"紫","w":1,"h":1,"kg":0.08,"price":3500,"img":"assets/loot/M135.jpg","cat":"stim","funcClass":"stim_purple","regions":["R4","R3"],"tags":["stim","medical","med_basic","painkiller"],"sinks":["field_use","dept_barter","blacksite_craft","faction_contract","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":1,"blackMarketMult":0.95,"dirty":true,"useEffect":{"durationBeats":3,"ignoreParalysis":true,"reflexBonus":2,"afterEffect":"虚弱反噬20分钟"},"storageClass":"grid"},"M136":{"id":"M136","name":"便携速效内出血止血凝胶注射针","tier":"紫","w":1,"h":1,"kg":0.08,"price":3800,"img":"assets/loot/M136.jpg","cat":"stim","funcClass":"stim_purple","regions":["R3","R7"],"tags":["stim","medical","med_basic","bleed"],"sinks":["field_use","dept_barter","blacksite_craft","faction_contract","mercury_exchange"],"durKind":"uses","durMax":1,"blackMarketMult":0.76,"useEffect":{"stopHeavyBleed":true},"storageClass":"grid"},"M137":{"id":"M137","name":"高压战场抗破伤风与广谱抗菌强力针","tier":"紫","w":1,"h":1,"kg":0.08,"price":3100,"img":"assets/loot/M137.jpg","cat":"stim","funcClass":"stim_purple","regions":["R3","R6","R9"],"tags":["stim","medical","med_basic"],"sinks":["field_use","dept_barter","blacksite_craft","faction_contract","mercury_exchange"],"durKind":"uses","durMax":1,"blackMarketMult":0.76,"useEffect":{"clearInfection":true},"storageClass":"grid"},"M138":{"id":"M138","name":"战术高纯度葡萄糖-电解质快速恢复液针","tier":"紫","w":1,"h":1,"kg":0.08,"price":2600,"img":"assets/loot/M138.jpg","cat":"stim","funcClass":"stim_purple","regions":["R5","R6","R8"],"tags":["stim","medical","med_basic"],"sinks":["field_use","dept_barter","blacksite_craft","faction_contract","mercury_exchange"],"durKind":"uses","durMax":1,"blackMarketMult":0.76,"useEffect":{"clearHunger":true,"clearDehydration":true,"restoreStamina":60},"storageClass":"grid"},"M139":{"id":"M139","name":"低阶神经抗排异应急缓冲微针（单支）","tier":"紫","w":1,"h":1,"kg":0.08,"price":3300,"img":"assets/loot/M139.jpg","cat":"stim","funcClass":"stim_purple","regions":["R3","R4"],"tags":["stim","medical","med_basic","antirej"],"sinks":["field_use","dept_barter","blacksite_craft","faction_contract","mercury_exchange"],"durKind":"uses","durMax":1,"blackMarketMult":0.76,"useEffect":{"spineHeatReduce":35},"storageClass":"grid"},"M140":{"id":"M140","name":"防晕动与高空/快艇抗眩晕稳定注射剂","tier":"紫","w":1,"h":1,"kg":0.08,"price":2500,"img":"assets/loot/M140.jpg","cat":"stim","funcClass":"stim_purple","regions":["R4","R9"],"tags":["stim","medical","med_basic"],"sinks":["field_use","dept_barter","blacksite_craft","faction_contract","mercury_exchange"],"durKind":"uses","durMax":1,"blackMarketMult":0.76,"useEffect":{"clearVertigo":true,"clearConcussion":true},"storageClass":"grid"},"M141":{"id":"M141","name":"骨膜局部麻醉与接骨辅助微针管","tier":"紫","w":1,"h":1,"kg":0.08,"price":3200,"img":"assets/loot/M141.jpg","cat":"stim","funcClass":"stim_purple","regions":["R3","R7"],"tags":["stim","medical","med_basic"],"sinks":["field_use","dept_barter","blacksite_craft","faction_contract","mercury_exchange"],"durKind":"uses","durMax":1,"blackMarketMult":0.76,"useEffect":{"assistFractureSurgery":true,"preventShock":true},"storageClass":"grid"},"M142":{"id":"M142","name":"黑市「狂犬」廉价肾上腺素暴走针","tier":"紫","w":1,"h":1,"kg":0.08,"price":3700,"img":"assets/loot/M142.jpg","cat":"stim","funcClass":"stim_purple","regions":["R4","R8"],"tags":["stim","medical","med_basic"],"sinks":["field_use","dept_barter","blacksite_craft","faction_contract","mercury_exchange","black_market_hot"],"durKind":"uses","durMax":1,"blackMarketMult":0.95,"dirty":true,"useEffect":{"durationMin":4,"meleeBonus":1,"reflexBonus":1,"afterEffect":"心跳乱颤与准星晃动"},"storageClass":"grid"},"M143":{"id":"M143","name":"强效抗过敏与毒虫蛇咬应急中和针","tier":"紫","w":1,"h":1,"kg":0.08,"price":2700,"img":"assets/loot/M143.jpg","cat":"stim","funcClass":"stim_purple","regions":["R6","R8","R9"],"tags":["stim","medical","med_basic"],"sinks":["field_use","dept_barter","blacksite_craft","faction_contract","mercury_exchange"],"durKind":"uses","durMax":1,"blackMarketMult":0.76,"useEffect":{"clearVenom":true,"clearAllergy":true},"storageClass":"grid"},"M144":{"id":"M144","name":"「夜枭」强效咖啡因-莫达非尼长效清醒针","tier":"紫","w":1,"h":1,"kg":0.08,"price":2900,"img":"assets/loot/M144.jpg","cat":"stim","funcClass":"stim_purple","regions":["R6","R7"],"tags":["stim","medical","med_basic"],"sinks":["field_use","dept_barter","blacksite_craft","faction_contract","mercury_exchange"],"durKind":"uses","durMax":1,"blackMarketMult":0.76,"useEffect":{"durationMin":360,"clearFatigue":true,"alertBonus":1},"storageClass":"grid"},"M145":{"id":"M145","name":"低温热损伤与电弧灼伤表皮修护凝胶针","tier":"紫","w":1,"h":1,"kg":0.08,"price":3400,"img":"assets/loot/M145.jpg","cat":"stim","funcClass":"stim_purple","regions":["R5","R7"],"tags":["stim","medical","med_basic"],"sinks":["field_use","dept_barter","blacksite_craft","faction_contract","mercury_exchange"],"durKind":"uses","durMax":1,"blackMarketMult":0.76,"useEffect":{"clearBurn":true,"clearEmpArcPain":true},"storageClass":"grid"},"M146":{"id":"M146","name":"新科尔基斯旧市政厅黄铜镀银拆信刀匣","tier":"紫","w":2,"h":1,"kg":1.6,"price":5100,"img":"assets/loot/M146.jpg","cat":"collectible","funcClass":"collectible_purple","regions":["R1"],"tags":["collectible","luxury"],"sinks":["mercury_exchange","faction_gift","org_liquidation","dept_barter","black_market_hot"],"blackMarketMult":0.78,"storageClass":"grid"},"M147":{"id":"M147","name":"圣索菲亚歌剧院绝版纯铜歌剧望远镜","tier":"紫","w":1,"h":1,"kg":0.95,"price":5600,"img":"assets/loot/M147.jpg","cat":"collectible","funcClass":"collectible_purple","regions":["R1"],"tags":["collectible","luxury","gift_high"],"sinks":["mercury_exchange","faction_gift","org_liquidation","dept_barter","black_market_hot"],"blackMarketMult":0.78,"storageClass":"grid"},"M148":{"id":"M148","name":"瓦尔哈拉航空学院退役纯银机身徽章盒","tier":"紫","w":1,"h":1,"kg":0.95,"price":5900,"img":"assets/loot/M148.jpg","cat":"collectible","funcClass":"collectible_purple","regions":["R2"],"tags":["collectible","luxury"],"sinks":["mercury_exchange","faction_gift","org_liquidation","dept_barter","black_market_hot"],"blackMarketMult":0.78,"storageClass":"grid"},"M149":{"id":"M149","name":"星海研发早期微型硅晶圆艺术镇纸","tier":"紫","w":1,"h":1,"kg":0.95,"price":5500,"img":"assets/loot/M149.jpg","cat":"collectible","funcClass":"collectible_purple","regions":["R2"],"tags":["collectible","luxury","electronics"],"sinks":["mercury_exchange","faction_gift","org_liquidation","dept_barter","black_market_hot"],"blackMarketMult":0.78,"storageClass":"grid"},"M150":{"id":"M150","name":"格奥尔基百年手工鎏金铜质咖啡磨豆机","tier":"紫","w":1,"h":2,"kg":1.6,"price":4600,"img":"assets/loot/M150.jpg","cat":"collectible","funcClass":"collectible_purple","regions":["R3"],"tags":["collectible","luxury","gift_high"],"sinks":["mercury_exchange","faction_gift","org_liquidation","dept_barter","black_market_hot"],"blackMarketMult":0.78,"storageClass":"grid"},"M151":{"id":"M151","name":"老电车厂 1986 年份铜制站台机械打票机","tier":"紫","w":2,"h":2,"kg":2.9,"price":5200,"img":"assets/loot/M151.jpg","cat":"collectible","funcClass":"collectible_purple","regions":["R3"],"tags":["collectible","luxury"],"sinks":["mercury_exchange","faction_gift","org_liquidation","dept_barter","black_market_hot"],"blackMarketMult":0.78,"storageClass":"grid"},"M152":{"id":"M152","name":"红锚老渔港红珊瑚镶银指南针盒","tier":"紫","w":1,"h":1,"kg":0.95,"price":5800,"img":"assets/loot/M152.jpg","cat":"collectible","funcClass":"collectible_purple","regions":["R4"],"tags":["collectible","luxury"],"sinks":["mercury_exchange","faction_gift","org_liquidation","dept_barter","black_market_hot"],"blackMarketMult":0.78,"storageClass":"grid"},"M153":{"id":"M153","name":"前海事法庭绝版青铜船锚墨水台","tier":"紫","w":2,"h":1,"kg":1.6,"price":4900,"img":"assets/loot/M153.jpg","cat":"collectible","funcClass":"collectible_purple","regions":["R4"],"tags":["collectible","luxury"],"sinks":["mercury_exchange","faction_gift","org_liquidation","dept_barter","black_market_hot"],"blackMarketMult":0.78,"storageClass":"grid"},"M154":{"id":"M154","name":"沃尔科夫重工劳模纪念纯银蒸汽机车模型","tier":"紫","w":2,"h":1,"kg":1.6,"price":6100,"img":"assets/loot/M154.jpg","cat":"collectible","funcClass":"collectible_purple","regions":["R5"],"tags":["collectible","luxury","industrial"],"sinks":["mercury_exchange","faction_gift","org_liquidation","dept_barter","black_market_hot"],"blackMarketMult":0.78,"storageClass":"grid"},"M155":{"id":"M155","name":"前代冶金实验室天然晶体钛矿石标本匣","tier":"紫","w":2,"h":1,"kg":1.6,"price":5400,"img":"assets/loot/M155.jpg","cat":"collectible","funcClass":"collectible_purple","regions":["R5"],"tags":["collectible","luxury","industrial"],"sinks":["mercury_exchange","faction_gift","org_liquidation","dept_barter","black_market_hot"],"blackMarketMult":0.78,"storageClass":"grid"},"M156":{"id":"M156","name":"喀拉山高加索手工镶银号角酒器","tier":"紫","w":2,"h":1,"kg":1.6,"price":5700,"img":"assets/loot/M156.jpg","cat":"collectible","funcClass":"collectible_purple","regions":["R6"],"tags":["collectible","luxury","gift_high"],"sinks":["mercury_exchange","faction_gift","org_liquidation","dept_barter","black_market_hot"],"blackMarketMult":0.78,"storageClass":"grid"},"M157":{"id":"M157","name":"铁门水坝落成纯铜浮雕纪念碑牌","tier":"紫","w":2,"h":2,"kg":2.9,"price":5300,"img":"assets/loot/M157.jpg","cat":"collectible","funcClass":"collectible_purple","regions":["R6"],"tags":["collectible","luxury"],"sinks":["mercury_exchange","faction_gift","org_liquidation","dept_barter","black_market_hot"],"blackMarketMult":0.78,"storageClass":"grid"},"M158":{"id":"M158","name":"灰河老战地记者残损纯铜旁轴相机","tier":"紫","w":2,"h":1,"kg":1.6,"price":6200,"img":"assets/loot/M158.jpg","cat":"collectible","funcClass":"collectible_purple","regions":["R7"],"tags":["collectible","luxury"],"sinks":["mercury_exchange","faction_gift","org_liquidation","dept_barter","black_market_hot"],"blackMarketMult":0.78,"storageClass":"grid"},"M159":{"id":"M159","name":"前内卫军军官镀银折叠便携象棋铁盒","tier":"紫","w":2,"h":1,"kg":1.6,"price":5000,"img":"assets/loot/M159.jpg","cat":"collectible","funcClass":"collectible_purple","regions":["R7"],"tags":["collectible","luxury"],"sinks":["mercury_exchange","faction_gift","org_liquidation","dept_barter","black_market_hot"],"blackMarketMult":0.78,"storageClass":"grid"},"M160":{"id":"M160","name":"萨尔马特沙岩风蚀天然沙漠玫瑰石标本","tier":"紫","w":2,"h":2,"kg":2.9,"price":4800,"img":"assets/loot/M160.jpg","cat":"collectible","funcClass":"collectible_purple","regions":["R8"],"tags":["collectible","luxury"],"sinks":["mercury_exchange","faction_gift","org_liquidation","dept_barter","black_market_hot"],"blackMarketMult":0.78,"storageClass":"grid"},"M161":{"id":"M161","name":"前波斯商队遗留手工黄铜驼铃串","tier":"紫","w":2,"h":1,"kg":1.6,"price":4700,"img":"assets/loot/M161.jpg","cat":"collectible","funcClass":"collectible_purple","regions":["R8"],"tags":["collectible","luxury"],"sinks":["mercury_exchange","faction_gift","org_liquidation","dept_barter","black_market_hot"],"blackMarketMult":0.78,"storageClass":"grid"},"M162":{"id":"M162","name":"瓦尔迪庄园私藏 2018 年份红酒与银海马刀","tier":"紫","w":1,"h":2,"kg":1.6,"price":5200,"img":"assets/loot/M162.jpg","cat":"collectible","funcClass":"collectible_purple","regions":["R9"],"tags":["collectible","luxury","gift_high"],"sinks":["mercury_exchange","faction_gift","org_liquidation","dept_barter","black_market_hot"],"blackMarketMult":0.78,"storageClass":"grid"},"M163":{"id":"M163","name":"南岸海蚀洞古老罗马沉船银币小陶罐","tier":"紫","w":1,"h":1,"kg":0.95,"price":6300,"img":"assets/loot/M163.jpg","cat":"collectible","funcClass":"collectible_purple","regions":["R9"],"tags":["collectible","luxury"],"sinks":["mercury_exchange","faction_gift","org_liquidation","dept_barter","black_market_hot"],"blackMarketMult":0.78,"storageClass":"grid"},"M164":{"id":"M164","name":"无声液压便携破门断线钳","tier":"紫","w":2,"h":1,"kg":0.9,"price":3400,"img":"assets/loot/M164.jpg","cat":"tactical_tool","funcClass":"tactical_tool","regions":["R3","R5","R8"],"tags":["industrial","tool","hardware"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","field_use"],"blackMarketMult":0.68,"useEffect":{"fieldTool":"M164"},"storageClass":"grid"},"M165":{"id":"M165","name":"5 级氧化铝陶瓷独立防弹插板（80%完整）","tier":"紫","w":2,"h":2,"kg":2.8,"price":4800,"img":"assets/loot/M165.jpg","cat":"armor_mat","funcClass":"armor_mat","regions":["R3","R5","R7"],"tags":["industrial","armor_high","repair_high"],"sinks":["blacksite_craft","dept_barter","faction_contract","mercury_exchange","blacksite_upgrade","field_use"],"blackMarketMult":0.78,"useEffect":{"gearMaintenance":"M165"},"storageClass":"grid"},"M166":{"id":"M166","name":"军规便携野外外科清创缝合箱","tier":"紫","w":2,"h":1,"kg":0.55,"price":3600,"img":"assets/loot/M166.jpg","cat":"medical","funcClass":"medical_mid","regions":["R3","R7","R9"],"tags":["medical","med_high","surgery"],"sinks":["field_use","blacksite_craft","blacksite_upgrade","faction_contract","dept_barter","mercury_exchange"],"durKind":"uses","durMax":1,"blackMarketMult":0.74,"useEffect":{"repairLimb":true},"storageClass":"grid"},"M167":{"id":"M167","name":"一次性伪造防伪车辆翻牌组件","tier":"紫","w":2,"h":1,"kg":0.9,"price":2900,"img":"assets/loot/M167.jpg","cat":"tactical_tool","funcClass":"tactical_tool","regions":["R3","R4","R8"],"tags":["industrial","contraband"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","black_market_hot","field_use"],"blackMarketMult":0.92,"dirty":true,"useEffect":{"fieldTool":"M167"},"storageClass":"grid"},"M168":{"id":"M168","name":"耐极端严寒航空级密封轴承与齿轮箱件","tier":"紫","w":2,"h":1,"kg":2,"price":4200,"img":"assets/loot/M168.jpg","cat":"industrial","funcClass":"industrial","regions":["R5","R6"],"tags":["industrial","hardware"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.68,"storageClass":"grid"},"M169":{"id":"M169","name":"高压输油管路合金智能压力阀芯","tier":"紫","w":1,"h":2,"kg":0.9,"price":4600,"img":"assets/loot/M169.jpg","cat":"fuel_chem","funcClass":"fuel_chem","regions":["R8","R5"],"tags":["industrial","fuel","hardware"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.68,"storageClass":"grid"},"M170":{"id":"M170","name":"精密光电导引头红外滤光镜片组","tier":"紫","w":1,"h":1,"kg":0.55,"price":3900,"img":"assets/loot/M170.jpg","cat":"electronics","funcClass":"optics_module","regions":["R2","R7"],"tags":["electronics","optics"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.72,"storageClass":"grid"},"M171":{"id":"M171","name":"高密度无线电伪装诱饵信标（3枚装）","tier":"紫","w":1,"h":1,"kg":0.55,"price":2600,"img":"assets/loot/M171.jpg","cat":"electronics","funcClass":"electronics_part","regions":["R4","R7"],"tags":["electronics","intel"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","field_use"],"blackMarketMult":0.72,"useEffect":{"tacticalUtility":"M171"},"storageClass":"grid"},"M172":{"id":"M172","name":"高纯度工业级镀金电子触点废料盒","tier":"紫","w":2,"h":1,"kg":0.9,"price":3800,"img":"assets/loot/M172.jpg","cat":"electronics","funcClass":"electronics_part","regions":["R5","R3","R4"],"tags":["electronics"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.72,"storageClass":"grid"},"M173":{"id":"M173","name":"高纯钨铜合金枪管精密毛坯钢棒","tier":"紫","w":3,"h":1,"kg":5.5,"price":5400,"img":"assets/loot/M173.jpg","cat":"gunsmith_mat","funcClass":"gunsmith_mat","regions":["R5","R6"],"tags":["industrial","gunsmith"],"sinks":["blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.78,"storageClass":"grid"},"M174":{"id":"M174","name":"走私真空压缩高能军用自热口粮整箱（6份）","tier":"紫","w":2,"h":2,"kg":2.4,"price":1900,"img":"assets/loot/M174.jpg","cat":"food","funcClass":"ration_supply","regions":["R3","R6","R9"],"tags":["food","regional_specialty"],"sinks":["faction_gift","dept_barter","mercury_exchange","org_liquidation","field_use"],"durKind":"uses","durMax":6,"blackMarketMult":0.72,"useEffect":{"restoreEnergy":true,"moraleBoost":false},"storageClass":"grid"},"M175":{"id":"M175","name":"「圣棘」修女会手工精制浓缩止痛圣膏罐","tier":"紫","w":1,"h":1,"kg":0.22,"price":2800,"img":"assets/loot/M175.jpg","cat":"medical","funcClass":"medical_mid","regions":["R9","R3"],"tags":["medical","med_basic","painkiller"],"sinks":["field_use","blacksite_craft","blacksite_upgrade","faction_contract","dept_barter","mercury_exchange"],"durKind":"uses","durMax":1,"blackMarketMult":0.74,"useEffect":{"painkiller":true},"storageClass":"grid"},"M176":{"id":"M176","name":"军用级超长续航锂硫防爆战术电源块","tier":"紫","w":2,"h":1,"kg":0.9,"price":3100,"img":"assets/loot/M176.jpg","cat":"electronics","funcClass":"power_cell","regions":["R5","R8"],"tags":["electronics","battery","intel"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.72,"storageClass":"grid"},"M177":{"id":"M177","name":"高精度激光测距仪单筒模块（散件）","tier":"紫","w":1,"h":1,"kg":0.55,"price":4100,"img":"assets/loot/M177.jpg","cat":"electronics","funcClass":"optics_module","regions":["R2","R7"],"tags":["electronics","optics"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.72,"storageClass":"grid"},"M178":{"id":"M178","name":"未开封精密液压缓冲器修理包","tier":"紫","w":2,"h":1,"kg":2,"price":2700,"img":"assets/loot/M178.jpg","cat":"industrial","funcClass":"industrial","regions":["R5","R8"],"tags":["industrial","hardware"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.68,"storageClass":"grid"},"M179":{"id":"M179","name":"涉密企业旧楼层纸质门禁布防蓝图卷筒","tier":"紫","w":2,"h":1,"kg":2,"price":4900,"img":"assets/loot/M179.jpg","cat":"industrial","funcClass":"industrial","regions":["R1","R2","R3"],"tags":["industrial"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.68,"storageClass":"grid"},"M180":{"id":"M180","name":"高品质船用耐盐雾钢缆绞盘与静音滑轮组","tier":"紫","w":2,"h":2,"kg":3.6,"price":3300,"img":"assets/loot/M180.jpg","cat":"industrial","funcClass":"industrial","regions":["R4","R5"],"tags":["industrial","hardware"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.68,"storageClass":"grid"},"M181":{"id":"M181","name":"「脊龙」外接散热硅胶导热管替换包","tier":"紫","w":1,"h":1,"kg":0.55,"price":3000,"img":"assets/loot/M181.jpg","cat":"electronics","funcClass":"electronics_part","regions":["R2","R3"],"tags":["electronics","antirej"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.72,"storageClass":"grid"},"M182":{"id":"M182","name":"军规多接口枪械膛压与初速检测测速仪","tier":"紫","w":2,"h":1,"kg":0.9,"price":4400,"img":"assets/loot/M182.jpg","cat":"gunsmith_mat","funcClass":"gunsmith_mat","regions":["R2","R5"],"tags":["industrial","gunsmith"],"sinks":["blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.78,"storageClass":"grid"},"M183":{"id":"M183","name":"无烟碳纤微型无人机折叠电池与桨叶盒","tier":"紫","w":2,"h":1,"kg":0.9,"price":3700,"img":"assets/loot/M183.jpg","cat":"electronics","funcClass":"power_cell","regions":["R2","R6","R7"],"tags":["electronics","battery"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.72,"storageClass":"grid"},"M184":{"id":"M184","name":"军标 40mm 玻璃钢加密电子数据黑盒空壳","tier":"紫","w":1,"h":1,"kg":0.55,"price":2800,"img":"assets/loot/M184.jpg","cat":"electronics","funcClass":"intel_hardware","regions":["R2","R4"],"tags":["electronics"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.72,"storageClass":"grid"},"M185":{"id":"M185","name":"北方矿业高纯稀土永磁钕铁硼块组","tier":"紫","w":2,"h":1,"kg":2,"price":4700,"img":"assets/loot/M185.jpg","cat":"industrial","funcClass":"industrial","regions":["R6","R5"],"tags":["industrial","hardware"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.68,"storageClass":"grid"},"M186":{"id":"M186","name":"前代军用机械式夜视仪增像管核心（二代+）","tier":"紫","w":1,"h":1,"kg":0.55,"price":4900,"img":"assets/loot/M186.jpg","cat":"electronics","funcClass":"optics_module","regions":["R6","R7"],"tags":["electronics","optics"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.72,"storageClass":"grid"},"M187":{"id":"M187","name":"便携式电子锁密码暴力穷举解码器（旧款）","tier":"紫","w":1,"h":1,"kg":0.55,"price":5100,"img":"assets/loot/M187.jpg","cat":"electronics","funcClass":"intel_hardware","regions":["R3","R4"],"tags":["electronics","intel","contraband"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","black_market_hot","field_use"],"blackMarketMult":1.15,"dirty":true,"useEffect":{"tacticalUtility":"M187"},"storageClass":"grid"},"M188":{"id":"M188","name":"重型工业金刚石电动无齿锯片（3片装）","tier":"紫","w":2,"h":2,"kg":1.8,"price":3500,"img":"assets/loot/M188.jpg","cat":"tactical_tool","funcClass":"tactical_tool","regions":["R5","R8"],"tags":["industrial","tool"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","field_use"],"blackMarketMult":0.68,"useEffect":{"fieldTool":"M188"},"storageClass":"grid"},"M189":{"id":"M189","name":"白十字非处方级高纯度冻干白蛋白瓶","tier":"紫","w":1,"h":1,"kg":0.22,"price":4300,"img":"assets/loot/M189.jpg","cat":"medical","funcClass":"medical_mid","regions":["R1","R3","R9"],"tags":["medical","med_high"],"sinks":["field_use","blacksite_craft","blacksite_upgrade","faction_contract","dept_barter","mercury_exchange"],"durKind":"uses","durMax":1,"blackMarketMult":0.74,"useEffect":{"medicalSupport":true},"storageClass":"grid"},"M190":{"id":"M190","name":"红锚走私油库双联防爆手摇抽油泵组件","tier":"紫","w":2,"h":2,"kg":1.6,"price":3200,"img":"assets/loot/M190.jpg","cat":"fuel_chem","funcClass":"fuel_chem","regions":["R8","R4"],"tags":["industrial","fuel","tool"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","field_use"],"blackMarketMult":0.68,"useEffect":{"fieldTool":"M190"},"storageClass":"grid"},"M191":{"id":"M191","name":"工业级高纯度液态氮微型压力保鲜瓶","tier":"紫","w":1,"h":2,"kg":0.55,"price":4000,"img":"assets/loot/M191.jpg","cat":"medical","funcClass":"medical_mid","regions":["R2","R1"],"tags":["medical","med_basic"],"sinks":["field_use","blacksite_craft","blacksite_upgrade","faction_contract","dept_barter","mercury_exchange"],"durKind":"uses","durMax":1,"blackMarketMult":0.74,"useEffect":{"medicalSupport":true},"storageClass":"grid"},"M192":{"id":"M192","name":"黑市拆解 7.62mm 军用穿甲弹钨合金弹芯盒（100颗）","tier":"紫","w":1,"h":1,"kg":1.6,"price":4500,"img":"assets/loot/M192.jpg","cat":"ammo_mat","funcClass":"ammo_mat","regions":["R5","R7"],"tags":["industrial","ammo_ap"],"sinks":["blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.78,"dirty":true,"storageClass":"grid"},"M193":{"id":"M193","name":"精密防暴汽车轮毂锁与自动扎胎钉带组","tier":"紫","w":3,"h":1,"kg":1.25,"price":2900,"img":"assets/loot/M193.jpg","cat":"tactical_tool","funcClass":"tactical_tool","regions":["R4","R8"],"tags":["industrial"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","field_use"],"blackMarketMult":0.68,"useEffect":{"fieldTool":"M193"},"storageClass":"grid"},"M194":{"id":"M194","name":"前代军区保密碎纸机未彻底销毁拼贴密件袋","tier":"紫","w":2,"h":1,"kg":0.9,"price":3900,"img":"assets/loot/M194.jpg","cat":"electronics","funcClass":"intel_hardware","regions":["R1","R3","R7"],"tags":["electronics","intel","contraband"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.72,"storageClass":"grid"},"M195":{"id":"M195","name":"高压无线电电磁干扰微型诱爆器（半成品）","tier":"紫","w":1,"h":1,"kg":0.55,"price":3600,"img":"assets/loot/M195.jpg","cat":"electronics","funcClass":"electronics_part","regions":["R5","R7"],"tags":["electronics","contraband"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","black_market_hot"],"blackMarketMult":1.15,"dirty":true,"storageClass":"grid"},"M196":{"id":"M196","name":"常规氯胺酮局部镇痛应急针","tier":"蓝","w":1,"h":1,"kg":0.08,"price":1200,"img":"assets/loot/M196.jpg","cat":"stim","funcClass":"stim_blue","regions":["R1","R3","R9"],"tags":["stim","medical","med_basic","painkiller"],"sinks":["field_use","dept_barter","blacksite_craft","faction_contract","mercury_exchange"],"durKind":"uses","durMax":1,"blackMarketMult":0.76,"useEffect":{"durationMin":5,"painkillerLight":true,"afterEffect":"轻微头昏5分钟"},"storageClass":"grid"},"M197":{"id":"M197","name":"便携式野战肾上腺素抗休克基础针","tier":"蓝","w":1,"h":1,"kg":0.08,"price":1450,"img":"assets/loot/M197.jpg","cat":"stim","funcClass":"stim_blue","regions":["R3","R7"],"tags":["stim","medical","med_basic"],"sinks":["field_use","dept_barter","blacksite_craft","faction_contract","mercury_exchange"],"durKind":"uses","durMax":1,"blackMarketMult":0.76,"useEffect":{"clearShock":true,"preventFaint":true},"storageClass":"grid"},"M198":{"id":"M198","name":"廉价复方维生素-能量快速提神针","tier":"蓝","w":1,"h":1,"kg":0.08,"price":950,"img":"assets/loot/M198.jpg","cat":"stim","funcClass":"stim_blue","regions":["R3","R4","R8"],"tags":["stim","medical","med_basic"],"sinks":["field_use","dept_barter","blacksite_craft","faction_contract","mercury_exchange"],"durKind":"uses","durMax":1,"blackMarketMult":0.76,"useEffect":{"clearFatigueLight":true,"restoreStamina":30},"storageClass":"grid"},"M199":{"id":"M199","name":"老城黑诊所自制廉价凝血促凝针","tier":"蓝","w":1,"h":1,"kg":0.08,"price":1100,"img":"assets/loot/M199.jpg","cat":"stim","funcClass":"stim_blue","regions":["R3","R4"],"tags":["stim","medical","med_basic","bleed"],"sinks":["field_use","dept_barter","blacksite_craft","faction_contract","mercury_exchange"],"durKind":"uses","durMax":1,"blackMarketMult":0.76,"useEffect":{"stopLightBleed":true},"storageClass":"grid"},"M200":{"id":"M200","name":"常规抗组胺与防吸入微尘舒缓针","tier":"蓝","w":1,"h":1,"kg":0.08,"price":900,"img":"assets/loot/M200.jpg","cat":"stim","funcClass":"stim_blue","regions":["R5","R8"],"tags":["stim","medical","med_basic"],"sinks":["field_use","dept_barter","blacksite_craft","faction_contract","mercury_exchange"],"durKind":"uses","durMax":1,"blackMarketMult":0.76,"useEffect":{"clearDustCough":true},"storageClass":"grid"},"M201":{"id":"M201","name":"基础解痉抗抽筋肌肉松弛针","tier":"蓝","w":1,"h":1,"kg":0.08,"price":1050,"img":"assets/loot/M201.jpg","cat":"stim","funcClass":"stim_blue","regions":["R6","R8"],"tags":["stim","medical","med_basic"],"sinks":["field_use","dept_barter","blacksite_craft","faction_contract","mercury_exchange"],"durKind":"uses","durMax":1,"blackMarketMult":0.76,"useEffect":{"clearCramp":true},"storageClass":"grid"},"M202":{"id":"M202","name":"以色列军规加压止血绷带卷（2个装）","tier":"蓝","w":1,"h":1,"kg":0.22,"price":850,"img":"assets/loot/M202.jpg","cat":"medical","funcClass":"medical_basic","regions":["R3","R7","R9"],"tags":["medical","med_basic","bleed"],"sinks":["field_use","blacksite_craft","faction_contract","dept_barter","mercury_exchange"],"durKind":"uses","durMax":2,"blackMarketMult":0.74,"useEffect":{"stopBleed":true,"heavy":false},"storageClass":"grid"},"M203":{"id":"M203","name":"可塑铝芯战术骨折应急固定夹板","tier":"蓝","w":2,"h":1,"kg":0.55,"price":1150,"img":"assets/loot/M203.jpg","cat":"medical","funcClass":"medical_basic","regions":["R3","R6","R7"],"tags":["medical","med_basic","surgery"],"sinks":["field_use","blacksite_craft","faction_contract","dept_barter","mercury_exchange"],"durKind":"uses","durMax":1,"blackMarketMult":0.74,"useEffect":{"repairLimb":true},"storageClass":"grid"},"M204":{"id":"M204","name":"CAT 旋转式单手战地动脉止血带","tier":"蓝","w":1,"h":1,"kg":0.22,"price":980,"img":"assets/loot/M204.jpg","cat":"medical","funcClass":"medical_basic","regions":["R3","R4","R7"],"tags":["medical","med_basic","bleed"],"sinks":["field_use","blacksite_craft","faction_contract","dept_barter","mercury_exchange"],"durKind":"uses","durMax":1,"blackMarketMult":0.74,"useEffect":{"stopBleed":true,"heavy":true},"storageClass":"grid"},"M205":{"id":"M205","name":"防毒滤芯标准通用替换过滤罐（蓝标）","tier":"蓝","w":1,"h":1,"kg":0.22,"price":1300,"img":"assets/loot/M205.jpg","cat":"medical","funcClass":"medical_basic","regions":["R5","R8"],"tags":["medical","med_basic","hazmat"],"sinks":["field_use","blacksite_craft","faction_contract","dept_barter","mercury_exchange"],"durKind":"uses","durMax":1,"blackMarketMult":0.74,"useEffect":{"medicalSupport":true},"storageClass":"grid"},"M206":{"id":"M206","name":"军用碘伏与无菌酒精消毒湿巾大盒","tier":"蓝","w":1,"h":1,"kg":0.22,"price":650,"img":"assets/loot/M206.jpg","cat":"medical","funcClass":"medical_basic","regions":["R1","R3","R9"],"tags":["medical","med_basic"],"sinks":["field_use","blacksite_craft","faction_contract","dept_barter","mercury_exchange"],"durKind":"uses","durMax":1,"blackMarketMult":0.74,"useEffect":{"medicalSupport":true},"storageClass":"grid"},"M207":{"id":"M207","name":"便携式冷敷冰袋与扭伤加压胶布卷","tier":"蓝","w":1,"h":1,"kg":0.22,"price":600,"img":"assets/loot/M207.jpg","cat":"medical","funcClass":"medical_basic","regions":["R3","R6","R9"],"tags":["medical","med_basic"],"sinks":["field_use","blacksite_craft","faction_contract","dept_barter","mercury_exchange"],"durKind":"uses","durMax":1,"blackMarketMult":0.74,"useEffect":{"medicalSupport":true},"storageClass":"grid"},"M208":{"id":"M208","name":"医用钛合金镊子与迷你清创手术剪套装","tier":"蓝","w":1,"h":1,"kg":0.22,"price":1400,"img":"assets/loot/M208.jpg","cat":"medical","funcClass":"medical_basic","regions":["R1","R3","R7"],"tags":["medical","med_basic","bleed","surgery"],"sinks":["field_use","blacksite_craft","faction_contract","dept_barter","mercury_exchange"],"durKind":"uses","durMax":1,"blackMarketMult":0.74,"useEffect":{"stopBleed":true,"heavy":false},"storageClass":"grid"},"M209":{"id":"M209","name":"老式玻璃瓶装高浓度医用过氧化氢溶液","tier":"蓝","w":1,"h":2,"kg":0.55,"price":780,"img":"assets/loot/M209.jpg","cat":"medical","funcClass":"medical_basic","regions":["R3","R5"],"tags":["medical","med_basic"],"sinks":["field_use","blacksite_craft","faction_contract","dept_barter","mercury_exchange"],"durKind":"uses","durMax":1,"blackMarketMult":0.74,"useEffect":{"medicalSupport":true},"storageClass":"grid"},"M210":{"id":"M210","name":"便携式战地烧伤降温敷料贴片盒（4片）","tier":"蓝","w":1,"h":1,"kg":0.22,"price":1250,"img":"assets/loot/M210.jpg","cat":"medical","funcClass":"medical_basic","regions":["R5","R7"],"tags":["medical","med_basic"],"sinks":["field_use","blacksite_craft","faction_contract","dept_barter","mercury_exchange"],"durKind":"uses","durMax":4,"blackMarketMult":0.74,"useEffect":{"medicalSupport":true},"storageClass":"grid"},"M211":{"id":"M211","name":"民用加密双频手持对讲机（二手完好）","tier":"蓝","w":1,"h":2,"kg":0.9,"price":1650,"img":"assets/loot/M211.jpg","cat":"electronics","funcClass":"electronics_part","regions":["R3","R4","R8"],"tags":["electronics"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","field_use"],"blackMarketMult":0.72,"useEffect":{"tacticalUtility":"M211"},"storageClass":"grid"},"M212":{"id":"M212","name":"高容量 20000mAh 三防太阳能应急充电宝","tier":"蓝","w":2,"h":1,"kg":0.9,"price":1100,"img":"assets/loot/M212.jpg","cat":"electronics","funcClass":"power_cell","regions":["R3","R6","R8"],"tags":["electronics","battery"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","field_use"],"blackMarketMult":0.72,"useEffect":{"tacticalUtility":"M212"},"storageClass":"grid"},"M213":{"id":"M213","name":"精密光纤熔接器备用电极与剥线钳盒","tier":"蓝","w":2,"h":1,"kg":0.9,"price":1800,"img":"assets/loot/M213.jpg","cat":"electronics","funcClass":"electronics_part","regions":["R2","R3","R5"],"tags":["electronics"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.72,"storageClass":"grid"},"M214":{"id":"M214","name":"工业级高抗扰网线测线仪与压线钳套组","tier":"蓝","w":2,"h":1,"kg":0.9,"price":1400,"img":"assets/loot/M214.jpg","cat":"electronics","funcClass":"electronics_part","regions":["R1","R3","R4"],"tags":["electronics"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.72,"storageClass":"grid"},"M215":{"id":"M215","name":"退役军用笔记本电脑固态硬盘（未解锁）","tier":"蓝","w":1,"h":1,"kg":0.55,"price":2100,"img":"assets/loot/M215.jpg","cat":"electronics","funcClass":"intel_hardware","regions":["R1","R2","R7"],"tags":["electronics","intel"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.72,"storageClass":"grid"},"M216":{"id":"M216","name":"便携式微型高清内窥镜蛇管探头","tier":"蓝","w":2,"h":1,"kg":0.9,"price":1950,"img":"assets/loot/M216.jpg","cat":"electronics","funcClass":"electronics_part","regions":["R1","R3","R7"],"tags":["electronics"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","field_use"],"blackMarketMult":0.72,"useEffect":{"tacticalUtility":"M216"},"storageClass":"grid"},"M217":{"id":"M217","name":"老式电子万用表与精密电烙铁便携包","tier":"蓝","w":2,"h":1,"kg":0.9,"price":1350,"img":"assets/loot/M217.jpg","cat":"electronics","funcClass":"electronics_part","regions":["R3","R5"],"tags":["electronics"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.72,"storageClass":"grid"},"M218":{"id":"M218","name":"废弃监测站高敏红外人体感应探头模块","tier":"蓝","w":1,"h":1,"kg":0.55,"price":1550,"img":"assets/loot/M218.jpg","cat":"electronics","funcClass":"electronics_part","regions":["R2","R5","R6"],"tags":["electronics"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","field_use"],"blackMarketMult":0.72,"useEffect":{"tacticalUtility":"M218"},"storageClass":"grid"},"M219":{"id":"M219","name":"船用高流明防水手摇/磁吸强光战术手电","tier":"蓝","w":2,"h":1,"kg":0.9,"price":1200,"img":"assets/loot/M219.jpg","cat":"electronics","funcClass":"electronics_part","regions":["R4","R6","R7"],"tags":["electronics"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","field_use"],"blackMarketMult":0.72,"useEffect":{"tacticalUtility":"M219"},"storageClass":"grid"},"M220":{"id":"M220","name":"拆解笔记本锂电芯与稳压降压主板模块","tier":"蓝","w":1,"h":1,"kg":0.55,"price":980,"img":"assets/loot/M220.jpg","cat":"electronics","funcClass":"power_cell","regions":["R3","R5"],"tags":["electronics","battery"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.72,"storageClass":"grid"},"M221":{"id":"M221","name":"耐高温屏蔽双绞线铜缆整盘（20米）","tier":"蓝","w":2,"h":2,"kg":1.6,"price":1150,"img":"assets/loot/M221.jpg","cat":"electronics","funcClass":"electronics_part","regions":["R5","R8"],"tags":["electronics"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.72,"storageClass":"grid"},"M222":{"id":"M222","name":"报废无人机云台微型双轴高清摄像头","tier":"蓝","w":1,"h":1,"kg":0.55,"price":1700,"img":"assets/loot/M222.jpg","cat":"electronics","funcClass":"optics_module","regions":["R2","R7"],"tags":["electronics","optics"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.72,"storageClass":"grid"},"M223":{"id":"M223","name":"军标 12V 车载点烟器逆变稳压转接盒","tier":"蓝","w":2,"h":1,"kg":0.9,"price":1300,"img":"assets/loot/M223.jpg","cat":"electronics","funcClass":"electronics_part","regions":["R5","R8"],"tags":["electronics"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.72,"storageClass":"grid"},"M224":{"id":"M224","name":"退役雷达面板纯铜镀银高频同轴接插件盒","tier":"蓝","w":1,"h":1,"kg":0.55,"price":1600,"img":"assets/loot/M224.jpg","cat":"electronics","funcClass":"electronics_part","regions":["R5","R6"],"tags":["electronics"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.72,"storageClass":"grid"},"M225":{"id":"M225","name":"通用型防尘防水强磁吸蓝牙信标追踪贴（无权限版）","tier":"蓝","w":1,"h":1,"kg":0.55,"price":1500,"img":"assets/loot/M225.jpg","cat":"electronics","funcClass":"electronics_part","regions":["R1","R3","R4"],"tags":["electronics","intel"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","field_use"],"blackMarketMult":0.72,"useEffect":{"tacticalUtility":"M225"},"storageClass":"grid"},"M226":{"id":"M226","name":"小型便携式 USB 硬件加密密钥狗","tier":"蓝","w":1,"h":1,"kg":0.55,"price":1750,"img":"assets/loot/M226.jpg","cat":"electronics","funcClass":"intel_hardware","regions":["R1","R2"],"tags":["electronics","intel","contraband"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.72,"storageClass":"grid"},"M227":{"id":"M227","name":"废墟搜出完整未损的工业级电容与晶振盒","tier":"蓝","w":1,"h":1,"kg":0.55,"price":1050,"img":"assets/loot/M227.jpg","cat":"electronics","funcClass":"electronics_part","regions":["R3","R5"],"tags":["electronics"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.72,"storageClass":"grid"},"M228":{"id":"M228","name":"高抗干扰车载磁吸长鞭通信天线","tier":"蓝","w":3,"h":1,"kg":1.25,"price":1450,"img":"assets/loot/M228.jpg","cat":"electronics","funcClass":"electronics_part","regions":["R6","R8"],"tags":["electronics"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.72,"storageClass":"grid"},"M229":{"id":"M229","name":"军用枪管全口径通条与黄铜刷清洁工具箱","tier":"蓝","w":2,"h":1,"kg":0.9,"price":1400,"img":"assets/loot/M229.jpg","cat":"gunsmith_mat","funcClass":"gunsmith_mat","regions":["R3","R5","R7"],"tags":["industrial","gunsmith","repair_high"],"sinks":["blacksite_craft","dept_barter","faction_contract","mercury_exchange","field_use"],"blackMarketMult":0.78,"useEffect":{"gearMaintenance":"M229"},"storageClass":"grid"},"M230":{"id":"M230","name":"高粘度耐高温枪械与导轨合成润滑脂罐","tier":"蓝","w":1,"h":1,"kg":0.55,"price":1100,"img":"assets/loot/M230.jpg","cat":"gunsmith_mat","funcClass":"gunsmith_mat","regions":["R5","R7"],"tags":["industrial","gunsmith","repair_high"],"sinks":["blacksite_craft","dept_barter","faction_contract","mercury_exchange","field_use"],"blackMarketMult":0.78,"useEffect":{"gearMaintenance":"M230"},"storageClass":"grid"},"M231":{"id":"M231","name":"车载防爆快速补胎胶条与便携气泵套装","tier":"蓝","w":2,"h":2,"kg":3.6,"price":1600,"img":"assets/loot/M231.jpg","cat":"industrial","funcClass":"industrial","regions":["R5","R8"],"tags":["industrial","hardware"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","field_use"],"blackMarketMult":0.68,"useEffect":{"fieldTool":"M231"},"storageClass":"grid"},"M232":{"id":"M232","name":"精密内六角与梅花军用枪械专用扭力螺丝刀组","tier":"蓝","w":2,"h":1,"kg":0.9,"price":1500,"img":"assets/loot/M232.jpg","cat":"gunsmith_mat","funcClass":"gunsmith_mat","regions":["R2","R3","R5"],"tags":["industrial","gunsmith","repair_high"],"sinks":["blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.78,"storageClass":"grid"},"M233":{"id":"M233","name":"耐高压氟橡胶 O 型密封圈与弹簧备件箱","tier":"蓝","w":1,"h":1,"kg":0.55,"price":950,"img":"assets/loot/M233.jpg","cat":"fuel_chem","funcClass":"fuel_chem","regions":["R5","R8"],"tags":["industrial","fuel","tool","hardware"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.68,"storageClass":"grid"},"M234":{"id":"M234","name":"高强度冷焊 AB 金属修补泥（快干抗压）","tier":"蓝","w":1,"h":1,"kg":0.55,"price":880,"img":"assets/loot/M234.jpg","cat":"electronics","funcClass":"electronics_part","regions":["R5","R8"],"tags":["electronics"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.72,"storageClass":"grid"},"M235":{"id":"M235","name":"轻型液压千斤顶与汽车应急搭火线袋","tier":"蓝","w":2,"h":2,"kg":4.6,"price":1550,"img":"assets/loot/M235.jpg","cat":"industrial","funcClass":"industrial","regions":["R4","R8"],"tags":["industrial","hardware"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.68,"storageClass":"grid"},"M236":{"id":"M236","name":"高纯度白钨铜精密电火花加工电极棒","tier":"蓝","w":2,"h":1,"kg":2,"price":1850,"img":"assets/loot/M236.jpg","cat":"industrial","funcClass":"industrial","regions":["R5","R6"],"tags":["industrial"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.68,"storageClass":"grid"},"M237":{"id":"M237","name":"便携式手持迷你砂轮磨光机（电池款）","tier":"蓝","w":2,"h":1,"kg":0.9,"price":1700,"img":"assets/loot/M237.jpg","cat":"electronics","funcClass":"power_cell","regions":["R3","R5"],"tags":["electronics","battery"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.72,"storageClass":"grid"},"M238":{"id":"M238","name":"高标号航空煤油与重型引擎积碳清洗剂罐","tier":"蓝","w":1,"h":2,"kg":0.9,"price":1100,"img":"assets/loot/M238.jpg","cat":"fuel_chem","funcClass":"fuel_chem","regions":["R2","R5","R8"],"tags":["industrial","fuel"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.68,"storageClass":"grid"},"M239":{"id":"M239","name":"不锈钢微型高强度棘轮捆扎带与钢扣（4套）","tier":"蓝","w":2,"h":1,"kg":2,"price":920,"img":"assets/loot/M239.jpg","cat":"industrial","funcClass":"industrial","regions":["R4","R5","R8"],"tags":["industrial","hardware"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.68,"storageClass":"grid"},"M240":{"id":"M240","name":"耐腐蚀船舶用高纯锌阳极防锈牺牲块","tier":"蓝","w":2,"h":1,"kg":2,"price":1350,"img":"assets/loot/M240.jpg","cat":"industrial","funcClass":"industrial","regions":["R4","R9"],"tags":["industrial","hardware"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.68,"storageClass":"grid"},"M241":{"id":"M241","name":"军标 5L 可折叠便携加厚应急防爆油袋","tier":"蓝","w":2,"h":2,"kg":0.8,"price":1200,"img":"assets/loot/M241.jpg","cat":"fuel_chem","funcClass":"fuel_chem","regions":["R6","R8"],"tags":["industrial","fuel"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","field_use"],"blackMarketMult":0.68,"useEffect":{"fieldTool":"M241"},"storageClass":"grid"},"M242":{"id":"M242","name":"高精度工业数显游标卡尺（民用完好）","tier":"蓝","w":2,"h":1,"kg":2,"price":1250,"img":"assets/loot/M242.jpg","cat":"industrial","funcClass":"industrial","regions":["R2","R3","R5"],"tags":["industrial"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.68,"storageClass":"grid"},"M243":{"id":"M243","name":"防爆型便携式煤油/气体微型喷灯头与气罐","tier":"蓝","w":1,"h":2,"kg":0.9,"price":1050,"img":"assets/loot/M243.jpg","cat":"fuel_chem","funcClass":"fuel_chem","regions":["R6","R8"],"tags":["industrial","fuel","tool"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.68,"storageClass":"grid"},"M244":{"id":"M244","name":"优质高碳钢备用折叠多功能工兵铲头（无长柄）","tier":"蓝","w":2,"h":2,"kg":3.6,"price":1150,"img":"assets/loot/M244.jpg","cat":"industrial","funcClass":"industrial","regions":["R6","R7"],"tags":["industrial","tool"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","field_use"],"blackMarketMult":0.68,"useEffect":{"fieldTool":"M244"},"storageClass":"grid"},"M245":{"id":"M245","name":"纯铜散热片与导热硅脂维修小套装","tier":"蓝","w":1,"h":1,"kg":0.55,"price":990,"img":"assets/loot/M245.jpg","cat":"electronics","funcClass":"electronics_part","regions":["R2","R3"],"tags":["electronics"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.72,"storageClass":"grid"},"M246":{"id":"M246","name":"双头高碳钢撬棍与防滑重型锤（短款）","tier":"蓝","w":3,"h":1,"kg":2.6,"price":1300,"img":"assets/loot/M246.jpg","cat":"tactical_tool","funcClass":"tactical_tool","regions":["R3","R5","R7"],"tags":["industrial","tool"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","field_use"],"blackMarketMult":0.68,"useEffect":{"fieldTool":"M246"},"storageClass":"grid"},"M247":{"id":"M247","name":"耐酸碱玻璃钢化学试验密封采样瓶组（4只）","tier":"蓝","w":2,"h":1,"kg":0.9,"price":1180,"img":"assets/loot/M247.jpg","cat":"fuel_chem","funcClass":"fuel_chem","regions":["R5","R8"],"tags":["industrial","fuel","hardware"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.68,"storageClass":"grid"},"M248":{"id":"M248","name":"大型货运铁皮箱液压剪封钳（封条压制钳）","tier":"蓝","w":2,"h":1,"kg":2,"price":1650,"img":"assets/loot/M248.jpg","cat":"industrial","funcClass":"industrial","regions":["R4","R8"],"tags":["industrial","tool","hardware","contraband"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","black_market_hot"],"blackMarketMult":0.92,"dirty":true,"storageClass":"grid"},"M249":{"id":"M249","name":"高韧性凯夫拉防割修补补丁片与强力胶管","tier":"蓝","w":1,"h":1,"kg":0.55,"price":1450,"img":"assets/loot/M249.jpg","cat":"armor_mat","funcClass":"armor_mat","regions":["R3","R7"],"tags":["industrial","armor_high","repair_high"],"sinks":["blacksite_craft","dept_barter","faction_contract","mercury_exchange","blacksite_upgrade","field_use"],"blackMarketMult":0.78,"useEffect":{"gearMaintenance":"M249"},"storageClass":"grid"},"M250":{"id":"M250","name":"优质精密小型气动喷漆枪与消光黑模型漆罐","tier":"蓝","w":2,"h":1,"kg":2,"price":1350,"img":"assets/loot/M250.jpg","cat":"industrial","funcClass":"industrial","regions":["R3","R5"],"tags":["industrial","hardware"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.68,"storageClass":"grid"},"M251":{"id":"M251","name":"新科尔基斯免税店正装苏格兰单一麦芽威士忌","tier":"蓝","w":1,"h":2,"kg":1.05,"price":2400,"img":"assets/loot/M251.jpg","cat":"specialty","funcClass":"social_luxury","regions":["R1"],"tags":["luxury","regional_specialty"],"sinks":["faction_gift","dept_barter","mercury_exchange","org_liquidation","field_use"],"durKind":"uses","durMax":1,"blackMarketMult":0.72,"useEffect":{"restoreEnergy":true,"moraleBoost":true},"storageClass":"grid"},"M252":{"id":"M252","name":"银湾金融街手冲精品极浅烘咖啡豆铝罐","tier":"蓝","w":1,"h":1,"kg":0.55,"price":1350,"img":"assets/loot/M252.jpg","cat":"food","funcClass":"ration_supply","regions":["R1","R2"],"tags":["food","luxury","regional_specialty"],"sinks":["faction_gift","dept_barter","mercury_exchange","org_liquidation","field_use"],"durKind":"uses","durMax":1,"blackMarketMult":0.72,"useEffect":{"restoreEnergy":true,"moraleBoost":true},"storageClass":"grid"},"M253":{"id":"M253","name":"白鲸湾企业食堂真空浓缩营养高蛋白代餐棒箱","tier":"蓝","w":2,"h":1,"kg":0.85,"price":1200,"img":"assets/loot/M253.jpg","cat":"food","funcClass":"ration_supply","regions":["R2"],"tags":["food","regional_specialty"],"sinks":["faction_gift","dept_barter","mercury_exchange","org_liquidation","field_use"],"durKind":"uses","durMax":1,"blackMarketMult":0.72,"useEffect":{"restoreEnergy":true,"moraleBoost":false},"storageClass":"grid"},"M254":{"id":"M254","name":"老城「大胡子」手工调配浓缩薄荷烟油与铜打火机","tier":"蓝","w":1,"h":1,"kg":0.65,"price":1550,"img":"assets/loot/M254.jpg","cat":"specialty","funcClass":"social_luxury","regions":["R3"],"tags":["luxury","regional_specialty"],"sinks":["faction_gift","dept_barter","mercury_exchange","org_liquidation"],"blackMarketMult":0.72,"storageClass":"grid"},"M255":{"id":"M255","name":"格奥尔基百年糖果作坊铁盒装黑榛子巧克力","tier":"蓝","w":2,"h":1,"kg":1.05,"price":1150,"img":"assets/loot/M255.jpg","cat":"specialty","funcClass":"social_luxury","regions":["R3","R9"],"tags":["luxury","regional_specialty"],"sinks":["faction_gift","dept_barter","mercury_exchange","org_liquidation","field_use"],"durKind":"uses","durMax":1,"blackMarketMult":0.72,"useEffect":{"restoreEnergy":true,"moraleBoost":true},"storageClass":"grid"},"M256":{"id":"M256","name":"红锚水手特供烈性朗姆酒陶土扁瓶","tier":"蓝","w":1,"h":2,"kg":1.05,"price":1600,"img":"assets/loot/M256.jpg","cat":"specialty","funcClass":"social_luxury","regions":["R4"],"tags":["luxury","regional_specialty"],"sinks":["faction_gift","dept_barter","mercury_exchange","org_liquidation","field_use"],"durKind":"uses","durMax":1,"blackMarketMult":0.72,"useEffect":{"restoreEnergy":true,"moraleBoost":true},"storageClass":"grid"},"M257":{"id":"M257","name":"海峡深水捕捞烟熏海鳟鱼金属大罐头（3罐）","tier":"蓝","w":2,"h":1,"kg":0.85,"price":1100,"img":"assets/loot/M257.jpg","cat":"food","funcClass":"ration_supply","regions":["R4","R9"],"tags":["food","regional_specialty"],"sinks":["faction_gift","dept_barter","mercury_exchange","org_liquidation","field_use"],"durKind":"uses","durMax":3,"blackMarketMult":0.72,"useEffect":{"restoreEnergy":true,"moraleBoost":false},"storageClass":"grid"},"M258":{"id":"M258","name":"沃尔科夫工人老牌浓郁黑麦烈性啤酒整组（4罐）","tier":"蓝","w":2,"h":1,"kg":1.05,"price":980,"img":"assets/loot/M258.jpg","cat":"specialty","funcClass":"social_luxury","regions":["R5"],"tags":["luxury","regional_specialty"],"sinks":["faction_gift","dept_barter","mercury_exchange","org_liquidation","field_use"],"durKind":"uses","durMax":4,"blackMarketMult":0.72,"useEffect":{"restoreEnergy":true,"moraleBoost":true},"storageClass":"grid"},"M259":{"id":"M259","name":"废墟车间搜出的苏联时期机械发条桌面闹钟","tier":"蓝","w":1,"h":1,"kg":0.55,"price":1750,"img":"assets/loot/M259.jpg","cat":"electronics","funcClass":"electronics_part","regions":["R5","R7"],"tags":["electronics"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.72,"storageClass":"grid"},"M260":{"id":"M260","name":"喀拉山牧民风干高盐腌牦牛肉干真空大包","tier":"蓝","w":2,"h":1,"kg":0.85,"price":1300,"img":"assets/loot/M260.jpg","cat":"food","funcClass":"ration_supply","regions":["R6"],"tags":["food","regional_specialty"],"sinks":["faction_gift","dept_barter","mercury_exchange","org_liquidation","field_use"],"durKind":"uses","durMax":1,"blackMarketMult":0.72,"useEffect":{"restoreEnergy":true,"moraleBoost":false},"storageClass":"grid"},"M261":{"id":"M261","name":"北境野生雪松针叶浓缩润喉维C草药糖罐","tier":"蓝","w":1,"h":1,"kg":0.65,"price":1050,"img":"assets/loot/M261.jpg","cat":"specialty","funcClass":"social_luxury","regions":["R6"],"tags":["regional_specialty"],"sinks":["faction_gift","dept_barter","mercury_exchange","org_liquidation","field_use"],"durKind":"uses","durMax":1,"blackMarketMult":0.72,"useEffect":{"restoreEnergy":true,"moraleBoost":false},"storageClass":"grid"},"M262":{"id":"M262","name":"灰河前线士兵私藏手工黄铜雕刻火柴盒","tier":"蓝","w":1,"h":1,"kg":0.65,"price":1900,"img":"assets/loot/M262.jpg","cat":"vintage","funcClass":"vintage_collectible","regions":["R7"],"tags":["collectible","regional_specialty"],"sinks":["faction_gift","dept_barter","mercury_exchange","org_liquidation"],"blackMarketMult":0.72,"storageClass":"grid"},"M263":{"id":"M263","name":"前线配发真空无烟红茶砖与便携金属滤茶球","tier":"蓝","w":1,"h":1,"kg":0.65,"price":1150,"img":"assets/loot/M263.jpg","cat":"specialty","funcClass":"social_luxury","regions":["R7","R6"],"tags":["regional_specialty"],"sinks":["faction_gift","dept_barter","mercury_exchange","org_liquidation","field_use"],"durKind":"uses","durMax":1,"blackMarketMult":0.72,"useEffect":{"restoreEnergy":true,"moraleBoost":true},"storageClass":"grid"},"M264":{"id":"M264","name":"萨尔马特油原牧区特制咸味骆驼奶干礼盒","tier":"蓝","w":2,"h":1,"kg":1.05,"price":1250,"img":"assets/loot/M264.jpg","cat":"specialty","funcClass":"social_luxury","regions":["R8"],"tags":["regional_specialty"],"sinks":["faction_gift","dept_barter","mercury_exchange","org_liquidation","field_use"],"durKind":"uses","durMax":1,"blackMarketMult":0.72,"useEffect":{"restoreEnergy":true,"moraleBoost":false},"storageClass":"grid"},"M265":{"id":"M265","name":"戈壁集市手工锤打紫铜小茶壶与托盘","tier":"蓝","w":2,"h":2,"kg":1.85,"price":2200,"img":"assets/loot/M265.jpg","cat":"vintage","funcClass":"vintage_collectible","regions":["R8"],"tags":["collectible","regional_specialty"],"sinks":["faction_gift","dept_barter","mercury_exchange","org_liquidation"],"blackMarketMult":0.72,"storageClass":"grid"},"M266":{"id":"M266","name":"科尔基斯南岸庄园初榨特级黑松露橄榄油瓶","tier":"蓝","w":1,"h":2,"kg":0.85,"price":1950,"img":"assets/loot/M266.jpg","cat":"food","funcClass":"ration_supply","regions":["R9","R1"],"tags":["food","luxury","regional_specialty"],"sinks":["faction_gift","dept_barter","mercury_exchange","org_liquidation"],"blackMarketMult":0.72,"storageClass":"grid"},"M267":{"id":"M267","name":"「圣棘」修女会烘焙无添加核桃黑麦压缩面包","tier":"蓝","w":2,"h":1,"kg":0.85,"price":900,"img":"assets/loot/M267.jpg","cat":"food","funcClass":"ration_supply","regions":["R9"],"tags":["food","regional_specialty"],"sinks":["faction_gift","dept_barter","mercury_exchange","org_liquidation","field_use"],"durKind":"uses","durMax":1,"blackMarketMult":0.72,"useEffect":{"restoreEnergy":true,"moraleBoost":false},"storageClass":"grid"},"M268":{"id":"M268","name":"战前黑胶唱片（阿斯帕拉交响乐团绝版盒装）","tier":"蓝","w":2,"h":2,"kg":1.85,"price":2300,"img":"assets/loot/M268.jpg","cat":"vintage","funcClass":"vintage_collectible","regions":["R1","R3","R9"],"tags":["luxury","collectible","regional_specialty"],"sinks":["faction_gift","dept_barter","mercury_exchange","org_liquidation"],"blackMarketMult":0.72,"storageClass":"grid"},"M269":{"id":"M269","name":"前代军用纯铜机械防水指针气压计（老式）","tier":"蓝","w":1,"h":1,"kg":0.65,"price":1800,"img":"assets/loot/M269.jpg","cat":"vintage","funcClass":"vintage_collectible","regions":["R6","R4"],"tags":["collectible","regional_specialty"],"sinks":["faction_gift","dept_barter","mercury_exchange","org_liquidation"],"blackMarketMult":0.72,"storageClass":"grid"},"M270":{"id":"M270","name":"高档红木小盒装手卷古巴走私雪茄（5支）","tier":"蓝","w":2,"h":1,"kg":1.05,"price":2600,"img":"assets/loot/M270.jpg","cat":"specialty","funcClass":"social_luxury","regions":["R4","R9","R1"],"tags":["luxury","regional_specialty"],"sinks":["faction_gift","dept_barter","mercury_exchange","org_liquidation","field_use","black_market_hot"],"durKind":"uses","durMax":5,"blackMarketMult":0.72,"dirty":true,"useEffect":{"restoreEnergy":true,"moraleBoost":true},"storageClass":"grid"},"M271":{"id":"M271","name":"高粘性工业银灰布基管道胶带卷","tier":"绿","w":1,"h":1,"kg":0.55,"price":280,"img":"assets/loot/M271.jpg","cat":"electronics","funcClass":"electronics_part","regions":["R3","R5","R8","R2"],"tags":["electronics"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.72,"storageClass":"grid"},"M272":{"id":"M272","name":"重型黑色尼龙自锁战术扎带（50根捆）","tier":"绿","w":1,"h":1,"kg":1.2,"price":220,"img":"assets/loot/M272.jpg","cat":"industrial","funcClass":"industrial","regions":["R3","R4","R7","R2"],"tags":["industrial","hardware"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.68,"storageClass":"grid"},"M273":{"id":"M273","name":"防锈公制不锈钢内六角螺丝螺母杂件盒","tier":"绿","w":1,"h":1,"kg":1.2,"price":310,"img":"assets/loot/M273.jpg","cat":"industrial","funcClass":"industrial","regions":["R5","R8"],"tags":["industrial","hardware"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.68,"storageClass":"grid"},"M274":{"id":"M274","name":"废弃拆机高纯度多股细铜线团","tier":"绿","w":1,"h":1,"kg":0.55,"price":350,"img":"assets/loot/M274.jpg","cat":"electronics","funcClass":"electronics_part","regions":["R3","R5","R6","R2"],"tags":["electronics"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.72,"storageClass":"grid"},"M275":{"id":"M275","name":"常见 5 号碱性干电池排装（8节）","tier":"绿","w":1,"h":1,"kg":0.55,"price":240,"img":"assets/loot/M275.jpg","cat":"electronics","funcClass":"power_cell","regions":["R3","R6","R9","R2"],"tags":["electronics","battery"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.72,"storageClass":"grid"},"M276":{"id":"M276","name":"过期不久但仍可食用的军用高密度压缩饼干块","tier":"绿","w":1,"h":1,"kg":0.55,"price":180,"img":"assets/loot/M276.jpg","cat":"food","funcClass":"ration_supply","regions":["R3","R6","R7"],"tags":["food","regional_specialty"],"sinks":["faction_gift","dept_barter","mercury_exchange","org_liquidation","field_use"],"durKind":"uses","durMax":1,"blackMarketMult":0.72,"useEffect":{"restoreEnergy":true,"moraleBoost":false},"storageClass":"grid"},"M277":{"id":"M277","name":"军标二氧化氯野外紧急饮水净化药片板（20片）","tier":"绿","w":1,"h":1,"kg":0.55,"price":260,"img":"assets/loot/M277.jpg","cat":"food","funcClass":"ration_supply","regions":["R6","R7","R8"],"tags":["food","regional_specialty"],"sinks":["faction_gift","dept_barter","mercury_exchange","org_liquidation"],"blackMarketMult":0.72,"storageClass":"grid"},"M278":{"id":"M278","name":"普通卷装医用脱脂无菌纱布卷（2卷）","tier":"绿","w":1,"h":1,"kg":0.22,"price":210,"img":"assets/loot/M278.jpg","cat":"medical","funcClass":"medical_basic","regions":["R3","R7","R9"],"tags":["medical","med_basic"],"sinks":["field_use","blacksite_craft","faction_contract","dept_barter","mercury_exchange"],"durKind":"uses","durMax":2,"blackMarketMult":0.74,"useEffect":{"medicalSupport":true},"storageClass":"grid"},"M279":{"id":"M279","name":"非处方普通布洛芬止痛胶囊铝箔板","tier":"绿","w":1,"h":1,"kg":0.22,"price":190,"img":"assets/loot/M279.jpg","cat":"medical","funcClass":"medical_basic","regions":["R1","R3","R9","R2"],"tags":["medical","med_basic","painkiller"],"sinks":["field_use","blacksite_craft","faction_contract","dept_barter","mercury_exchange"],"durKind":"uses","durMax":4,"blackMarketMult":0.74,"useEffect":{"painkiller":true},"storageClass":"grid"},"M280":{"id":"M280","name":"通用汽车发动机火花塞（2枚全新盒装）","tier":"绿","w":1,"h":1,"kg":1.2,"price":380,"img":"assets/loot/M280.jpg","cat":"industrial","funcClass":"industrial","regions":["R5","R8"],"tags":["industrial","hardware"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.68,"storageClass":"grid"},"M281":{"id":"M281","name":"1L 塑料壶装半合成汽车机油（未拆封）","tier":"绿","w":1,"h":2,"kg":1.05,"price":420,"img":"assets/loot/M281.jpg","cat":"fuel_chem","funcClass":"fuel_chem","regions":["R5","R8"],"tags":["industrial","fuel","hardware"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.68,"storageClass":"grid"},"M282":{"id":"M282","name":"廉价本土红旗牌过滤嘴硬盒香烟（整条未拆？单盒x3）","tier":"绿","w":1,"h":1,"kg":0.65,"price":320,"img":"assets/loot/M282.jpg","cat":"specialty","funcClass":"social_luxury","regions":["R3","R4","R7"],"tags":["luxury","regional_specialty"],"sinks":["faction_gift","dept_barter","mercury_exchange","org_liquidation","field_use"],"durKind":"uses","durMax":1,"blackMarketMult":0.72,"useEffect":{"restoreEnergy":true,"moraleBoost":true},"storageClass":"grid"},"M283":{"id":"M283","name":"一次性防风砂轮打火机（2枚装）","tier":"绿","w":1,"h":1,"kg":1.2,"price":120,"img":"assets/loot/M283.jpg","cat":"industrial","funcClass":"industrial","regions":["R3","R8","R9"],"tags":["industrial","tool","hardware"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","field_use"],"blackMarketMult":0.68,"useEffect":{"fieldTool":"M283"},"storageClass":"grid"},"M284":{"id":"M284","name":"军用 12 小时夜间化学荧光棒（红绿双色 4 支）","tier":"绿","w":1,"h":1,"kg":0.55,"price":290,"img":"assets/loot/M284.jpg","cat":"electronics","funcClass":"optics_module","regions":["R4","R6","R7","R2"],"tags":["electronics","optics"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","field_use"],"blackMarketMult":0.72,"useEffect":{"tacticalUtility":"M284"},"storageClass":"grid"},"M285":{"id":"M285","name":"大卷工业加厚黑色防刺穿垃圾袋（10枚装）","tier":"绿","w":1,"h":1,"kg":1.2,"price":160,"img":"assets/loot/M285.jpg","cat":"industrial","funcClass":"industrial","regions":["R3","R5"],"tags":["industrial","hardware"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.68,"storageClass":"grid"},"M286":{"id":"M286","name":"耐用全钢折叠小美工刀与备用刀片盒","tier":"绿","w":1,"h":1,"kg":1.2,"price":340,"img":"assets/loot/M286.jpg","cat":"industrial","funcClass":"industrial","regions":["R3","R5","R8","R2"],"tags":["industrial","tool"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","field_use"],"blackMarketMult":0.68,"useEffect":{"fieldTool":"M286"},"storageClass":"grid"},"M287":{"id":"M287","name":"500ml 密封塑料瓶装干净矿泉水（2瓶）","tier":"绿","w":1,"h":2,"kg":1.05,"price":150,"img":"assets/loot/M287.jpg","cat":"food","funcClass":"ration_supply","regions":["R1","R3","R9","R2"],"tags":["food","regional_specialty"],"sinks":["faction_gift","dept_barter","mercury_exchange","org_liquidation","field_use"],"durKind":"uses","durMax":2,"blackMarketMult":0.72,"useEffect":{"restoreEnergy":true,"moraleBoost":false},"storageClass":"grid"},"M288":{"id":"M288","name":"耐高温棕色电工绝缘胶布（3卷装）","tier":"绿","w":1,"h":1,"kg":0.55,"price":230,"img":"assets/loot/M288.jpg","cat":"electronics","funcClass":"electronics_part","regions":["R3","R5","R2"],"tags":["electronics"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.72,"storageClass":"grid"},"M289":{"id":"M289","name":"生锈但可用的大号重型开口扳手","tier":"绿","w":2,"h":1,"kg":1.2,"price":390,"img":"assets/loot/M289.jpg","cat":"fuel_chem","funcClass":"fuel_chem","regions":["R5","R8"],"tags":["industrial","fuel","tool"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.68,"storageClass":"grid"},"M290":{"id":"M290","name":"废弃冰箱拆出的铜质毛细制冷细管盘","tier":"绿","w":2,"h":1,"kg":2,"price":460,"img":"assets/loot/M290.jpg","cat":"industrial","funcClass":"industrial","regions":["R3","R5"],"tags":["industrial"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.68,"storageClass":"grid"},"M291":{"id":"M291","name":"罐装高能量速溶黑咖啡铁罐（小罐）","tier":"绿","w":1,"h":1,"kg":0.55,"price":300,"img":"assets/loot/M291.jpg","cat":"food","funcClass":"ration_supply","regions":["R1","R3","R4","R2"],"tags":["food","luxury","regional_specialty"],"sinks":["faction_gift","dept_barter","mercury_exchange","org_liquidation","field_use"],"durKind":"uses","durMax":1,"blackMarketMult":0.72,"useEffect":{"restoreEnergy":true,"moraleBoost":true},"storageClass":"grid"},"M292":{"id":"M292","name":"塑料壳 10 米耐拉钢尺卷尺","tier":"绿","w":1,"h":1,"kg":1.2,"price":220,"img":"assets/loot/M292.jpg","cat":"industrial","funcClass":"industrial","regions":["R3","R5"],"tags":["industrial","tool"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.68,"storageClass":"grid"},"M293":{"id":"M293","name":"老式便携折叠不锈钢固体酒精炉与燃料块（4块）","tier":"绿","w":1,"h":1,"kg":1.2,"price":360,"img":"assets/loot/M293.jpg","cat":"industrial","funcClass":"industrial","regions":["R6","R7"],"tags":["industrial","fuel"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","field_use"],"blackMarketMult":0.68,"useEffect":{"fieldTool":"M293"},"storageClass":"grid"},"M294":{"id":"M294","name":"工业级强力透明 502 快干瞬粘胶水（3支盒装）","tier":"绿","w":1,"h":1,"kg":1.2,"price":270,"img":"assets/loot/M294.jpg","cat":"industrial","funcClass":"industrial","regions":["R3","R5","R2"],"tags":["industrial","hardware"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.68,"storageClass":"grid"},"M295":{"id":"M295","name":"老式防水塑料火柴盒与粗砂擦纸","tier":"绿","w":1,"h":1,"kg":0.65,"price":150,"img":"assets/loot/M295.jpg","cat":"specialty","funcClass":"social_luxury","regions":["R4","R6"],"tags":["collectible","regional_specialty"],"sinks":["faction_gift","dept_barter","mercury_exchange","org_liquidation"],"blackMarketMult":0.72,"storageClass":"grid"},"M296":{"id":"M296","name":"散装 10 克装高纯度焊接松香助焊膏盒","tier":"绿","w":1,"h":1,"kg":0.55,"price":250,"img":"assets/loot/M296.jpg","cat":"electronics","funcClass":"electronics_part","regions":["R3","R5","R2"],"tags":["electronics"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.72,"storageClass":"grid"},"M297":{"id":"M297","name":"普通黑色塑料双面网格空零件收纳盒","tier":"绿","w":2,"h":1,"kg":2,"price":240,"img":"assets/loot/M297.jpg","cat":"industrial","funcClass":"industrial","regions":["R3","R5","R2"],"tags":["industrial","hardware"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.68,"storageClass":"grid"},"M298":{"id":"M298","name":"无标号廉价肉类混杂红油午餐肉方罐头","tier":"绿","w":1,"h":1,"kg":0.55,"price":210,"img":"assets/loot/M298.jpg","cat":"food","funcClass":"ration_supply","regions":["R3","R7","R8"],"tags":["food","regional_specialty"],"sinks":["faction_gift","dept_barter","mercury_exchange","org_liquidation","field_use"],"durKind":"uses","durMax":1,"blackMarketMult":0.72,"useEffect":{"restoreEnergy":true,"moraleBoost":false},"storageClass":"grid"},"M299":{"id":"M299","name":"工业级砂纸与细目钢丝球擦拭包","tier":"绿","w":1,"h":1,"kg":1.2,"price":180,"img":"assets/loot/M299.jpg","cat":"industrial","funcClass":"industrial","regions":["R5","R8"],"tags":["industrial","hardware"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.68,"storageClass":"grid"},"M300":{"id":"M300","name":"耐寒橡胶高弹力弹弓与钢珠小布袋","tier":"绿","w":1,"h":1,"kg":1.2,"price":280,"img":"assets/loot/M300.jpg","cat":"industrial","funcClass":"industrial","regions":["R3","R6"],"tags":["industrial","hardware"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","field_use"],"blackMarketMult":0.68,"useEffect":{"fieldTool":"M300"},"storageClass":"grid"},"M301":{"id":"M301","name":"便携塑料壳老式指南针（基础民用）","tier":"绿","w":1,"h":1,"kg":1.2,"price":290,"img":"assets/loot/M301.jpg","cat":"industrial","funcClass":"industrial","regions":["R6","R8"],"tags":["industrial","hardware"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","field_use"],"blackMarketMult":0.68,"useEffect":{"fieldTool":"M301"},"storageClass":"grid"},"M302":{"id":"M302","name":"瓶装强效工业级除锈防松渗透喷剂","tier":"绿","w":1,"h":2,"kg":2,"price":410,"img":"assets/loot/M302.jpg","cat":"industrial","funcClass":"industrial","regions":["R5","R6","R8"],"tags":["industrial"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.68,"storageClass":"grid"},"M303":{"id":"M303","name":"家用小型 8GB 老式 USB-A 塑料优盘","tier":"绿","w":1,"h":1,"kg":0.55,"price":330,"img":"assets/loot/M303.jpg","cat":"electronics","funcClass":"electronics_part","regions":["R1","R3","R2"],"tags":["electronics"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.72,"storageClass":"grid"},"M304":{"id":"M304","name":"双头强力铝制高频金属求生口哨","tier":"绿","w":1,"h":1,"kg":1.2,"price":190,"img":"assets/loot/M304.jpg","cat":"industrial","funcClass":"industrial","regions":["R6","R4"],"tags":["industrial","hardware"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","field_use"],"blackMarketMult":0.68,"useEffect":{"fieldTool":"M304"},"storageClass":"grid"},"M305":{"id":"M305","name":"工业级蓝色厚玻璃真空保险管一排（10支）","tier":"绿","w":1,"h":1,"kg":0.55,"price":260,"img":"assets/loot/M305.jpg","cat":"electronics","funcClass":"electronics_part","regions":["R5","R6","R2"],"tags":["electronics","contraband"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.72,"storageClass":"grid"},"M306":{"id":"M306","name":"废弃办公室搜出的高强度不锈钢裁纸剪刀","tier":"绿","w":1,"h":1,"kg":0.22,"price":200,"img":"assets/loot/M306.jpg","cat":"medical","funcClass":"medical_basic","regions":["R1","R3","R2"],"tags":["medical","med_basic","bleed"],"sinks":["field_use","blacksite_craft","faction_contract","dept_barter","mercury_exchange"],"durKind":"uses","durMax":1,"blackMarketMult":0.74,"useEffect":{"stopBleed":true,"heavy":false},"storageClass":"grid"},"M307":{"id":"M307","name":"3 米长高强度防滑编织荧光伞绳卷","tier":"绿","w":1,"h":1,"kg":1.2,"price":310,"img":"assets/loot/M307.jpg","cat":"industrial","funcClass":"industrial","regions":["R6","R7"],"tags":["industrial","hardware"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","field_use"],"blackMarketMult":0.68,"useEffect":{"fieldTool":"M307"},"storageClass":"grid"},"M308":{"id":"M308","name":"超市搜出的廉价高度伏特加塑料扁壶（350ml）","tier":"绿","w":1,"h":1,"kg":0.22,"price":360,"img":"assets/loot/M308.jpg","cat":"medical","funcClass":"medical_basic","regions":["R3","R5","R7"],"tags":["medical","med_basic"],"sinks":["field_use","blacksite_craft","faction_contract","dept_barter","mercury_exchange"],"durKind":"uses","durMax":1,"blackMarketMult":0.74,"useEffect":{"medicalSupport":true},"storageClass":"grid"},"M309":{"id":"M309","name":"未开封纯棉压缩一次性毛巾方块（10粒装）","tier":"绿","w":1,"h":1,"kg":1.2,"price":170,"img":"assets/loot/M309.jpg","cat":"industrial","funcClass":"industrial","regions":["R1","R3","R9","R2"],"tags":["industrial","hardware"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.68,"storageClass":"grid"},"M310":{"id":"M310","name":"高亮度红色折叠反光路障三角警示牌（便携小号）","tier":"绿","w":2,"h":1,"kg":2,"price":250,"img":"assets/loot/M310.jpg","cat":"industrial","funcClass":"industrial","regions":["R8","R4"],"tags":["industrial","hardware"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.68,"storageClass":"grid"},"M311":{"id":"M311","name":"粗制黑铁铸造机械门插销与重型挂锁体（无原配钥匙）","tier":"绿","w":1,"h":1,"kg":1.2,"price":370,"img":"assets/loot/M311.jpg","cat":"industrial","funcClass":"industrial","regions":["R3","R5"],"tags":["industrial","hardware"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.68,"storageClass":"grid"},"M312":{"id":"M312","name":"普通带刻度玻璃量杯与塑料漏斗组合","tier":"绿","w":1,"h":1,"kg":0.55,"price":210,"img":"assets/loot/M312.jpg","cat":"fuel_chem","funcClass":"fuel_chem","regions":["R8","R5"],"tags":["industrial","fuel","hardware"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.68,"storageClass":"grid"},"M313":{"id":"M313","name":"单支独立包装高浓度葡萄糖口服液安瓿（5支）","tier":"绿","w":1,"h":1,"kg":1.2,"price":280,"img":"assets/loot/M313.jpg","cat":"industrial","funcClass":"industrial","regions":["R1","R3","R9","R2"],"tags":["industrial"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.68,"storageClass":"grid"},"M314":{"id":"M314","name":"汽车拆下来的铜芯直流继电器方盒（2个）","tier":"绿","w":1,"h":1,"kg":0.55,"price":320,"img":"assets/loot/M314.jpg","cat":"electronics","funcClass":"electronics_part","regions":["R5","R8"],"tags":["electronics"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.72,"storageClass":"grid"},"M315":{"id":"M315","name":"普通帆布小号腰间通用工具收纳卷包（空包，非穿搭）","tier":"绿","w":2,"h":1,"kg":2,"price":350,"img":"assets/loot/M315.jpg","cat":"industrial","funcClass":"industrial","regions":["R3","R5"],"tags":["industrial","tool","hardware"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.68,"storageClass":"grid"},"M316":{"id":"M316","name":"瓶装工业级强力去油污洗手磨砂膏罐","tier":"绿","w":1,"h":1,"kg":0.55,"price":230,"img":"assets/loot/M316.jpg","cat":"fuel_chem","funcClass":"fuel_chem","regions":["R5","R8"],"tags":["industrial","fuel","hardware"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.68,"storageClass":"grid"},"M317":{"id":"M317","name":"普通老式弹簧机械拉力秤（最大称重 25kg）","tier":"绿","w":1,"h":1,"kg":1.2,"price":260,"img":"assets/loot/M317.jpg","cat":"industrial","funcClass":"industrial","regions":["R4","R5"],"tags":["industrial","hardware"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange"],"blackMarketMult":0.68,"storageClass":"grid"},"M318":{"id":"M318","name":"未拆封民用级高效活性炭防尘鼻塞滤棉盒","tier":"绿","w":1,"h":1,"kg":0.22,"price":220,"img":"assets/loot/M318.jpg","cat":"medical","funcClass":"medical_basic","regions":["R5","R8"],"tags":["medical","med_basic","hazmat"],"sinks":["field_use","blacksite_craft","faction_contract","dept_barter","mercury_exchange"],"durKind":"uses","durMax":1,"blackMarketMult":0.74,"useEffect":{"medicalSupport":true},"storageClass":"grid"},"M319":{"id":"M319","name":"高强度陶瓷研磨小磨石与修刃油石块","tier":"绿","w":1,"h":1,"kg":0.55,"price":310,"img":"assets/loot/M319.jpg","cat":"fuel_chem","funcClass":"fuel_chem","regions":["R6","R7"],"tags":["industrial","fuel","tool"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","field_use"],"blackMarketMult":0.68,"useEffect":{"fieldTool":"M319"},"storageClass":"grid"},"M320":{"id":"M320","name":"黑市散装未印刷金属军用铝饭盒（带扣）","tier":"绿","w":2,"h":1,"kg":2,"price":340,"img":"assets/loot/M320.jpg","cat":"industrial","funcClass":"industrial","regions":["R6","R7"],"tags":["industrial","hardware"],"sinks":["blacksite_upgrade","blacksite_craft","dept_barter","faction_contract","mercury_exchange","field_use"],"blackMarketMult":0.68,"useEffect":{"fieldTool":"M320"},"storageClass":"grid"}},"throwables":{"THROW_FRAG":{"id":"THROW_FRAG","name":"破片手雷","tier":"蓝","w":1,"h":1,"kg":0.42,"price":480,"cat":"throwable","durKind":"uses","durMax":1,"dmg":145,"pen":22,"blastRadiusM":5,"bleedChance":0.75,"tags":["throwable","explosive"],"img":"assets/throwables/THROW_FRAG.jpg"},"THROW_SMOKE":{"id":"THROW_SMOKE","name":"战术烟雾弹","tier":"绿","w":1,"h":1,"kg":0.38,"price":320,"cat":"throwable","durKind":"uses","durMax":1,"smokeDurationBeats":3,"smokeRadiusM":8,"tags":["throwable","smoke"],"img":"assets/throwables/THROW_SMOKE.jpg"},"THROW_FLASH":{"id":"THROW_FLASH","name":"震撼闪光弹","tier":"蓝","w":1,"h":1,"kg":0.35,"price":390,"cat":"throwable","durKind":"uses","durMax":1,"stunBeats":2,"flashRadiusM":7,"tags":["throwable","flash"],"img":"assets/throwables/THROW_FLASH.jpg"}},"special_items":{"MAINT_PACK":{"id":"MAINT_PACK","name":"设施维护包","tier":"蓝","w":1,"h":1,"kg":0.8,"price":520,"cat":"facility_mat","tags":["facility_mat","industrial","electronics"],"description":"由屏蔽排线与高容锂电芯组装的通用据点维护耗材，可用于设施升级、后勤服务槽与老城维护委托。","img":"assets/terminals_vouchers/MAINT_PACK.jpg","storageClass":"grid","gridless":false},"SERVICE_VOUCHER":{"id":"SERVICE_VOUCHER","name":"后勤服务券","tier":"蓝","w":2,"h":1,"kg":0.02,"price":600,"cat":"service_voucher","gridless":true,"tags":["voucher","service_voucher"],"description":"存放在凭证栏不占背包格位，可抵扣一次后勤服务槽的设施维护包与 60 SDU 费用。","img":"assets/terminals_vouchers/SERVICE_VOUCHER.jpg","storageClass":"collection"},"ATT_CR_OILCAN":{"id":"ATT_CR_OILCAN","name":"机油滤清器消音罐","tier":"绿","w":2,"h":1,"kg":0.38,"price":650,"cat":"attachment","partId":"cr_muz_oilcan","glyph":"muzzle","storageClass":"grid","gridless":false},"ATT_CR_SOUP":{"id":"ATT_CR_SOUP","name":"罐头制退器","tier":"绿","w":1,"h":1,"kg":0.1,"price":280,"cat":"attachment","partId":"cr_muz_soup","glyph":"muzzle","storageClass":"grid","gridless":false},"ATT_CR_BINOC":{"id":"ATT_CR_BINOC","name":"半边望远镜改瞄镜","tier":"绿","w":2,"h":1,"kg":0.5,"price":420,"cat":"attachment","partId":"cr_opt_binoc","glyph":"optic","storageClass":"grid","gridless":false},"ATT_CR_PIPE_HG":{"id":"ATT_CR_PIPE_HG","name":"水管喉箍护木","tier":"绿","w":3,"h":1,"kg":0.25,"price":180,"cat":"attachment","partId":"cr_hg_pipe","glyph":"handguard","storageClass":"grid","gridless":false},"ATT_CR_STOCK":{"id":"ATT_CR_STOCK","name":"钢管焊接枪托","tier":"绿","w":3,"h":1,"kg":0.6,"price":220,"cat":"attachment","partId":"cr_stock_pipe","glyph":"stock","storageClass":"grid","gridless":false},"ATT_OPT_THERM":{"id":"ATT_OPT_THERM","name":"复合热成像瞄具","tier":"金","w":2,"h":1,"kg":0.62,"price":9800,"cat":"attachment","partId":"op_therm","glyph":"optic","storageClass":"grid","gridless":false},"ATT_PEQ":{"id":"ATT_PEQ","name":"PEQ 红外激光指示器","tier":"紫","w":2,"h":1,"kg":0.2,"price":1650,"cat":"attachment","partId":"ar_dev_peq","glyph":"side","storageClass":"grid","gridless":false},"ATT_M4_SUPP":{"id":"ATT_M4_SUPP","name":"5.56 战术快拆消音筒","tier":"紫","w":2,"h":1,"kg":0.44,"price":2400,"cat":"attachment","partId":"mz_556_supp","glyph":"muzzle","storageClass":"grid","gridless":false}},"meta_economy":{"organizations":[{"id":"M01","name":"霜狼国际","shortName":"霜狼","region":"R5","specialtyDepts":["combat","logistics"],"extraDiscount":0.1,"description":"重火力与山地防务起家的硬派雇佣兵团，偏爱重甲、7.62/6.5 高穿弹与车队护航合同。","ranks":[{"rank":1,"code":"R1","title":"合同步兵","meritReq":0,"repReq":0,"weeklySalary":1600,"insuranceTier":"basic","maxBlackSiteBorrowLv":1,"voucherGrant":"VOUCHER_G"},{"rank":2,"code":"R2","title":"突击组长","meritReq":250,"repReq":20,"weeklySalary":3200,"insuranceTier":"standard","maxBlackSiteBorrowLv":2,"voucherGrant":"VOUCHER_B"},{"rank":3,"code":"R3","title":"重装骨干","meritReq":750,"repReq":50,"weeklySalary":5800,"insuranceTier":"priority","maxBlackSiteBorrowLv":2,"voucherGrant":"VOUCHER_P"},{"rank":4,"code":"R4","title":"战区队长","meritReq":1800,"repReq":80,"weeklySalary":9600,"insuranceTier":"platinum","maxBlackSiteBorrowLv":3,"voucherGrant":"VOUCHER_Y"}]},{"id":"M02","name":"折翼天使","shortName":"折翼","region":"R2","specialtyDepts":["tactical","rnd"],"extraDiscount":0.1,"description":"驻扎白鲸湾外围的高机动特种外勤团，精于推进机动、精准渗透与先进光电装备测试。","ranks":[{"rank":1,"code":"R1","title":"外勤见习","meritReq":0,"repReq":0,"weeklySalary":1800,"insuranceTier":"basic","maxBlackSiteBorrowLv":1,"voucherGrant":"VOUCHER_G"},{"rank":2,"code":"R2","title":"机动干员","meritReq":280,"repReq":22,"weeklySalary":3600,"insuranceTier":"standard","maxBlackSiteBorrowLv":2,"voucherGrant":"VOUCHER_B"},{"rank":3,"code":"R3","title":"特勤先锋","meritReq":820,"repReq":52,"weeklySalary":6400,"insuranceTier":"priority","maxBlackSiteBorrowLv":2,"voucherGrant":"VOUCHER_P"},{"rank":4,"code":"R4","title":"翼长","meritReq":1950,"repReq":82,"weeklySalary":10800,"insuranceTier":"platinum","maxBlackSiteBorrowLv":3,"voucherGrant":"VOUCHER_Y"}]},{"id":"M03","name":"铁砧安保","shortName":"铁砧","region":"R3","specialtyDepts":["combat","logistics"],"extraDiscount":0.08,"description":"扎根格奥尔基老城与克拉托沃公路网的务实安保公会，以稳健押运、耐用装具与高性价比著称。","ranks":[{"rank":1,"code":"R1","title":"押运员","meritReq":0,"repReq":0,"weeklySalary":1450,"insuranceTier":"basic","maxBlackSiteBorrowLv":1,"voucherGrant":"VOUCHER_G"},{"rank":2,"code":"R2","title":"护航班长","meritReq":220,"repReq":18,"weeklySalary":2900,"insuranceTier":"standard","maxBlackSiteBorrowLv":2,"voucherGrant":"VOUCHER_B"},{"rank":3,"code":"R3","title":"防务主管","meritReq":680,"repReq":45,"weeklySalary":5200,"insuranceTier":"priority","maxBlackSiteBorrowLv":2,"voucherGrant":"VOUCHER_P"},{"rank":4,"code":"R4","title":"铁砧执事","meritReq":1600,"repReq":75,"weeklySalary":8800,"insuranceTier":"platinum","maxBlackSiteBorrowLv":3,"voucherGrant":"VOUCHER_Y"}]},{"id":"M04","name":"夜枭战术组","shortName":"夜枭","region":"R6","specialtyDepts":["tactical","rnd"],"extraDiscount":0.1,"description":"专攻夜间渗透、电子对抗、门禁情报与微声作战的小规模精锐战术组。","ranks":[{"rank":1,"code":"R1","title":"哨探","meritReq":0,"repReq":0,"weeklySalary":1700,"insuranceTier":"basic","maxBlackSiteBorrowLv":1,"voucherGrant":"VOUCHER_G"},{"rank":2,"code":"R2","title":"渗透手","meritReq":260,"repReq":20,"weeklySalary":3400,"insuranceTier":"standard","maxBlackSiteBorrowLv":2,"voucherGrant":"VOUCHER_B"},{"rank":3,"code":"R3","title":"暗夜特工","meritReq":780,"repReq":50,"weeklySalary":6100,"insuranceTier":"priority","maxBlackSiteBorrowLv":2,"voucherGrant":"VOUCHER_P"},{"rank":4,"code":"R4","title":"夜枭指挥","meritReq":1850,"repReq":80,"weeklySalary":10200,"insuranceTier":"platinum","maxBlackSiteBorrowLv":3,"voucherGrant":"VOUCHER_Y"}]},{"id":"M05","name":"红锚船帮","shortName":"红锚","region":"R4","specialtyDepts":["logistics","tactical"],"extraDiscount":0.09,"description":"盘踞红锚港区与海峡航线的走私航运帮会，掌握水路转运、反追踪器材与暗盘销赃网络。","ranks":[{"rank":1,"code":"R1","title":"码头跑手","meritReq":0,"repReq":0,"weeklySalary":1500,"insuranceTier":"none","maxBlackSiteBorrowLv":1,"voucherGrant":"VOUCHER_G"},{"rank":2,"code":"R2","title":"夜航舵手","meritReq":240,"repReq":20,"weeklySalary":3100,"insuranceTier":"basic","maxBlackSiteBorrowLv":2,"voucherGrant":"VOUCHER_B"},{"rank":3,"code":"R3","title":"船坞管事","meritReq":720,"repReq":48,"weeklySalary":5600,"insuranceTier":"standard","maxBlackSiteBorrowLv":2,"voucherGrant":"VOUCHER_P"},{"rank":4,"code":"R4","title":"红锚大副","meritReq":1700,"repReq":78,"weeklySalary":9400,"insuranceTier":"priority","maxBlackSiteBorrowLv":3,"voucherGrant":"VOUCHER_Y"}]},{"id":"W06","name":"荆棘圣母修道会","shortName":"圣棘","region":"R9","specialtyDepts":["medical","logistics"],"extraDiscount":0.12,"description":"扼守圣棘山与南岸医疗救济通道的武装修会，以手作圣膏绷带、平价医护与耕战防具闻名。","ranks":[{"rank":1,"code":"R1","title":"护路义工","meritReq":0,"repReq":0,"weeklySalary":1350,"insuranceTier":"basic","maxBlackSiteBorrowLv":1,"voucherGrant":"VOUCHER_G"},{"rank":2,"code":"R2","title":"圣膏救护员","meritReq":220,"repReq":20,"weeklySalary":2800,"insuranceTier":"standard","maxBlackSiteBorrowLv":2,"voucherGrant":"VOUCHER_B"},{"rank":3,"code":"R3","title":"守誓护卫","meritReq":660,"repReq":48,"weeklySalary":5000,"insuranceTier":"priority","maxBlackSiteBorrowLv":2,"voucherGrant":"VOUCHER_P"},{"rank":4,"code":"R4","title":"荆棘巡礼官","meritReq":1550,"repReq":76,"weeklySalary":8400,"insuranceTier":"platinum","maxBlackSiteBorrowLv":3,"voucherGrant":"VOUCHER_Y"}]},{"id":"C_CORP","name":"巨企外勤编","shortName":"巨企","region":"R1","specialtyDepts":["rnd","combat","medical"],"extraDiscount":0.1,"description":"新科尔基斯与白鲸湾五大企业联合签发的正式外勤合同编，待遇优厚但纪律严苛，直通尖端军工研发线。","ranks":[{"rank":1,"code":"R1","title":"C 级外包干员","meritReq":0,"repReq":0,"weeklySalary":2000,"insuranceTier":"standard","maxBlackSiteBorrowLv":1,"voucherGrant":"VOUCHER_G"},{"rank":2,"code":"R2","title":"B 级特勤专员","meritReq":320,"repReq":25,"weeklySalary":4000,"insuranceTier":"priority","maxBlackSiteBorrowLv":2,"voucherGrant":"VOUCHER_B"},{"rank":3,"code":"R3","title":"A 级响应主管","meritReq":900,"repReq":55,"weeklySalary":7200,"insuranceTier":"platinum","maxBlackSiteBorrowLv":2,"voucherGrant":"VOUCHER_P"},{"rank":4,"code":"R4","title":"S 级首席外勤","meritReq":2200,"repReq":85,"weeklySalary":12400,"insuranceTier":"platinum","maxBlackSiteBorrowLv":3,"voucherGrant":"VOUCHER_Y"}]}],"departments":{"combat":{"id":"combat","name":"战斗部门","director":"军械军需处","description":"负责制式枪械、各口径穿甲弹药、防弹护甲与进攻型投掷物的配发与以物易物。","directItems":[{"id":"AMMO:9x19_pst","rankReq":1,"discount":0.15,"cycleHours":6,"limit":4},{"id":"AMMO:5.56_kratovo","rankReq":1,"discount":0.15,"cycleHours":6,"limit":4},{"id":"AMMO:5.8_civil","rankReq":1,"discount":0.15,"cycleHours":6,"limit":4},{"id":"AMMO:7.62x39_ps","rankReq":1,"discount":0.15,"cycleHours":6,"limit":4},{"id":"AMMO:12g_buck","rankReq":1,"discount":0.15,"cycleHours":6,"limit":3},{"id":"AMMO:6.5_steel","rankReq":2,"discount":0.15,"cycleHours":8,"limit":3},{"id":"AMMO:7.62x51_fmj","rankReq":2,"discount":0.15,"cycleHours":8,"limit":3},{"id":"THROW_FRAG","rankReq":1,"discount":0.15,"cycleHours":6,"limit":4},{"id":"ARM_ASHEN_B","rankReq":1,"discount":0.12,"cycleHours":12,"limit":1},{"id":"HELM_ASHEN_B","rankReq":1,"discount":0.12,"cycleHours":12,"limit":1}],"barterOffers":[{"id":"CBT_BARTER_AK29M","rankReq":1,"cycleHours":12,"limit":1,"output":{"kind":"weapon","id":"AK-29M","qty":1},"inputs":[{"id":"M229","qty":1,"label":"军用枪管清洁工具箱"},{"id":"M273","qty":2,"label":"不锈钢螺丝螺母杂件盒"}],"cashFee":1800,"note":"战斗部门翻新制式 7.62 突击步枪。"},{"id":"CBT_BARTER_QBZ241","rankReq":2,"cycleHours":12,"limit":1,"output":{"kind":"weapon","id":"QBZ-241","qty":1},"inputs":[{"id":"M232","qty":1,"label":"军用枪械扭力螺丝刀组"},{"id":"M236","qty":1,"label":"白钨铜电火花电极棒"}],"cashFee":3600,"note":"欧亚系 5.8 制式步枪军需置换。"},{"id":"CBT_BARTER_HK437","rankReq":3,"cycleHours":24,"limit":1,"output":{"kind":"weapon","id":"HK-437","qty":1},"inputs":[{"id":"M173","qty":1,"label":"钨铜合金枪管毛坯钢棒"},{"id":"M182","qty":1,"label":"枪械膛压与初速测速仪"}],"cashFee":4200,"note":"高精度西式 5.56 突击步枪限量换购。"},{"id":"CBT_BARTER_SCARH","rankReq":3,"cycleHours":24,"limit":1,"output":{"kind":"weapon","id":"SCAR-H Mk22","qty":1},"inputs":[{"id":"M173","qty":1,"label":"钨铜合金枪管毛坯钢棒"},{"tag":"gunsmith","tier":"蓝","qty":2,"label":"任意3级修枪耗材"}],"cashFee":5600,"note":"全威力 7.62×51 战斗步枪。"},{"id":"CBT_BARTER_ASH127","rankReq":3,"cycleHours":24,"limit":1,"output":{"kind":"weapon","id":"ASH-12.7M","qty":1},"inputs":[{"id":"M168","qty":1,"label":"航空级密封轴承与齿轮箱件"},{"id":"M192","qty":1,"label":"7.62 穿甲弹钨合金弹芯盒"}],"cashFee":6500,"note":"近距重口径亚音速破甲突击步枪。"},{"id":"CBT_BARTER_AXMC49","rankReq":4,"cycleHours":24,"limit":1,"output":{"kind":"weapon","id":"AXMC-49","qty":1},"inputs":[{"id":"M078","qty":1,"label":"数控五轴微雕刀头与膛线拉刀组"},{"id":"M102","qty":1,"label":"莱茵激光弹道风速测定微站"}],"cashFee":7200,"note":".338 远距精密栓动狙击步枪。"},{"id":"CBT_BARTER_556_M995","rankReq":3,"cycleHours":8,"limit":2,"output":{"kind":"item","id":"AMMO:5.56_m995","qty":30},"inputs":[{"id":"M192","qty":1,"label":"穿甲弹钨合金弹芯盒"}],"cashFee":450,"note":"5.56 M995 5级穿甲弹 30 发箱。"},{"id":"CBT_BARTER_58_DBP45","rankReq":3,"cycleHours":8,"limit":2,"output":{"kind":"item","id":"AMMO:5.8_dbp45","qty":30},"inputs":[{"id":"M192","qty":1,"label":"穿甲弹钨合金弹芯盒"}],"cashFee":380,"note":"5.8 DBP-45 钨芯高穿弹 30 发箱。"},{"id":"CBT_BARTER_762_MAI","rankReq":3,"cycleHours":8,"limit":2,"output":{"kind":"item","id":"AMMO:7.62x39_mai_ap","qty":30},"inputs":[{"id":"M236","qty":1,"label":"白钨铜电极棒"},{"id":"M274","qty":2,"label":"高纯度细铜线团"}],"cashFee":650,"note":"7.62×39 MAI-AP 钨芯弹 30 发箱。"},{"id":"CBT_BARTER_762N_M61","rankReq":4,"cycleHours":12,"limit":2,"output":{"kind":"item","id":"AMMO:7.62x51_m61","qty":30},"inputs":[{"id":"M095","qty":1,"label":"军规无烟高速发射药密封桶"}],"cashFee":600,"note":"7.62×51 M61 5级穿甲弹 30 发箱。"},{"id":"CBT_BARTER_65_APHV","rankReq":4,"cycleHours":12,"limit":2,"output":{"kind":"item","id":"AMMO:6.5_ap_hv","qty":30},"inputs":[{"id":"M095","qty":1,"label":"军规无烟高速发射药密封桶"}],"cashFee":500,"note":"6.5×48 AP-HV 钨芯弹 30 发箱。"},{"id":"CBT_BARTER_127_PS12B","rankReq":3,"cycleHours":12,"limit":2,"output":{"kind":"item","id":"AMMO:12.7x55_ps12b","qty":30},"inputs":[{"id":"M192","qty":1,"label":"穿甲弹钨合金弹芯盒"}],"cashFee":520,"note":"ASH-12.7M 专用 12.7×55 PS12B 亚音速穿甲弹。"},{"id":"CBT_BARTER_76254_SNB","rankReq":4,"cycleHours":12,"limit":2,"output":{"kind":"item","id":"AMMO:7.62x54r_snB","qty":30},"inputs":[{"id":"M192","qty":1,"label":"穿甲弹钨合金弹芯盒"}],"cashFee":600,"note":"SVCh-49 专用 7.62×54R SNB 狙击穿甲弹。"},{"id":"CBT_BARTER_ARM_VOLKOV_P","rankReq":2,"cycleHours":12,"limit":1,"output":{"kind":"item","id":"ARM_VOLKOV_P","qty":1},"inputs":[{"id":"M165","qty":1,"label":"5级氧化铝陶瓷插板"},{"id":"M249","qty":2,"label":"凯夫拉防割修补片"}],"cashFee":2400,"note":"AV4 霜狼「凛冬」钛钢重甲。"},{"id":"CBT_BARTER_ARM_AEGIS_Y","rankReq":3,"cycleHours":24,"limit":1,"output":{"kind":"item","id":"ARM_AEGIS_Y","qty":1},"inputs":[{"id":"M091","qty":1,"label":"埃癸斯 6 级碳化硅插板"},{"id":"M249","qty":2,"label":"凯夫拉防割修补片"}],"cashFee":4200,"note":"AV5 埃癸斯「逐光」5级甲。"},{"id":"CBT_BARTER_ARM_VOLKOV_R","rankReq":4,"cycleHours":48,"limit":1,"output":{"kind":"item","id":"ARM_VOLKOV_R","qty":1},"inputs":[{"id":"M091","qty":1,"label":"埃癸斯 6 级碳化硅插板"},{"id":"M027","qty":1,"label":"铀-钛穿甲合金坯料块"}],"cashFee":6000,"note":"AV6 沃尔科夫「熊盾」防爆坦克重甲。"},{"id":"CBT_BARTER_HELM_VOLKOV_Y","rankReq":3,"cycleHours":24,"limit":1,"output":{"kind":"item","id":"HELM_VOLKOV_Y","qty":1},"inputs":[{"id":"M165","qty":1,"label":"5级氧化铝陶瓷插板"},{"id":"M185","qty":1,"label":"高纯稀土永磁块组"}],"cashFee":4500,"note":"AV5 沃尔科夫「铁闸」全面罩重盔。"},{"id":"CBT_BARTER_VOUCHER_P","rankReq":3,"cycleHours":24,"limit":1,"output":{"kind":"collection","id":"VOUCHER_P","qty":1},"inputs":[{"tag":"collectible","tier":"紫","qty":2,"label":"任意 2 件4级藏品"},{"id":"MAINT_PACK","qty":2,"label":"设施维护包"}],"cashFee":3000,"note":"4级精锐制式装备配发券（存凭证栏）。"}]},"medical":{"id":"medical","name":"医疗部门","director":"战地医务与抗排异处","description":"供应战地急救包、外科微创手术箱、抗排异药剂与战斗强效针剂。","directItems":[{"id":"MED_HP_G","rankReq":1,"discount":0.18,"cycleHours":6,"limit":4},{"id":"MED_HP_B","rankReq":1,"discount":0.15,"cycleHours":6,"limit":3},{"id":"MED_BLEED_G1","rankReq":1,"discount":0.2,"cycleHours":6,"limit":6},{"id":"MED_BLEED_G2","rankReq":1,"discount":0.18,"cycleHours":6,"limit":4},{"id":"MED_BLEED_B1","rankReq":1,"discount":0.15,"cycleHours":6,"limit":3},{"id":"MED_PAIN_G","rankReq":1,"discount":0.18,"cycleHours":6,"limit":4},{"id":"MED_PAIN_B","rankReq":2,"discount":0.15,"cycleHours":8,"limit":3},{"id":"MED_SURG_G","rankReq":1,"discount":0.15,"cycleHours":8,"limit":2},{"id":"STIM_HEMO_G","rankReq":1,"discount":0.15,"cycleHours":8,"limit":3},{"id":"STIM_PAIN_B","rankReq":2,"discount":0.15,"cycleHours":8,"limit":2}],"barterOffers":[{"id":"MED_BARTER_HP_P","rankReq":2,"cycleHours":8,"limit":2,"output":{"kind":"item","id":"MED_HP_P","qty":1},"inputs":[{"id":"M202","qty":1,"label":"以色列军规加压止血绷带"},{"id":"M206","qty":1,"label":"碘伏与酒精消毒湿巾大盒"}],"cashFee":450,"note":"埃癸斯速效复合急救箱。"},{"id":"MED_BARTER_HP_Y","rankReq":3,"cycleHours":12,"limit":1,"output":{"kind":"item","id":"MED_HP_Y","qty":1},"inputs":[{"id":"M189","qty":1,"label":"白十字冻干白蛋白瓶"},{"id":"M208","qty":1,"label":"医用钛合金镊子与手术剪"}],"cashFee":700,"note":"白十字纳米凝胶急救箱（500 点急救池）。"},{"id":"MED_BARTER_SURG_P","rankReq":3,"cycleHours":12,"limit":1,"output":{"kind":"item","id":"MED_SURG_P","qty":1},"inputs":[{"id":"M166","qty":1,"label":"便携野外外科清创缝合箱"},{"id":"M203","qty":1,"label":"战术骨折固定夹板"}],"cashFee":650,"note":"白十字精密微创手术箱（6 次，85% 保留）。"},{"id":"MED_BARTER_STIM_REGEN","rankReq":2,"cycleHours":8,"limit":2,"output":{"kind":"item","id":"STIM_REGEN_P","qty":1},"inputs":[{"id":"M198","qty":1,"label":"复方维生素提神针"},{"id":"M313","qty":2,"label":"高浓度葡萄糖口服液安瓿"}],"cashFee":300,"note":"RC66 战地再生修复针。"},{"id":"MED_BARTER_STIM_ADREN","rankReq":2,"cycleHours":8,"limit":2,"output":{"kind":"item","id":"STIM_ADREN_P","qty":1},"inputs":[{"id":"M197","qty":1,"label":"野战肾上腺素抗休克基础针"},{"id":"M291","qty":2,"label":"速溶黑咖啡铁罐"}],"cashFee":350,"note":"高纯肾上腺素爆发针。"},{"id":"MED_BARTER_STIM_ANTIREJ","rankReq":3,"cycleHours":12,"limit":2,"output":{"kind":"item","id":"STIM_ANTIREJ_Y","qty":1},"inputs":[{"id":"M139","qty":1,"label":"低阶神经抗排异应急微针"},{"id":"M181","qty":1,"label":"脊龙外接散热硅胶导热管"}],"cashFee":400,"note":"脊龙神经抗排异稳态针。"},{"id":"MED_BARTER_STIM_MULE","rankReq":3,"cycleHours":12,"limit":2,"output":{"kind":"item","id":"STIM_MULE_Y","qty":1},"inputs":[{"id":"M138","qty":1,"label":"高纯葡萄糖电解质恢复液针"},{"id":"M201","qty":1,"label":"基础解痉肌肉松弛针"}],"cashFee":350,"note":"军规肌力增效承重注射针（+25kg）。"},{"id":"MED_BARTER_STIM_TITAN","rankReq":4,"cycleHours":24,"limit":1,"output":{"kind":"item","id":"STIM_TITAN_R","qty":1},"inputs":[{"id":"M100","qty":1,"label":"冷链高纯战地血清凝血包"}],"cashFee":1200,"note":"白十字「黄金十分钟」强心凝血针。"},{"id":"MED_BARTER_HELM_ASHEN_Y","rankReq":3,"cycleHours":24,"limit":1,"output":{"kind":"item","id":"HELM_ASHEN_Y","qty":1},"inputs":[{"id":"M108","qty":1,"label":"防核生化正压空气滤清核心罐"},{"id":"M205","qty":2,"label":"防毒滤芯替换过滤罐"}],"cashFee":3200,"note":"AV5 圣棘「晨祷」防化面罩盔。"}]},"logistics":{"id":"logistics","name":"后勤部门","director":"仓配、携行与维护处","description":"掌管胸挂、背包、护甲头盔维修包、设施维护包、服务券与组织制式配发券。","directItems":[{"id":"RIG_G2","rankReq":1,"discount":0.15,"cycleHours":8,"limit":2},{"id":"RIG_B1","rankReq":1,"discount":0.12,"cycleHours":12,"limit":1},{"id":"BAG_G2","rankReq":1,"discount":0.15,"cycleHours":8,"limit":2},{"id":"BAG_B1","rankReq":1,"discount":0.12,"cycleHours":12,"limit":1},{"id":"REP_ARM_B","rankReq":1,"discount":0.15,"cycleHours":6,"limit":2},{"id":"REP_HELM_B","rankReq":1,"discount":0.15,"cycleHours":6,"limit":2},{"id":"MAT_TERM_CABLE_G","rankReq":1,"discount":0.15,"cycleHours":6,"limit":4},{"id":"MAT_TERM_CELL_G","rankReq":1,"discount":0.15,"cycleHours":6,"limit":4},{"id":"THROW_SMOKE","rankReq":1,"discount":0.15,"cycleHours":6,"limit":4}],"barterOffers":[{"id":"LOG_BARTER_RIG_P1","rankReq":2,"cycleHours":12,"limit":1,"output":{"kind":"item","id":"RIG_P1","qty":1},"inputs":[{"id":"M239","qty":2,"label":"高强度棘轮捆扎带与钢扣"},{"id":"M249","qty":1,"label":"凯夫拉防割修补片"}],"cashFee":1400,"note":"埃癸斯激光切割全能胸挂（18 格）。"},{"id":"LOG_BARTER_RIG_P4","rankReq":3,"cycleHours":24,"limit":1,"output":{"kind":"item","id":"RIG_P4","qty":1},"inputs":[{"id":"M176","qty":1,"label":"军用锂硫防爆战术电源块"},{"id":"M249","qty":2,"label":"凯夫拉防割修补片"}],"cashFee":1600,"note":"天穹指挥官大容量胸挂（22 格）。"},{"id":"LOG_BARTER_BAG_P2","rankReq":2,"cycleHours":12,"limit":1,"output":{"kind":"item","id":"BAG_P2","qty":1},"inputs":[{"id":"M180","qty":1,"label":"耐盐雾钢缆绞盘与静音滑轮组"},{"id":"M239","qty":2,"label":"高强度棘轮捆扎带"}],"cashFee":3200,"note":"52L 埃癸斯减重快拆突击背囊（30 格）。"},{"id":"LOG_BARTER_BAG_Y1","rankReq":4,"cycleHours":24,"limit":1,"output":{"kind":"item","id":"BAG_Y1","qty":1},"inputs":[{"id":"M088","qty":2,"label":"矢量微涡轮推进剂罐"},{"id":"M168","qty":1,"label":"航空级密封轴承"}],"cashFee":4500,"note":"65L 瓦尔哈拉巨型背囊（40 格）。"},{"id":"LOG_BARTER_BAG_Y2","rankReq":4,"cycleHours":24,"limit":1,"output":{"kind":"item","id":"BAG_Y2","qty":1},"inputs":[{"id":"M087","qty":2,"label":"法拉第全频段屏蔽收纳袋"},{"id":"M184","qty":2,"label":"加密电子数据黑盒空壳"}],"cashFee":4200,"note":"58L 黑曜石法拉第屏蔽走私背囊（36 格，内衬反追踪）。"},{"id":"LOG_BARTER_SERVICE_VOUCHER","rankReq":1,"cycleHours":8,"limit":2,"output":{"kind":"collection","id":"SERVICE_VOUCHER","qty":1},"inputs":[{"id":"MAINT_PACK","qty":1,"label":"设施维护包"},{"id":"M271","qty":1,"label":"工业银灰布基胶带卷"}],"cashFee":0,"note":"免现钞调用一次后勤加速或出击整备服务。"},{"id":"LOG_BARTER_VOUCHER_G","rankReq":1,"cycleHours":12,"limit":2,"output":{"kind":"collection","id":"VOUCHER_G","qty":1},"inputs":[{"tag":"regional_specialty","tier":"蓝","qty":2,"label":"任意 2 件3级地区特产"}],"cashFee":400,"note":"2级组织制式装备配发券。"},{"id":"LOG_BARTER_VOUCHER_B","rankReq":2,"cycleHours":18,"limit":1,"output":{"kind":"collection","id":"VOUCHER_B","qty":1},"inputs":[{"tag":"industrial","tier":"蓝","qty":3,"label":"任意 3 件3级工业配件"},{"id":"MAINT_PACK","qty":1,"label":"设施维护包"}],"cashFee":1800,"note":"3级组织制式装备配发券。"},{"id":"LOG_BARTER_VOUCHER_Y","rankReq":4,"cycleHours":48,"limit":1,"output":{"kind":"collection","id":"VOUCHER_Y","qty":1},"inputs":[{"tag":"collectible_high","tier":"金","qty":1,"label":"任意 1 件5级地区藏品"},{"id":"MAINT_PACK","qty":3,"label":"设施维护包"}],"cashFee":8500,"note":"5级王牌特勤装备配发券。"},{"id":"LOG_BARTER_REP_ARM_Y","rankReq":3,"cycleHours":12,"limit":1,"output":{"kind":"item","id":"REP_ARM_Y","qty":1},"inputs":[{"id":"M234","qty":2,"label":"高强度冷焊 AB 金属修补泥"},{"id":"M249","qty":2,"label":"凯夫拉防割修补片"}],"cashFee":1400,"note":"精英护甲维修包（260 点）。"}]},"tactical":{"id":"tactical","name":"战术部门","director":"渗透、钥匙与工坊改装处","description":"负责微声武器、地区钥匙与门禁卡、法拉第屏蔽袋、闪光弹与老城/鬼市工坊自制战术改件。","directItems":[{"id":"THROW_FLASH","rankReq":1,"discount":0.15,"cycleHours":6,"limit":4},{"id":"AMMO:5.7_ss197","rankReq":1,"discount":0.15,"cycleHours":6,"limit":4},{"id":"AMMO:7.62x39_us","rankReq":2,"discount":0.12,"cycleHours":8,"limit":3},{"id":"AMMO:5.8_dbu_sub","rankReq":2,"discount":0.12,"cycleHours":8,"limit":3},{"id":"ATT_AR_AFG","rankReq":1,"discount":0.15,"cycleHours":12,"limit":2},{"id":"ATT_AK_MOUNT","rankReq":1,"discount":0.15,"cycleHours":12,"limit":2}],"barterOffers":[{"id":"TAC_BARTER_M087","rankReq":2,"cycleHours":12,"limit":1,"output":{"kind":"item","id":"M087","qty":1},"inputs":[{"id":"M184","qty":1,"label":"加密电子数据黑盒空壳"},{"id":"M221","qty":1,"label":"屏蔽双绞线铜缆整盘"},{"id":"M271","qty":2,"label":"工业银灰布基胶带卷"}],"cashFee":800,"note":"法拉第全频段电磁屏蔽收纳袋（军规5级，阻断热货信标）。"},{"id":"TAC_BARTER_MPXSD","rankReq":2,"cycleHours":12,"limit":1,"output":{"kind":"weapon","id":"MPX-SD","qty":1},"inputs":[{"id":"M216","qty":1,"label":"微型高清内窥镜蛇管"},{"id":"M233","qty":2,"label":"氟橡胶 O 型密封圈备件箱"}],"cashFee":3200,"note":"一体微声 9mm 渗透冲锋枪。"},{"id":"TAC_BARTER_9MM_7N31","rankReq":3,"cycleHours":8,"limit":2,"output":{"kind":"item","id":"AMMO:9x19_7n31","qty":30},"inputs":[{"id":"M172","qty":1,"label":"镀金电子触点废料盒"}],"cashFee":300,"note":"9×19mm 7N31 超压钨芯弹 30 发箱。"},{"id":"TAC_BARTER_RIG_P3","rankReq":2,"cycleHours":12,"limit":1,"output":{"kind":"item","id":"RIG_P3","qty":1},"inputs":[{"id":"M171","qty":1,"label":"无线电伪装诱饵信标"},{"id":"M249","qty":1,"label":"凯夫拉防割修补片"}],"cashFee":1500,"note":"夜枭静音微声渗透胸挂（潜行+1）。"},{"id":"TAC_BARTER_HELM_AEGIS_Y","rankReq":3,"cycleHours":24,"limit":1,"output":{"kind":"item","id":"HELM_AEGIS_Y","qty":1},"inputs":[{"id":"M170","qty":1,"label":"光电导引头滤光镜片组"},{"id":"M186","qty":1,"label":"夜视仪增像管核心"}],"cashFee":4200,"note":"AV5 埃癸斯「掠影」碳纤拾音高切盔。"},{"id":"TAC_BARTER_KEY_M121","rankReq":1,"cycleHours":12,"limit":1,"output":{"kind":"item","id":"M121","qty":1},"inputs":[{"id":"M254","qty":1,"label":"老城薄荷烟油与铜打火机"},{"id":"M282","qty":3,"label":"红旗牌香烟"}],"cashFee":1800,"note":"黑铁工坊地下零件库房机械钥匙（10 次）。"},{"id":"TAC_BARTER_KEY_M118","rankReq":2,"cycleHours":18,"limit":1,"output":{"kind":"item","id":"M118","qty":1},"inputs":[{"id":"M226","qty":2,"label":"USB 硬件加密密钥狗"},{"id":"M252","qty":1,"label":"银湾手冲咖啡豆铝罐"}],"cashFee":1600,"note":"白鲸湾外包大厅 204 档案铁门钥匙（10 次）。"},{"id":"TAC_BARTER_CARD_M052","rankReq":3,"cycleHours":24,"limit":1,"output":{"kind":"item","id":"M052","qty":1},"inputs":[{"id":"M179","qty":1,"label":"涉密企业旧楼层布防蓝图"},{"id":"M194","qty":1,"label":"碎纸机拼贴密件袋"}],"cashFee":4500,"note":"红锚无主集装箱暗拍仓锁库金卡（5 次）。"},{"id":"TAC_BARTER_CARD_M055","rankReq":3,"cycleHours":24,"limit":1,"output":{"kind":"item","id":"M055","qty":1},"inputs":[{"id":"M101","qty":1,"label":"矿场水冷超频算力板"}],"cashFee":4800,"note":"铁门水电大坝机房与暗网矿场通道金卡（5 次）。"},{"id":"TAC_BARTER_CR_OILCAN","rankReq":1,"cycleHours":6,"limit":2,"output":{"kind":"item","id":"ATT_CR_OILCAN","qty":1},"inputs":[{"id":"M281","qty":1,"label":"半合成汽车机油"},{"id":"M286","qty":1,"label":"折叠美工刀"}],"cashFee":120,"note":"黑铁工坊自制机油滤清器消音罐（可装配于 07 改枪台）。"},{"id":"TAC_BARTER_CR_BINOC","rankReq":1,"cycleHours":8,"limit":2,"output":{"kind":"item","id":"ATT_CR_BINOC","qty":1},"inputs":[{"id":"M271","qty":1,"label":"工业银灰布基胶带卷"},{"id":"M273","qty":1,"label":"不锈钢螺丝杂件盒"}],"cashFee":80,"note":"自制半边望远镜改瞄镜。"},{"id":"TAC_BARTER_QBZ_SUPP","rankReq":2,"cycleHours":12,"limit":2,"output":{"kind":"item","id":"ATT_QBZ_SUPP","qty":1},"inputs":[{"id":"M233","qty":1,"label":"氟橡胶 O 型密封圈"},{"id":"M236","qty":1,"label":"白钨铜电极棒"}],"cashFee":400,"note":"5.8 战术快拆消音筒。"}]},"rnd":{"id":"rnd","name":"研发部门","director":"光电、终端与神经工程处","description":"掌管天穹感知系头甲、精密光学热成像瞄具、加密终端与尖端神经超频针剂及6级门禁卡换购。","directItems":[{"id":"MAT_TERM_CHIP_B","rankReq":1,"discount":0.12,"cycleHours":12,"limit":1},{"id":"AMMO:5.56_m855a1","rankReq":2,"discount":0.12,"cycleHours":8,"limit":3},{"id":"AMMO:5.8_dbp191","rankReq":2,"discount":0.12,"cycleHours":8,"limit":3},{"id":"ARM_SKYLINE_B","rankReq":2,"discount":0.12,"cycleHours":12,"limit":1},{"id":"HELM_SKYLINE_B","rankReq":2,"discount":0.12,"cycleHours":12,"limit":1}],"barterOffers":[{"id":"RND_BARTER_SIG_SPEAR","rankReq":3,"cycleHours":24,"limit":1,"output":{"kind":"weapon","id":"SIG-49 Spear-C","qty":1},"inputs":[{"id":"M089","qty":1,"label":"双目热成像与低光融合组件"},{"id":"M112","qty":1,"label":"高精度微电路主板"}],"cashFee":4200,"note":"6.5×48 下一代高精度突击步枪。"},{"id":"RND_BARTER_SR25M4","rankReq":3,"cycleHours":24,"limit":1,"output":{"kind":"weapon","id":"SR-25M4","qty":1},"inputs":[{"id":"M102","qty":1,"label":"莱茵激光弹道风速测定微站"},{"id":"M177","qty":1,"label":"激光测距仪单筒模块"}],"cashFee":5400,"note":"7.62×51 半自动精准射手步枪。"},{"id":"RND_BARTER_OPT_THERM","rankReq":3,"cycleHours":24,"limit":1,"output":{"kind":"item","id":"ATT_OPT_THERM","qty":1},"inputs":[{"id":"M170","qty":1,"label":"红外滤光镜片组"},{"id":"M186","qty":1,"label":"夜视仪增像管核心"}],"cashFee":1800,"note":"复合热成像瞄具（可透视普通烟幕）。"},{"id":"RND_BARTER_LPVO18","rankReq":2,"cycleHours":12,"limit":1,"output":{"kind":"item","id":"ATT_AR_LPVO","qty":1},"inputs":[{"id":"M222","qty":1,"label":"无人机双轴高清摄像头"},{"id":"M242","qty":1,"label":"数显游标卡尺"}],"cashFee":750,"note":"1-8x LPVO 速瞄镜。"},{"id":"RND_BARTER_PEQ","rankReq":2,"cycleHours":12,"limit":2,"output":{"kind":"item","id":"ATT_PEQ","qty":1},"inputs":[{"id":"M218","qty":1,"label":"高敏红外人体感应探头"}],"cashFee":300,"note":"PEQ 红外激光指示器。"},{"id":"RND_BARTER_ARM_SKYLINE_Y","rankReq":3,"cycleHours":24,"limit":1,"output":{"kind":"item","id":"ARM_SKYLINE_Y","qty":1},"inputs":[{"id":"M091","qty":1,"label":"埃癸斯 6 级碳化硅插板"},{"id":"M112","qty":2,"label":"高精度微电路主板"}],"cashFee":5200,"note":"AV5 天穹「极光」主动感知复合甲。"},{"id":"RND_BARTER_HELM_SKYLINE_Y","rankReq":3,"cycleHours":24,"limit":1,"output":{"kind":"item","id":"HELM_SKYLINE_Y","qty":1},"inputs":[{"id":"M089","qty":1,"label":"双目热成像与低光融合组件"},{"id":"M113","qty":1,"label":"抗眩光防弹触控屏模组"}],"cashFee":3800,"note":"AV5 天穹「鹰眼」热成像集成盔。"},{"id":"RND_BARTER_HELM_SKYLINE_R","rankReq":4,"cycleHours":48,"limit":1,"output":{"kind":"item","id":"HELM_SKYLINE_R","qty":1},"inputs":[{"id":"M024","qty":1,"label":"莱茵激光测距弹道火控仪"},{"id":"M089","qty":1,"label":"双目热成像与低光融合组件"}],"cashFee":4500,"note":"AV6 远东「全视」四目热感声纹指挥盔。"},{"id":"RND_BARTER_STIM_OVERCLOCK","rankReq":4,"cycleHours":24,"limit":1,"output":{"kind":"item","id":"STIM_OVERCLOCK_R","qty":1},"inputs":[{"id":"M041","qty":1,"label":"星海零排异全脊柱基因稳定针"}],"cashFee":0,"note":"星海「神经超频」特勤注射针（研发部定向置换）。"},{"id":"RND_BARTER_CARD_M030","rankReq":4,"cycleHours":48,"limit":1,"output":{"kind":"item","id":"M030","qty":1},"inputs":[{"id":"M049","qty":1,"label":"天穹频谱测试塔机房金卡"},{"id":"M050","qty":1,"label":"埃癸斯插板检验室金卡"}],"cashFee":6000,"note":"星海白塔负三层神经核心室绝密黑卡（3 次）。"},{"id":"RND_BARTER_CARD_M049","rankReq":3,"cycleHours":24,"limit":1,"output":{"kind":"item","id":"M049","qty":1},"inputs":[{"id":"M090","qty":1,"label":"跳频加密军用战术电台主机"},{"id":"M215","qty":2,"label":"退役军用笔记本固态硬盘"}],"cashFee":3600,"note":"天穹频谱测试塔机房金卡（5 次）。"}]}},"blackSite":{"bench_ammo":{"id":"bench_ammo","name":"弹药压装与军械台","description":"复装3/4/5级穿甲弹药与自制投掷物。","levels":[{"level":1,"name":"简易手工压弹架","requireCareer":"org_or_pmc","feeSdu":1200,"hours":4,"inputs":[{"id":"M273","qty":2,"label":"不锈钢螺丝杂件盒"},{"id":"M289","qty":1,"label":"重型开口扳手"},{"id":"M299","qty":1,"label":"工业砂纸与钢丝球"}],"perks":["解锁3级制式弹药与基础烟雾/闪光弹组装","弹药生产槽位 1"]},{"level":2,"name":"精密定量装药工作台","requireCareer":"safehouse_or_org_r2_or_pmc","feeSdu":4800,"hours":12,"inputs":[{"id":"M229","qty":1,"label":"枪管清洁工具箱"},{"id":"M232","qty":1,"label":"枪械扭力螺丝刀组"},{"id":"M242","qty":1,"label":"数显游标卡尺"},{"id":"MAINT_PACK","qty":2,"label":"设施维护包"}],"perks":["解锁4级高穿/亚音速弹药与破片手雷组装","制造耗时 -10%"]},{"level":3,"name":"钨芯高膛压特种产线","requireCareer":"org_r4_borrow_or_pmc","feeSdu":14500,"hours":24,"inputs":[{"id":"M095","qty":1,"label":"军规无烟高速发射药桶"},{"id":"M182","qty":1,"label":"枪械膛压与初速测速仪"},{"id":"M192","qty":2,"label":"穿甲弹钨合金弹芯盒"},{"id":"MAINT_PACK","qty":4,"label":"设施维护包"}],"perks":["解锁5级钨芯 AP 弹药量产","制造耗时 -20%"]}]},"bench_armor":{"id":"bench_armor","name":"防具整备与改件工坊","description":"制作各级头甲维修包、防弹插板与工坊自制战术改件。","levels":[{"level":1,"name":"铁皮修补钳台","requireCareer":"org_or_pmc","feeSdu":1200,"hours":4,"inputs":[{"id":"M271","qty":2,"label":"工业银灰布基胶带卷"},{"id":"M286","qty":1,"label":"折叠美工刀"},{"id":"M294","qty":1,"label":"强力 502 快干胶"}],"perks":["解锁3级护甲/头盔维修包与简易自制基础改件"]},{"level":2,"name":"复合插板压制台","requireCareer":"safehouse_or_org_r2_or_pmc","feeSdu":5200,"hours":12,"inputs":[{"id":"M234","qty":2,"label":"冷焊 AB 金属修补泥"},{"id":"M237","qty":1,"label":"手持迷你砂轮磨光机"},{"id":"M249","qty":2,"label":"凯夫拉防割修补片"},{"id":"MAINT_PACK","qty":2,"label":"设施维护包"}],"perks":["解锁4级维修包与 5 级陶瓷插板翻新","自修护甲耐久上限损耗 -15%"]},{"level":3,"name":"碳化硅热压精校工坊","requireCareer":"org_r4_borrow_or_pmc","feeSdu":15000,"hours":24,"inputs":[{"id":"M078","qty":1,"label":"数控五轴微雕刀头与膛线拉刀组"},{"id":"M165","qty":1,"label":"5级氧化铝陶瓷插板"},{"id":"M178","qty":2,"label":"精密液压缓冲器修理包"},{"id":"MAINT_PACK","qty":4,"label":"设施维护包"}],"perks":["解锁5级头甲维修包与 6 级插板制造","自修护甲耐久上限损耗 -25%"]}]},"station_med":{"id":"station_med","name":"无菌医务与配药站","description":"配制复合急救箱、微创手术包、抗排异药剂与高阶战斗针剂。","levels":[{"level":1,"name":"基础消毒处理台","requireCareer":"org_or_pmc","feeSdu":1000,"hours":4,"inputs":[{"id":"M278","qty":2,"label":"医用脱脂无菌纱布卷"},{"id":"M279","qty":2,"label":"布洛芬止痛胶囊"},{"id":"M309","qty":1,"label":"压缩一次性毛巾"}],"perks":["解锁3级急救包、圣膏绷带与基础手术卷包组装","据点休整回血速度 +20%"]},{"level":2,"name":"战地微创处置室","requireCareer":"safehouse_or_org_r2_or_pmc","feeSdu":4600,"hours":12,"inputs":[{"id":"M206","qty":2,"label":"碘伏与酒精消毒湿巾大盒"},{"id":"M208","qty":1,"label":"医用钛合金镊子与手术剪"},{"id":"M209","qty":2,"label":"高浓度医用过氧化氢溶液"},{"id":"MAINT_PACK","qty":2,"label":"设施维护包"}],"perks":["解锁4级复合急救箱、手术箱与4级战斗针剂配制"]},{"level":3,"name":"冷链神经稳态实验室","requireCareer":"org_r4_borrow_or_pmc","feeSdu":14000,"hours":24,"inputs":[{"id":"M096","qty":1,"label":"高纯氟化制冷压缩机芯"},{"id":"M107","qty":1,"label":"微型神经修复纳米缝合仪"},{"id":"M191","qty":2,"label":"液态氮微型压力保鲜瓶"},{"id":"MAINT_PACK","qty":4,"label":"设施维护包"}],"perks":["解锁5级纳米凝胶急救箱与抗排异稳态针合成","战后脊椎排异自动衰减 +40%"]}]},"center_intel":{"id":"center_intel","name":"电子通讯与情报中心","description":"修复与装配加密信息终端、制造法拉第屏蔽袋并接入深度行情。","levels":[{"level":1,"name":"老城电烙铁维修台","requireCareer":"org_or_pmc","feeSdu":1100,"hours":4,"inputs":[{"id":"M274","qty":2,"label":"多股细铜线团"},{"id":"M288","qty":2,"label":"电工绝缘胶布"},{"id":"M296","qty":1,"label":"焊接松香助焊膏盒"}],"perks":["解锁损坏终端修复与老城平价拼装终端","水星交易所挂牌手续费 -2%"]},{"level":2,"name":"加密频谱监听站","requireCareer":"safehouse_or_org_r2_or_pmc","feeSdu":5400,"hours":12,"inputs":[{"id":"M214","qty":1,"label":"网线测线仪与压线钳"},{"id":"M217","qty":1,"label":"电子万用表与电烙铁包"},{"id":"M220","qty":2,"label":"稳压降压主板模块"},{"id":"MAINT_PACK","qty":2,"label":"设施维护包"}],"perks":["解锁军规终端全件装配与法拉第屏蔽袋制造","提前 24h 预警次日市场波动事件"]},{"level":3,"name":"卫星链路加密指挥节点","requireCareer":"org_r4_borrow_or_pmc","feeSdu":16500,"hours":24,"inputs":[{"id":"M090","qty":1,"label":"跳频加密军用战术电台主机"},{"id":"M099","qty":1,"label":"宽带频谱扫频探测器"},{"id":"M112","qty":2,"label":"高精度微电路主板"},{"id":"MAINT_PACK","qty":4,"label":"设施维护包"}],"perks":["委托违约金减免 30%","黑市脏货洗白手续费 -4%"]}]},"vault_stash":{"id":"vault_stash","name":"防盗储物金库","description":"扩容安全屋储物格位并提升防摸门与法拉第屏蔽防护等级。","levels":[{"level":1,"name":"加固铁皮储物柜","requireCareer":"org_or_pmc","feeSdu":1500,"hours":4,"inputs":[{"id":"M272","qty":2,"label":"重型尼龙战术扎带"},{"id":"M297","qty":2,"label":"双面网格零件收纳盒"},{"id":"M311","qty":1,"label":"黑铁门插销与重型挂锁"}],"perks":["安全屋储物格位 +30 格","防盗警戒值 +15"]},{"level":2,"name":"暗门监控物资库","requireCareer":"safehouse_or_org_r2_or_pmc","feeSdu":6200,"hours":14,"inputs":[{"id":"M218","qty":2,"label":"红外人体感应探头模块"},{"id":"M239","qty":2,"label":"高强度棘轮捆扎带"},{"id":"MAINT_PACK","qty":3,"label":"设施维护包"}],"perks":["安全屋储物格位 +60 格","防盗警戒值 +35"]},{"level":3,"name":"法拉第屏蔽防爆金库","requireCareer":"org_r4_borrow_or_pmc","feeSdu":18000,"hours":24,"inputs":[{"id":"M087","qty":2,"label":"法拉第屏蔽收纳袋"},{"id":"M105","qty":1,"label":"高密军用电池阵列箱"},{"id":"M185","qty":2,"label":"高纯稀土永磁块组"},{"id":"MAINT_PACK","qty":4,"label":"设施维护包"}],"perks":["安全屋储物格位 +120 格","仓内热货自动屏蔽防追踪"]}]},"bay_logistics":{"id":"bay_logistics","name":"后勤整备与维护泊位","description":"生产设施维护包，并驱动后勤服务槽（制造提速 / 费用减免与战前精校）。","levels":[{"level":1,"name":"基础保养工具泊位","requireCareer":"org_or_pmc","feeSdu":900,"hours":3,"inputs":[{"id":"M271","qty":1,"label":"工业银灰布基胶带卷"},{"id":"M275","qty":2,"label":"5号碱性干电池排装"},{"id":"M305","qty":1,"label":"玻璃真空保险管一排"}],"perks":["解锁设施维护包（maintenance.v1）量产","开启 1 个互斥后勤服务槽"]},{"level":2,"name":"半自动整备维修泊位","requireCareer":"safehouse_or_org_r2_or_pmc","feeSdu":4500,"hours":10,"inputs":[{"id":"M223","qty":1,"label":"12V 车载逆变稳压转接盒"},{"id":"M231","qty":1,"label":"车载补胎与便携气泵套装"},{"id":"M241","qty":1,"label":"5L 折叠应急防爆油袋"},{"id":"MAINT_PACK","qty":2,"label":"设施维护包"}],"perks":["后勤服务耗时 -25%","载具货箱维护费 -20%"]},{"level":3,"name":"全境机动整备调度舱","requireCareer":"org_r4_borrow_or_pmc","feeSdu":13500,"hours":20,"inputs":[{"id":"M093","qty":1,"label":"高精度 GPS 测绘陀螺稳定单元"},{"id":"M176","qty":2,"label":"军用锂硫防爆战术电源块"},{"id":"MAINT_PACK","qty":4,"label":"设施维护包"}],"perks":["后勤服务现钞费减半","同时兼容 PMC 外派小队补给回血"]}]}},"craftRecipes":[{"id":"maintenance.v1","name":"设施维护包组装","facility":"bay_logistics","levelReq":1,"inputs":[{"id":"MAT_TERM_CABLE_G","qty":1,"label":"工业屏蔽排线与散热硅脂"},{"id":"MAT_TERM_CELL_G","qty":1,"label":"高容锂电芯组"}],"feeSdu":80,"hours":4,"output":{"kind":"item","id":"MAINT_PACK","qty":2},"note":"后勤循环核心耗材：用于设施升级、后勤服务槽与老城基地维护委托。"},{"id":"ammo.762_ps.v1","name":"7.62×39 PS 钢芯弹压装","facility":"bench_ammo","levelReq":1,"inputs":[{"id":"M274","qty":1,"label":"多股细铜线团"},{"id":"M273","qty":1,"label":"不锈钢螺丝杂件盒"}],"feeSdu":240,"hours":3,"output":{"kind":"item","id":"AMMO:7.62x39_ps","qty":60}},{"id":"ammo.556_m855a1.v1","name":"5.56 M855A1 钢尖弹复装","facility":"bench_ammo","levelReq":2,"inputs":[{"id":"M236","qty":1,"label":"白钨铜电极棒"},{"id":"M299","qty":1,"label":"工业砂纸与钢丝球"}],"feeSdu":420,"hours":5,"output":{"kind":"item","id":"AMMO:5.56_m855a1","qty":60}},{"id":"ammo.58_dbp191.v1","name":"5.8 DBP-191 钢芯重弹复装","facility":"bench_ammo","levelReq":2,"inputs":[{"id":"M236","qty":1,"label":"白钨铜电极棒"},{"id":"M274","qty":1,"label":"多股细铜线团"}],"feeSdu":380,"hours":5,"output":{"kind":"item","id":"AMMO:5.8_dbp191","qty":60}},{"id":"ammo.556_m995.v1","name":"5.56 M995 钨芯高穿弹精装","facility":"bench_ammo","levelReq":3,"inputs":[{"id":"M192","qty":1,"label":"穿甲弹钨合金弹芯盒"},{"id":"M238","qty":1,"label":"航空煤油与积碳清洗剂"}],"feeSdu":950,"hours":8,"output":{"kind":"item","id":"AMMO:5.56_m995","qty":60}},{"id":"ammo.762n_m61.v1","name":"7.62×51 M61 高穿钨芯弹精装","facility":"bench_ammo","levelReq":3,"inputs":[{"id":"M095","qty":1,"label":"军规无烟高速发射药密封桶"},{"id":"M192","qty":1,"label":"穿甲弹钨合金弹芯盒"}],"feeSdu":1100,"hours":10,"output":{"kind":"item","id":"AMMO:7.62x51_m61","qty":60}},{"id":"throw.frag.v1","name":"破片手雷组装","facility":"bench_ammo","levelReq":2,"inputs":[{"id":"M273","qty":1,"label":"不锈钢螺丝杂件盒"},{"id":"M295","qty":1,"label":"防水火柴盒"}],"feeSdu":280,"hours":3,"output":{"kind":"item","id":"THROW_FRAG","qty":2}},{"id":"throw.smoke.v1","name":"战术烟雾弹配装","facility":"bench_ammo","levelReq":1,"inputs":[{"id":"M284","qty":1,"label":"夜间化学荧光棒"},{"id":"M293","qty":1,"label":"固体酒精炉与燃料块"}],"feeSdu":150,"hours":2,"output":{"kind":"item","id":"THROW_SMOKE","qty":2}},{"id":"repair.arm_b.v1","name":"标准护甲维修包组装","facility":"bench_armor","levelReq":1,"inputs":[{"id":"M234","qty":1,"label":"冷焊 AB 金属修补泥"},{"id":"M271","qty":1,"label":"工业银灰布基胶带卷"}],"feeSdu":180,"hours":3,"output":{"kind":"item","id":"REP_ARM_B","qty":1}},{"id":"repair.arm_p.v1","name":"高级护甲维修包组装","facility":"bench_armor","levelReq":2,"inputs":[{"id":"M249","qty":1,"label":"凯夫拉防割修补片"},{"id":"M234","qty":1,"label":"冷焊 AB 金属修补泥"}],"feeSdu":420,"hours":6,"output":{"kind":"item","id":"REP_ARM_P","qty":1}},{"id":"repair.helm_p.v1","name":"高级头盔维修包组装","facility":"bench_armor","levelReq":2,"inputs":[{"id":"M249","qty":1,"label":"凯夫拉防割修补片"},{"id":"M294","qty":1,"label":"502 快干瞬粘胶水"}],"feeSdu":360,"hours":5,"output":{"kind":"item","id":"REP_HELM_P","qty":1}},{"id":"repair.arm_y.v1","name":"精英护甲维修包精装","facility":"bench_armor","levelReq":3,"inputs":[{"id":"M165","qty":1,"label":"5级氧化铝陶瓷插板"},{"id":"M249","qty":1,"label":"凯夫拉防割修补片"}],"feeSdu":900,"hours":8,"output":{"kind":"item","id":"REP_ARM_Y","qty":1}},{"id":"plate.lv5.v1","name":"5 级陶瓷插板翻新压制","facility":"bench_armor","levelReq":2,"inputs":[{"id":"M249","qty":2,"label":"凯夫拉防割修补片"},{"id":"M234","qty":2,"label":"冷焊 AB 金属修补泥"}],"feeSdu":650,"hours":7,"output":{"kind":"item","id":"M165","qty":1}},{"id":"med.hp_b.v1","name":"军规 IFAK 创伤急救包配装","facility":"station_med","levelReq":1,"inputs":[{"id":"M278","qty":2,"label":"医用脱脂无菌纱布卷"},{"id":"M279","qty":1,"label":"布洛芬止痛胶囊"}],"feeSdu":140,"hours":2,"output":{"kind":"item","id":"MED_HP_B","qty":1}},{"id":"med.hp_p.v1","name":"埃癸斯速效复合急救箱合成","facility":"station_med","levelReq":2,"inputs":[{"id":"M202","qty":1,"label":"以色列军规加压止血绷带"},{"id":"M206","qty":1,"label":"碘伏与酒精消毒湿巾大盒"},{"id":"M209","qty":1,"label":"高浓度医用过氧化氢溶液"}],"feeSdu":320,"hours":5,"output":{"kind":"item","id":"MED_HP_P","qty":1}},{"id":"med.surg_p.v1","name":"白十字精密微创手术箱组装","facility":"station_med","levelReq":2,"inputs":[{"id":"M166","qty":1,"label":"便携野外外科清创缝合箱"},{"id":"M208","qty":1,"label":"医用钛合金镊子与手术剪"}],"feeSdu":550,"hours":7,"output":{"kind":"item","id":"MED_SURG_P","qty":1}},{"id":"med.stim_antirej.v1","name":"脊龙神经抗排异稳态针精配","facility":"station_med","levelReq":3,"inputs":[{"id":"M139","qty":1,"label":"低阶神经抗排异应急微针"},{"id":"M189","qty":1,"label":"白十字冻干白蛋白瓶"}],"feeSdu":600,"hours":8,"output":{"kind":"item","id":"STIM_ANTIREJ_Y","qty":2}},{"id":"terminal.repair.v1","name":"破损信息终端换芯修复","facility":"center_intel","levelReq":1,"inputs":[{"id":"M111","qty":1,"label":"破损碎屏信息终端"},{"id":"M114","qty":1,"label":"加密基带通讯芯片（可由 MAT_TERM_CHIP_B 替代）"}],"feeSdu":800,"hours":4,"output":{"kind":"item","id":"M046","qty":1},"note":"与 economy_and_loadout_tables.json terminal_system.repair_recipe 严格一致。"},{"id":"terminal.oldtown_craft.v1","name":"老城平价拼装终端","facility":"center_intel","levelReq":1,"inputs":[{"id":"M114","qty":1,"label":"加密基带通讯芯片（可由 MAT_TERM_CHIP_B 替代）"},{"id":"MAT_TERM_CABLE_G","qty":1,"label":"工业屏蔽排线与散热硅脂"},{"id":"MAT_TERM_CELL_G","qty":1,"label":"高容锂电芯组"}],"feeSdu":800,"hours":5,"output":{"kind":"item","id":"TERM_OLDTOWN","qty":1},"note":"与 economy_and_loadout_tables.json terminal_system.craft_recipe 严格一致。"},{"id":"terminal.milspec_craft.v1","name":"军规全件装配信息终端","facility":"center_intel","levelReq":2,"inputs":[{"id":"M112","qty":1,"label":"高精度微电路主板"},{"id":"M113","qty":1,"label":"抗眩光防弹触控屏模组"},{"id":"M114","qty":1,"label":"加密基带通讯芯片"},{"id":"M115","qty":1,"label":"军规固态高密电池组"}],"feeSdu":1800,"hours":8,"output":{"kind":"item","id":"M046","qty":1},"note":"与 economy_and_loadout_tables.json terminal_system.milspec_craft_recipe 严格一致。"},{"id":"intel.faraday_bag.v1","name":"法拉第全频段屏蔽收纳袋缝制","facility":"center_intel","levelReq":2,"inputs":[{"id":"M184","qty":1,"label":"加密电子数据黑盒空壳"},{"id":"M221","qty":1,"label":"耐高温屏蔽双绞线铜缆"},{"id":"M249","qty":1,"label":"凯夫拉防割修补片"}],"feeSdu":600,"hours":6,"output":{"kind":"item","id":"M087","qty":1}}],"logisticsServices":[{"id":"speed_boost","name":"工位加班提速","slotGroup":"logistics_primary","exclusive":true,"inputs":[{"id":"MAINT_PACK","qty":1,"label":"设施维护包"}],"feeSdu":60,"altVoucher":{"id":"SERVICE_VOUCHER","qty":1,"label":"后勤服务券"},"hours":2,"effect":{"nextCraftTimeMult":0.5},"description":"消耗 1 个设施维护包 + 60 SDU（或 1 张后勤服务券），2 小时后生效：下一次工坊制造耗时减半（-50%）。"},{"id":"prep_tune","name":"战前整备与工位预调","slotGroup":"logistics_primary","exclusive":true,"inputs":[{"id":"MAINT_PACK","qty":1,"label":"设施维护包"}],"feeSdu":60,"altVoucher":{"id":"SERVICE_VOUCHER","qty":1,"label":"后勤服务券"},"hours":2,"effect":{"nextCraftFeeDiscountSdu":80,"preRaidWeaponTune":true,"ergoBonus":3,"jamResist":0.5},"description":"消耗 1 个设施维护包 + 60 SDU（或 1 张后勤服务券），2 小时后生效：下一次工坊制造加工费减免 80 SDU，并为出击主武器完成清膛与零位预调。"}],"contractTemplates":[]}};
+   
+
+   
+  const RIGS = {};
+  Object.keys(RUNTIME_CATALOG.rigs || {}).forEach(k => {
+    const r = RUNTIME_CATALOG.rigs[k];
+    RIGS[k] = Object.assign({
+      name: r.name,
+      tier: r.tier,
+      weightKg: r.weight_kg,
+      dsl: r.dsl,
+      price: r.price,
+      stealthPenalty: r.stealth_penalty || 0,
+      img: `assets/rigs/${k}.jpg`
+    }, parseLayout(r.dsl, 'r'));
+  });
+  const BAGS = {};
+  Object.keys(RUNTIME_CATALOG.backpacks || {}).forEach(k => {
+    const b = RUNTIME_CATALOG.backpacks[k];
+    BAGS[k] = Object.assign({
+      name: b.name,
+      tier: b.tier,
+      weightKg: b.weight_kg,
+      dsl: b.dsl,
+      price: b.price,
+      quickDrop: !!b.quick_drop,
+      img: `assets/backpacks/${k}.jpg`
+    }, parseLayout(b.dsl, 'b'));
+  });
+
+   
+  const ITEM_DB = (NS.CATALOG && NS.CATALOG.ITEM_DB && typeof NS.CATALOG.ITEM_DB === 'object') ? NS.CATALOG.ITEM_DB : {};
+  Object.assign(ITEM_DB, {
+    VOUCHER_G: { name: '基础装备配发券', quality: '绿', w: 2, h: 1, kg: 0.05, cat: 'voucher', gridless: true, img: 'assets/terminals_vouchers/VOUCHER_G.jpg', price: 3000 },
+    VOUCHER_B: { name: '标准装备配发券', quality: '蓝', w: 2, h: 1, kg: 0.05, cat: 'voucher', gridless: true, img: 'assets/terminals_vouchers/VOUCHER_B.jpg', price: 9000 },
+    VOUCHER_P: { name: '高级装备配发券', quality: '紫', w: 2, h: 1, kg: 0.05, cat: 'voucher', gridless: true, img: 'assets/terminals_vouchers/VOUCHER_P.jpg', price: 22000 },
+    VOUCHER_Y: { name: '精英装备配发券', quality: '金', w: 2, h: 1, kg: 0.05, cat: 'voucher', gridless: true, img: 'assets/terminals_vouchers/VOUCHER_Y.jpg', price: 48000 },
+    MAT_TERM_CHIP_B:  { name: '加密基带芯片', quality: '蓝', w: 1, h: 1, kg: 0.15, cat: 'terminal_mat', img: 'assets/terminals_vouchers/MAT_TERM_CHIP_B.jpg', price: 1450 },
+    MAT_TERM_CABLE_G: { name: '屏蔽排线与硅脂', quality: '绿', w: 1, h: 1, kg: 0.2, cat: 'terminal_mat', img: 'assets/terminals_vouchers/MAT_TERM_CABLE_G.jpg', price: 380 },
+    MAT_TERM_CELL_G:  { name: '高容锂电芯组', quality: '绿', w: 1, h: 1, kg: 0.35, cat: 'terminal_mat', img: 'assets/terminals_vouchers/MAT_TERM_CELL_G.jpg', price: 420 },
+     
+    ATT_AR_LPVO:  { name: '1-8x LPVO 速瞄镜', quality: '紫', w: 2, h: 1, kg: 0.52, cat: 'attachment', partId: 'ar_optic_lpvo18', glyph: 'optic', price: 3400 },
+    ATT_AR_AFG:   { name: 'M-LOK 斜角握把', quality: '蓝', w: 1, h: 1, kg: 0.12, cat: 'attachment', partId: 'ar_fore_afg', glyph: 'fore', price: 420 },
+    ATT_QBZ_SUPP: { name: '5.8 快拆消音筒', quality: '紫', w: 2, h: 1, kg: 0.42, cat: 'attachment', partId: 'qbz_muzzle_supp', glyph: 'muzzle', price: 2400 },
+    ATT_AK_MOUNT: { name: '华约燕尾转皮轨镜桥', quality: '蓝', w: 1, h: 1, kg: 0.18, cat: 'attachment', partId: 'ak_mount_dovetail', glyph: 'mount', price: 520 }
+  });
+
+  const MEDS = GEAR_TABLES.MEDS, STIMS = GEAR_TABLES.STIMS, REPAIRS = GEAR_TABLES.REPAIRS;
+  const HELMETS = GEAR_TABLES.HELMETS, ARMORS = GEAR_TABLES.ARMORS;
+  [MEDS, STIMS, REPAIRS, HELMETS, ARMORS].forEach(t => Object.keys(t).forEach(k => { ITEM_DB[k] = t[k]; }));
+
+   
+  Object.keys(RIGS).forEach(k => {
+    ITEM_DB[k] = { name: RIGS[k].name, quality: RIGS[k].tier, w: 2, h: 2, kg: RIGS[k].weightKg, cat: 'rig', img: `assets/rigs/${k}.jpg`, price: RIGS[k].price };
+  });
+  Object.keys(BAGS).forEach(k => {
+    ITEM_DB[k] = { name: BAGS[k].name, quality: BAGS[k].tier, w: 2, h: 2, kg: BAGS[k].weightKg, cat: 'bag', img: `assets/backpacks/${k}.jpg`, price: BAGS[k].price };
+  });
+
+   
+  const VOUCHERS = {
+    VOUCHER_G: { meds: ['MED_HP_G', 'MED_BLEED_G1', 'MED_PAIN_G'], repair: null, mags: 3 },
+    VOUCHER_B: { meds: ['MED_HP_B', 'MED_SURG_B', 'MED_BLEED_G2', 'MED_PAIN_B'], repair: 'B', mags: 4 },
+    VOUCHER_P: { meds: ['MED_HP_P', 'MED_SURG_P', 'MED_BLEED_B1', 'MED_PAIN_P'], repair: 'P', mags: 4 },
+    VOUCHER_Y: { meds: ['MED_HP_Y', 'MED_SURG_P', 'MED_BLEED_B2', 'MED_PAIN_P'], repair: 'Y', mags: 4, stim: 'STIM_ADREN_P' }
+  };
+
+   
+  const AMMO_DB = {};
+  Object.keys(RUNTIME_CATALOG.ammo || {}).forEach(k => {
+    const a = RUNTIME_CATALOG.ammo[k];
+    AMMO_DB[k] = {
+      name: a.name,
+      cal: a.caliber,
+      flesh: a.dmg,
+      pen: a.pen,
+      armorDmg: a.armorDmg,
+      bleed: a.bleedChance || 0,
+      legMult: a.legMult != null ? a.legMult : 1,
+      jamChance: a.jamChance || 0,
+      subsonic: !!a.subsonic,
+      incendiary: !!a.incendiary,
+      explosive: !!a.explosive,
+      sedation: a.sedation || 0,
+      quality: a.tier,
+      price: a.box30Price,
+      pricePerRound: a.pricePerRound,
+      img: a.img || ''
+    };
+    ITEM_DB['AMMO:' + k] = {
+      name: a.name,
+      quality: a.tier,
+      w: a.w || 1,
+      h: a.h || 1,
+      kg: a.kg || 0.012,
+      perRound: true,
+      cat: 'ammo',
+      ammoId: k,
+      cal: a.caliber,
+      img: a.img || '',
+      price: a.box30Price,
+      pricePerRound: a.pricePerRound
+    };
+  });
+
+   
+  Object.keys(RUNTIME_CATALOG.loot_320 || {}).forEach(id => {
+    const d = RUNTIME_CATALOG.loot_320[id];
+    const row = {
+      name: d.name,
+      quality: d.tier,
+      w: d.w,
+      h: d.h,
+      kg: d.kg,
+      price: d.price,
+      img: d.img,
+      cat: d.cat,
+      funcClass: d.funcClass,
+      regions: d.regions,
+      tags: d.tags,
+      sinks: d.sinks,
+      blackMarketMult: d.blackMarketMult,
+      dirty: !!d.dirty
+    };
+    if (d.durKind) row.durKind = d.durKind;
+    if (d.durMax != null) row.durMax = d.durMax;
+    if (d.useEffect) row.useEffect = d.useEffect;
+    if (d.storageClass) row.storageClass = d.storageClass;
+    if (d.gridless != null) row.gridless = !!d.gridless;
+    ITEM_DB[id] = row;
+  });
+
+   
+  const THROW_KIND = { THROW_FRAG: 'frag', THROW_SMOKE: 'smoke', THROW_FLASH: 'flash' };
+  Object.keys(RUNTIME_CATALOG.throwables || {}).forEach(id => {
+    const d = RUNTIME_CATALOG.throwables[id];
+    ITEM_DB[id] = Object.assign({}, d, {
+      quality: d.tier || '蓝',
+      cat: 'throwable',
+      throwKind: THROW_KIND[id] || 'frag'
+    });
+  });
+
+   
+  Object.keys(RUNTIME_CATALOG.special_items || {}).forEach(id => {
+    const d = RUNTIME_CATALOG.special_items[id];
+    ITEM_DB[id] = Object.assign({}, d, {
+      quality: d.tier || '蓝'
+    });
+  });
+
+   
+  const TERM_ACCENT = {
+    TERM_CORP: '#C9A227',
+    TERM_MERCURY: '#D08A2E',
+    TERM_FIELD: '#D9662B',
+    TERM_OLDTOWN: '#7FB069',
+    TERM_DARKBOX: '#9B7FD4'
+  };
+  const TERM_PRICE = {
+    TERM_CORP: 4800,
+    TERM_MERCURY: 4200,
+    TERM_FIELD: 3600,
+    TERM_OLDTOWN: 2400,
+    TERM_DARKBOX: 3900
+  };
+  const TERMINAL_MODELS = {
+    TERM_CORP:    { name: '天穹 T-9 军规三防终端', accent: '#C9A227', img: 'assets/terminals_vouchers/TERM_CORP.jpg', price: 4800 },
+    TERM_MERCURY: { name: '水星 M-4 加密商务终端', accent: '#D08A2E', img: 'assets/terminals_vouchers/TERM_MERCURY.jpg', price: 4200 },
+    TERM_FIELD:   { name: '欧亚联营 FT-7 野外工程终端', accent: '#D9662B', img: 'assets/terminals_vouchers/TERM_FIELD.jpg', price: 3600 },
+    TERM_OLDTOWN: { name: '老城组装型三防终端', accent: '#7FB069', img: 'assets/terminals_vouchers/TERM_OLDTOWN.jpg', price: 2400 },
+    TERM_DARKBOX: { name: '改制去标加密终端', accent: '#9B7FD4', img: 'assets/terminals_vouchers/TERM_DARKBOX.jpg', price: 3900 }
+  };
+  ((RUNTIME_CATALOG.terminal_system && RUNTIME_CATALOG.terminal_system.models) || []).forEach(m => {
+    const k = m.id;
+    const price = TERM_PRICE[k] || 3600;
+    const img = `assets/terminals_vouchers/${k}.jpg`;
+    TERMINAL_MODELS[k] = {
+      name: m.name,
+      accent: TERM_ACCENT[k] || '#7FB069',
+      type: m.type || '',
+      img,
+      price
+    };
+    ITEM_DB[k] = {
+      name: m.name,
+      quality: '蓝',
+      w: 2,
+      h: 1,
+      kg: 0.45,
+      cat: 'terminal',
+      type: m.type || '',
+      img,
+      price
+    };
+  });
+  Object.keys(TERMINAL_MODELS).forEach(k => {
+    if (!ITEM_DB[k]) {
+      const m = TERMINAL_MODELS[k];
+      ITEM_DB[k] = { name: m.name, quality: '蓝', w: 2, h: 1, kg: 0.45, cat: 'terminal', img: m.img, price: m.price };
+    }
+  });
+  if (ITEM_DB.M046 && !TERMINAL_MODELS.M046) {
+    TERMINAL_MODELS.M046 = { name: ITEM_DB.M046.name, accent: '#D99B38', img: ITEM_DB.M046.img, price: ITEM_DB.M046.price || 14500 };
+  }
+
+   
+  Object.keys(ITEM_DB).forEach(k => {
+    const d = ITEM_DB[k];
+    if (!d) return;
+    const isCol = !!(
+      d.storageClass === 'collection' ||
+      d.gridless === true ||
+      d.cat === 'voucher' ||
+      d.cat === 'service_voucher' ||
+      d.cat === 'keycard' ||
+      d.cat === 'key'
+    );
+    d.storageClass = isCol ? 'collection' : 'grid';
+    d.gridless = isCol;
+  });
+
+  NS.isCollectionItem = function isCollectionItem(idOrDef) {
+    const def = typeof idOrDef === 'string' ? ITEM_DB[idOrDef] : idOrDef;
+    return !!(def && (
+      def.storageClass === 'collection' ||
+      def.gridless === true ||
+      def.cat === 'voucher' ||
+      def.cat === 'service_voucher' ||
+      def.cat === 'keycard' ||
+      def.cat === 'key'
+    ));
+  };
+
+  NS.CATALOG = {
+    RIGS,
+    BAGS,
+    POCKETS,
+    VEHICLE_TRUNK,
+    SAFEHOUSE_STORE,
+    ITEM_DB,
+    AMMO_DB,
+    WEAPONS: RUNTIME_CATALOG.weapons || {},
+    SIG_WEAPONS: RUNTIME_CATALOG.signature_weapons || {},
+    LOOT_320: RUNTIME_CATALOG.loot_320 || {},
+    MARKET_EVENTS: RUNTIME_CATALOG.market_events || [],
+    META: RUNTIME_CATALOG.meta_economy || {},
+    TERMINAL_MODELS,
+    TERMINAL_SYSTEM: RUNTIME_CATALOG.terminal_system || {},
+    HELMETS,
+    ARMORS,
+    MEDS,
+    STIMS,
+    REPAIRS,
+    VOUCHERS
+  };
+  NS.TERMINAL_MODELS = TERMINAL_MODELS;
+   
+  try {
+    if (NS.gunsmith && typeof NS.gunsmith.registerItems === 'function') NS.gunsmith.registerItems();
+    if (hostWin.dispatchEvent && hostWin.Event) hostWin.dispatchEvent(new hostWin.Event('fe2049:catalog-ready'));
+  } catch (_) {}
+
+  
+
+  const CARRY = ['战术胸挂', '腰封腿包', '战术背包'];
+  NS.CARRY = CARRY;
+  NS.containerLayout = function containerLayout(state, container) {
+    const p = state && state.Player;
+    if (!p) return null;
+    if (container === '战术胸挂') return p.装备 && p.装备.胸挂 ? RIGS[p.装备.胸挂] || null : null;
+    if (container === '战术背包') return p.装备 && p.装备.背包 ? BAGS[p.装备.背包] || null : null;
+    if (container === '腰封腿包') return POCKETS;
+    if (container === '载具货箱') {
+      const lv = Math.max(0, Math.min(3, Number(state.BlackSite && state.BlackSite.facilities && state.BlackSite.facilities.bay_logistics && state.BlackSite.facilities.bay_logistics.level) || 0));
+      return TRUNK_LAYOUTS[lv] || VEHICLE_TRUNK;
+    }
+    if (container === '安全屋储物') {
+      const lv = Math.max(0, Math.min(3, Number(state.BlackSite && state.BlackSite.facilities && state.BlackSite.facilities.vault_stash && state.BlackSite.facilities.vault_stash.level) || 0));
+      return SAFEHOUSE_LAYOUTS[lv] || SAFEHOUSE_STORE;
+    }
+    if (container === '组织或公司库') {
+      if (state.PMC && state.PMC.已注册) return ORG_LAYOUTS.pmc;
+      if (state.Career && state.Career.当前态 === '编内干员') return ORG_LAYOUTS.org;
+      return null;
+    }
+    return null;
+  };
+
+   
+  const BASE_WEAPON_FOOTPRINT = {
+    'MPL-1': [2, 1], 'G26-X': [2, 1], 'G18C Gen6': [2, 1], 'P365-Flux49': [2, 1], 'FN-57 Mk5': [2, 1], 'HK45CT': [2, 1], 'M49-Magnum': [2, 1],
+    'MP7A5': [3, 2], 'Vector-49': [3, 2], 'MPX-SD': [3, 2], 'VPO-135M': [3, 2], 'MP5SD6': [3, 2], 'PP-19-01M': [3, 2], 'QCQ-241': [3, 2], 'FN P90 TR': [3, 2],
+    'MK18-49': [4, 2], 'QBZ-242C': [4, 2], 'ASH-12.7M': [4, 2], 'OP-SKS': [4, 2], 'AUG A4': [4, 2], 'SA58 OSW': [4, 2], 'MCX Spear-LT': [4, 2], 'ASM Val': [4, 2],
+    'HK-437': [5, 2], 'M4A4-49': [5, 2], 'K16A3': [5, 2], 'QBZ-241': [5, 2], 'AK-29M': [5, 2], 'AK-74M3': [5, 2], 'AK-12M2': [5, 2], 'Mk47 Resolute': [5, 2],
+    'SIG-49 Spear-C': [5, 2], 'SCAR-H Mk22': [5, 2], 'VSSM Vintorez': [5, 2], 'MP-155 Ultima': [5, 2], 'Saiga-12K-030': [5, 2], 'M4-Super90': [5, 2], 'KS-23M4': [5, 2],
+    'QBU-241': [6, 2], 'SR-25M4': [6, 2], 'SVCh-49': [6, 2], 'Mk14 Mod 1 EBR': [6, 2], 'RPK-49': [6, 2], 'Mk46 Mod 2': [6, 2],
+    'XM250-L': [6, 2], 'M700 PCR': [6, 2], 'AXMC-49': [6, 2], 'ORSIS-T5000M': [6, 2],
+    'KSVK-49': [7, 2]
+  };
+  const SORTED_PLATFORM_KEYS = Object.keys(BASE_WEAPON_FOOTPRINT).sort((a, b) => b.length - a.length);
+
+  function resolvePlatformForFootprint(w) {
+    if (!w) return null;
+    if (typeof w === 'string') {
+      if (BASE_WEAPON_FOOTPRINT[w]) return w;
+      const sig = (NS.CATALOG && NS.CATALOG.SIG_WEAPONS && NS.CATALOG.SIG_WEAPONS[w]) || null;
+      const txt = sig ? sig.name : w;
+      return SORTED_PLATFORM_KEYS.find(pid => txt.includes(pid)) || null;
+    }
+    if (w.platformId && BASE_WEAPON_FOOTPRINT[w.platformId]) return w.platformId;
+    const sig = w.sigCode && NS.CATALOG && NS.CATALOG.SIG_WEAPONS && NS.CATALOG.SIG_WEAPONS[w.sigCode];
+    const txt = String((sig && sig.name) || w.name || w.platformId || '');
+    return SORTED_PLATFORM_KEYS.find(pid => txt.includes(pid)) || null;
+  }
+
+  NS.weaponFootprint = function weaponFootprint(w) {
+    if (w && typeof w === 'object' && (w.family === 'MELEE' || w.platformId === 'KNIFE-TAC' || w.platformId === 'KNIFE-HF' || w.archetype === 'melee')) {
+      return { w: 1, h: 2, cells: 2 };
+    }
+    if (typeof w === 'string' && (w === 'KNIFE-TAC' || w === 'KNIFE-HF')) return { w: 1, h: 2, cells: 2 };
+    if (NS.gunsmith && typeof NS.gunsmith.calcFootprint === 'function') {
+      const fp = NS.gunsmith.calcFootprint(w);
+      if (fp && fp.w > 0 && fp.h > 0) return { w: fp.w, h: fp.h, cells: fp.w * fp.h };
+    }
+    const pid = resolvePlatformForFootprint(w);
+    const att = (w && typeof w === 'object' && w.attachments && typeof w.attachments === 'object' && Object.keys(w.attachments).length) ? w.attachments : null;
+    let fw = 5, fh = 2;
+    let isPistol = false, hasBrace = false, isPdw = false;
+    if (pid) {
+      if (pid === 'P365-Flux49') {
+        hasBrace = att ? att.stock !== 'pis_brace_none' : true;
+        [fw, fh] = hasBrace ? [3, 2] : [2, 1];
+        isPistol = !hasBrace;
+      } else {
+        [fw, fh] = BASE_WEAPON_FOOTPRINT[pid];
+        isPistol = pid === 'G26-X' || pid === 'FN-57 Mk5' || pid === 'M49-Magnum';
+        isPdw = pid === 'MP7A5' || pid === 'Vector-49' || pid === 'MPX-SD';
+      }
+    } else {
+      const arch = String((w && w.archetype) || '').toLowerCase();
+      const nm = String((typeof w === 'string' ? w : (w && w.name)) || '');
+      if (arch === 'pistol' || arch === 'revolver' || /手枪|左轮|P365|Makarov|手炮/.test(nm)) { fw = 2; fh = 1; isPistol = true; }
+      else if (arch === 'smg' || /微冲|冲锋|AK-74U|弩/.test(nm)) { fw = 3; fh = 2; isPdw = true; }
+      else if (/反器材/.test(nm)) { fw = 7; fh = 2; }
+      else if (arch === 'dmr' || arch === 'lmg' || arch === 'sniper' || /狙击|机枪/.test(nm)) { fw = 6; fh = 2; }
+      else { fw = 5; fh = 2; }
+    }
+    if (att) {
+      let wDelta = 0;
+      const mzId = String(att.muzzle || '');
+      if (/(supp|heavy|oilcan)/i.test(mzId)) wDelta += 1;
+      const brId = String(att.barrel || '');
+      if (/(185|190|22|20|30|65|8)/.test(brId) && !/(105|115|13|14|16|45|55|short|saw|std|thread|comp|8sd)/i.test(brId)) {
+        if (pid !== 'QBU-241' && pid !== 'RPK-49' && pid !== 'ORSIS-T5000M' && pid !== 'SR-25M4' && pid !== 'XM250-L') wDelta += 1;
+      } else if (/(105|115|10|short|saw)/i.test(brId)) {
+        if (pid !== 'MK18-49' && pid !== 'QBZ-242C') wDelta -= 1;
+      }
+      const stId = String(att.stock || '');
+      if (pid !== 'P365-Flux49' && stId) {
+        if (/(cap|skel|fold)/i.test(stId) && stId !== 'smg_stock_fold' && stId !== 'scar_stock_std') wDelta -= 1;
+      }
+      const magId = String(att.mag || '');
+      const ubId = String(att.underbarrel || '');
+      const effMag = Number(w && w.magMax) || 0;
+      if (effMag >= 60 || /(drum|100|200|_75|_50)/i.test(magId) || ubId === 'ub_m320' || ubId === 'ub_gp49') {
+        fh = Math.min(3, fh + 1);
+      }
+      const minW = isPistol ? 2 : hasBrace ? 3 : isPdw ? 2 : 3;
+      const maxW = isPistol ? 3 : hasBrace ? 4 : isPdw ? 5 : 7;
+      fw = Math.max(minW, Math.min(maxW, fw + wDelta));
+      fh = Math.max(1, Math.min(3, fh));
+    }
+    return { w: fw, h: fh, cells: fw * fh };
+  };
+
+  function weaponAllowedInContainer(w, container) {
+    if (!w) return false;
+    if (w.family === 'MELEE' || w.platformId === 'KNIFE-TAC' || w.platformId === 'KNIFE-HF' || w.archetype === 'melee') return false;
+    if (container === '战术背包' || container === '载具货箱' || container === '安全屋储物' || container === '组织或公司库') return true;
+    const fp = NS.weaponFootprint(w);
+    const isCompactPistol = fp.h === 1 && fp.w <= 3;
+    if (container === '战术胸挂') return isCompactPistol;
+    return false;
+  }
+
+  const REGION_NAMES = {
+    R1: '新科尔基斯特区', R2: '白鲸湾科工半岛', R3: '格奥尔基老城区',
+    R4: '红锚自由港湾', R5: '沃尔科夫工业带', R6: '北境喀拉山脉',
+    R7: '灰河停火战区', R8: '萨尔马特油原', R9: '科尔基斯南岸'
+  };
+  const NODE_NAMES = {
+    L01: '水星联合交易所总行大厦',
+    L05: '白十字国际创伤医疗总院',
+    L07: '银湾樱松馆',
+    L20: '水星交易所白鲸湾分店',
+    L22: '弹壳酒吧',
+    L23: '水星交易所格奥尔基分店',
+    L26: '黑铁私人军械与改枪工坊',
+    L27: '克拉拉私人创伤外科诊室',
+    L30: '海鸥公寓安全屋',
+    L31: '老城拳场',
+    L33: '三号浮船坞',
+    L35: '暗拍仓',
+    L38: '红锚地下军火鬼市',
+    L39: '水星交易所红锚分店',
+    L40: '暗箱芯片伪造洗码房',
+    L41: '红锚深水港货运区',
+    L43: '克拉托沃车轮驿站',
+    L49: '灰港石化',
+    L61: '灰河盐滩',
+    L63: '河滩无人区',
+    L77: '圣棘山要塞大修道院',
+    L80: '南岸营救分队据点'
+  };
+  const NODE_KEYWORD_CODES = [
+    [/水星.*总行|总行大厦/, 'L01'],
+    [/水星.*白鲸/, 'L20'],
+    [/水星.*(?:格奥尔基|老城)/, 'L23'],
+    [/水星.*红锚/, 'L39'],
+    [/白十字.*总院|使馆山总院/, 'L05'],
+    [/樱松馆/, 'L07'],
+    [/弹壳酒吧/, 'L22'],
+    [/黑铁.*(?:工坊|军械)/, 'L26'],
+    [/克拉拉.*诊/, 'L27'],
+    [/海鸥公寓/, 'L30'],
+    [/老城拳场/, 'L31'],
+    [/三号浮船坞/, 'L33'],
+    [/暗拍仓/, 'L35'],
+    [/红锚.*鬼市|地下军火鬼市/, 'L38'],
+    [/暗箱.*(?:洗码|芯片)/, 'L40'],
+    [/红锚深水港/, 'L41'],
+    [/克拉托沃|车轮.*驿站/, 'L43'],
+    [/灰港石化/, 'L49'],
+    [/灰河盐滩/, 'L61'],
+    [/河滩无人区|十里铺/, 'L63'],
+    [/圣棘山/, 'L77'],
+    [/南岸营救/, 'L80']
+  ];
+  const MERCURY_BRANCH_CODES = new Set(['L01', 'L20', 'L23', 'L39']);
+  const WORKSHOP_NODE_CODES = new Set(['L26', 'L38', 'L40']);
+
+  function isLeavingNode(raw) {
+    return /(?:前往|去往|门外|途中|路上|赶往)/.test(String(raw || ''));
+  }
+  NS.isLeavingNode = isLeavingNode;
+
+  function resolveNodeCode(raw) {
+    const text = String(raw || '').trim();
+    if (!text) return '';
+    const m = text.toUpperCase().match(/(?:^|[^A-Z0-9])([LJ]\d{2})(?=$|[\s\-·（(]|[^\dA-Za-z])/);
+    if (m) return m[1];
+    for (const [re, code] of NODE_KEYWORD_CODES) {
+      if (re.test(text)) return code;
+    }
+    return '';
+  }
+  NS.resolveNodeCode = resolveNodeCode;
+
+  function cleanNodeLabel(raw) {
+    return String(raw || '')
+      .trim()
+      .replace(/^[LJ]\d{2}[\s\-·]*/i, '')
+      .replace(/[（(][^（）()]*[）)]/g, '')
+      .trim();
+  }
+
+  NS.isAtMercuryBranch = function isAtMercuryBranch(state) {
+    const s = state || (NS.getState && NS.getState());
+    const F = s && s.FieldState;
+    if (!F || F.行踪状态 === '交火中') return false;
+    const raw = String(F.所在节点 || '').trim();
+    if (!raw || isLeavingNode(raw)) return false;
+    const code = resolveNodeCode(raw);
+    if (code && MERCURY_BRANCH_CODES.has(code)) return true;
+    return /水星(?:联合)?交易所|水星(?:总行|分店|交易行|柜台)/.test(raw);
+  };
+
+  NS.isAtWorkshopNode = function isAtWorkshopNode(raw) {
+    const text = String(raw || '').trim();
+    if (!text || isLeavingNode(text)) return false;
+    const code = resolveNodeCode(text);
+    if (code && WORKSHOP_NODE_CODES.has(code)) return true;
+    return /(?:工坊|电台铺|维修|修配|修理|暗箱|铁匠巷|无线电铺|电子铺|技师|修机)/.test(text);
+  };
+
+  NS.matchesSafehouse = function matchesSafehouse(state, curNodeRaw) {
+    const fin = state && state.Player && state.Player.财务与保障;
+    const sf = fin && fin.安全屋;
+    if (!sf) return false;
+    const sfId = String(sf.节点ID || '').trim();
+    const sfTier = String(sf.档位 || '').trim();
+    const hasHome = !!((sfId && sfId !== '无') || (sfTier && sfTier !== '无'));
+    if (!hasHome) return false;
+    const curRaw = String(curNodeRaw != null ? curNodeRaw : (state.FieldState && state.FieldState.所在节点) || '').trim();
+    if (!curRaw || isLeavingNode(curRaw)) return false;
+    const curCode = resolveNodeCode(curRaw);
+    const safeCode = resolveNodeCode(sfId) || resolveNodeCode(sfTier);
+    if (curCode && safeCode && curCode === safeCode) return true;
+    const curClean = cleanNodeLabel(curRaw);
+    const safeIdClean = cleanNodeLabel(sfId);
+    const tierClean = cleanNodeLabel(sfTier);
+    const tierCore = tierClean.replace(/(?:\d+[A-Z]?室|\d+号楼|单间|套间|套房|公寓房|安全屋|藏身处)$/g, '').trim();
+    if (safeIdClean.length >= 2 && (curClean.includes(safeIdClean) || safeIdClean.includes(curClean))) return true;
+    if (tierCore.length >= 2 && (curClean.includes(tierCore) || tierCore.includes(curClean))) return true;
+    if (/安全屋|藏身处/.test(curClean) && (!safeCode || !curCode)) return true;
+    return false;
+  };
+  function formatRegionLabel(region) {
+    const k = String(region || '').trim();
+    return REGION_NAMES[k] || k;
+  }
+  function formatNodeLabel(node, fallbackFullNode) {
+    const raw = String(node || '').trim();
+    if (!raw) return '未知地点';
+    const stripped = raw.replace(/^[LJ]\d{2}[\s\-·]*/i, '').trim();
+    if (stripped) return stripped;
+    const code = resolveNodeCode(raw) || raw.split(/\s+/)[0];
+    if (fallbackFullNode) {
+      const fullStr = String(fallbackFullNode).trim();
+      if (fullStr.startsWith(code)) {
+        const fromFull = fullStr.replace(/^[LJ]\d{2}[\s\-·]*/i, '').trim();
+        if (fromFull) return fromFull;
+      }
+    }
+    return NODE_NAMES[code] || raw;
+  }
+
+  NS.vehicleStatus = function vehicleStatus(state) {
+    const s = state || NS.getState();
+    const curNodeFull = String((s && s.FieldState && s.FieldState.所在节点) || '');
+    const curCode = resolveNodeCode(curNodeFull);
+    const curNode = curCode || curNodeFull.split(' ')[0];
+    const veh = s && s.Player && s.Player.财务与保障 && s.Player.财务与保障.载具;
+    const model = veh && veh.型号 ? String(veh.型号).trim() : '';
+    const hasVehicle = !!(veh && model && model !== '无');
+    if (!hasVehicle) {
+      return {
+        hasVehicle: false,
+        model: '',
+        parkedNode: '',
+        curNode,
+        sameNode: false,
+        atVehicle: false,
+        distanceState: '无载具',
+        reason: '当前没有可用载具'
+      };
+    }
+    const parkedRaw = String(veh.当前停放节点 || '').trim();
+    const parkedCode = resolveNodeCode(parkedRaw);
+    const parkedNode = parkedCode || parkedRaw.split(' ')[0];
+    let sameNode = false;
+    if (curCode && parkedCode) sameNode = curCode === parkedCode;
+    else if (curNode && parkedNode && curNode === parkedNode) sameNode = true;
+    else if (!curCode || !parkedCode) {
+      const curClean = cleanNodeLabel(curNodeFull);
+      const parkedClean = cleanNodeLabel(parkedRaw);
+      if (curClean.length >= 2 && parkedClean.length >= 2 && !isLeavingNode(curNodeFull)) {
+        sameNode = curClean === parkedClean || curClean.includes(parkedClean) || parkedClean.includes(curClean);
+      }
+    }
+    let atVehicle = false;
+    let distanceState = '异地';
+    if (!sameNode) {
+      atVehicle = false;
+      distanceState = '异地';
+    } else if (veh.人物在旁 === false || veh.距离态 === '同节点远离') {
+      atVehicle = false;
+      distanceState = '同节点远离';
+    } else {
+      atVehicle = true;
+      distanceState = '车旁';
+    }
+    const parkedLabel = formatNodeLabel(veh.当前停放节点, curNodeFull);
+    const curLabel = formatNodeLabel(curNodeFull);
+    const reason = atVehicle
+      ? `载具停放在${parkedLabel}且人物就在车旁，可存取货箱`
+      : sameNode
+        ? `载具停放在${parkedLabel}，但人物已远离车旁进入室内/目标区，无法直接存取货箱`
+        : `载具停放在${parkedLabel || '其他地点'}，不在当前位置（${curLabel || '未知'}），无法存取货箱`;
+    return { hasVehicle, model, parkedNode, curNode, sameNode, atVehicle, distanceState, reason };
+  };
+
+  NS.setVehicleProximity = function setVehicleProximity(stateOrNull, distanceState, parkedNode) {
+    const explicit = stateOrNull && typeof stateOrNull === 'object' ? stateOrNull : null;
+    const s = explicit || NS.getState();
+    const fin = s && s.Player && s.Player.财务与保障;
+    const veh = fin && fin.载具;
+    if (!veh || !veh.型号 || veh.型号 === '无') {
+      return { ok: false, msg: '当前没有可用载具。' };
+    }
+    const curNodeFull = String((s.FieldState && s.FieldState.所在节点) || '');
+    const curNode = curNodeFull.split(' ')[0];
+    const cleanParked = parkedNode ? String(parkedNode).split(' ')[0] : '';
+    if (distanceState === '车旁') {
+      veh.当前停放节点 = cleanParked || curNode || veh.当前停放节点;
+      veh.人物在旁 = true;
+      veh.距离态 = '车旁';
+    } else if (distanceState === '同节点远离') {
+      veh.当前停放节点 = cleanParked || curNode || veh.当前停放节点;
+      veh.人物在旁 = false;
+      veh.距离态 = '同节点远离';
+    } else if (distanceState === '异地') {
+      veh.当前停放节点 = cleanParked || (curNode === 'L26' ? 'L30' : 'L26');
+      veh.人物在旁 = false;
+      veh.距离态 = '异地';
+    } else {
+      return { ok: false, msg: '无效的载具距离态，仅支持：车旁、同节点远离、异地。' };
+    }
+    const vs = NS.vehicleStatus(s);
+    const parkedLabel = formatNodeLabel(veh.当前停放节点, curNodeFull);
+    const msg = `载具状态已更新：${veh.型号} 停放于${parkedLabel}（${vs.distanceState}）。`;
+    if (!explicit || NS.isCurrentView?.(explicit)) NS.saveState(s, msg);
+    return { ok: true, msg };
+  };
+
+  NS.containerAccessible = function containerAccessible(state, container) {
+    if (!state || !state.Player || !state.FieldState) return false;
+    const node = String(state.FieldState.所在节点 || '').split(' ')[0];
+    const fin = state.Player.财务与保障 || {};
+    if (container === '载具货箱') {
+      const vs = NS.vehicleStatus(state);
+      if (!vs.hasVehicle || !vs.atVehicle) return false;
+      return true;
+    }
+    if (container === '安全屋储物') return NS.matchesSafehouse(state, state.FieldState.所在节点);
+    if (container === '组织或公司库') return !!((state.Career && state.Career.当前态 === '编内干员') || (state.PMC && state.PMC.已注册));
+    return true;
+  };
+
+  function pouchOf(layout, pouchId) {
+    return layout ? layout.pouches.find(p => p.id === pouchId) : null;
+  }
+
+  function occupancy(state, container, pouchId, ignoreKey) {
+    const layout = NS.containerLayout(state, container);
+    const pouch = pouchOf(layout, pouchId);
+    if (!pouch) return null;
+    const grid = Array.from({ length: pouch.h }, () => Array(pouch.w).fill(null));
+    (state.Inventory.Items || []).forEach(it => {
+      if (!it || it.uid === ignoreKey || it.container !== container || it.pouch !== pouchId) return;
+      for (let dy = 0; dy < it.h; dy++) for (let dx = 0; dx < it.w; dx++) {
+        if (grid[it.y + dy] && it.x + dx < pouch.w) grid[it.y + dy][it.x + dx] = it.uid;
+      }
+    });
+    (state.Inventory.Weapons || []).forEach(wp => {
+      if (!wp || wp.wId === ignoreKey || wp.位置 !== container || !wp.pouch || wp.pouch !== pouchId) return;
+      const fp = (wp.w && wp.h) ? { w: wp.w, h: wp.h } : NS.weaponFootprint(wp);
+      const ww = wp.w || (wp.rot ? fp.h : fp.w);
+      const wh = wp.h || (wp.rot ? fp.w : fp.h);
+      const wx = Number(wp.x) || 0, wy = Number(wp.y) || 0;
+      for (let dy = 0; dy < wh; dy++) for (let dx = 0; dx < ww; dx++) {
+        if (grid[wy + dy] && wx + dx < pouch.w) grid[wy + dy][wx + dx] = wp.wId;
+      }
+    });
+    return { grid, pouch };
+  }
+
+  function fits(occ, x, y, w, h) {
+    if (!occ) return false;
+    if (x < 0 || y < 0 || x + w > occ.pouch.w || y + h > occ.pouch.h) return false;
+    for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) if (occ.grid[y + dy][x + dx]) return false;
+    return true;
+  }
+
+  NS.canPlace = function canPlace(state, uid, container, pouchId, x, y, w, h) {
+    return fits(occupancy(state, container, pouchId, uid), x, y, w, h);
+  };
+
+  NS.canPlaceWeapon = function canPlaceWeapon(state, wId, container, pouchId, x, y, w, h) {
+    const s = state || NS.getState();
+    const wp = s && s.Inventory && (s.Inventory.Weapons || []).find(item => item && item.wId === wId);
+    if (wp) {
+      if (!weaponAllowedInContainer(wp, container)) return false;
+    } else if (container === '腰封腿包' || (container === '战术胸挂' && !(Math.min(w, h) === 1 && Math.max(w, h) <= 3))) {
+      return false;
+    }
+    return fits(occupancy(s, container, pouchId, wId), x, y, w, h);
+  };
+
+  function tryPlaceAt(state, ignoreKey, container, pouchId, x, y, baseW, baseH, preferRot) {
+    const layout = NS.containerLayout(state, container);
+    const pouch = pouchOf(layout, pouchId);
+    if (!pouch) return null;
+    const occ = occupancy(state, container, pouchId, ignoreKey);
+    const r1 = !!preferRot;
+    const w1 = r1 ? baseH : baseW, h1 = r1 ? baseW : baseH;
+    const r2 = !r1;
+    const w2 = r2 ? baseH : baseW, h2 = r2 ? baseW : baseH;
+    const orients = baseW === baseH ? [[w1, h1, r1]] : [[w1, h1, r1], [w2, h2, r2]];
+    const tx = Math.max(0, Number(x) || 0);
+    const ty = Math.max(0, Number(y) || 0);
+    for (const [tw, th, trot] of orients) {
+      if (pouch.w < tw || pouch.h < th) continue;
+      if (fits(occ, tx, ty, tw, th)) {
+        return { pouch: pouchId, x: tx, y: ty, w: tw, h: th, rot: trot, autoRotated: trot !== r1 };
+      }
+      const cx = Math.max(0, Math.min(tx, pouch.w - tw));
+      const cy = Math.max(0, Math.min(ty, pouch.h - th));
+      if ((cx !== tx || cy !== ty) && fits(occ, cx, cy, tw, th)) {
+        return { pouch: pouchId, x: cx, y: cy, w: tw, h: th, rot: trot, autoRotated: trot !== r1 };
+      }
+    }
+    return null;
+  }
+
+   
+  NS.findSlot = function findSlot(state, container, baseW, baseH, ignoreKey) {
+    const layout = NS.containerLayout(state, container);
+    if (!layout) return null;
+    const orients = baseW === baseH ? [[baseW, baseH, false]] : [[baseW, baseH, false], [baseH, baseW, true]];
+    for (const p of layout.pouches) {
+      const occ = occupancy(state, container, p.id, ignoreKey);
+      for (const [w, h, rot] of orients) {
+        for (let y = 0; y <= p.h - h; y++) for (let x = 0; x <= p.w - w; x++) {
+          if (fits(occ, x, y, w, h)) return { pouch: p.id, x, y, w, h, rot };
+        }
+      }
+    }
+    return null;
+  };
+
+   
+  function findSlotIn(state, order, w, h, ignoreKey) {
+    for (const c of order) {
+      if (!NS.containerAccessible(state, c)) continue;
+      const slot = NS.findSlot(state, c, w, h, ignoreKey);
+      if (slot) return Object.assign({ container: c }, slot);
+    }
+    return null;
+  }
+  NS.findSlotIn = findSlotIn;
+
+  
+
+  let uidSeq = 1;
+  function nextUid(prefix) { return (prefix || 'it') + (Date.now() % 1e7).toString(36) + (uidSeq++).toString(36); }
+  const clone = o => JSON.parse(JSON.stringify(o));
+  NS.cloneState = clone;
+
+   
+  function fullDur(def) {
+    if (!def) return null;
+    if (def.durMax) return def.durMax;
+    if (def.cat === 'armor' || def.cat === 'helmet') return def.durability;
+    return null;
+  }
+
+  function makeItem(id, container, qty, extra) {
+    let def = ITEM_DB[id];
+    if (!def && typeof id === 'string' && id.startsWith('ATT:') && NS.gunsmith && typeof NS.gunsmith.registerItems === 'function') {
+      try { NS.gunsmith.registerItems(); } catch (_) {}
+      def = ITEM_DB[id];
+    }
+    if (!def) throw new Error('未知物品 ' + id);
+    const it = Object.assign({ uid: nextUid(), id, qty: qty || 1, container, pouch: null, x: 0, y: 0, w: def.w, h: def.h, rot: false }, extra || {});
+    const full = fullDur(def);
+    if (full) {
+      it.qty = 1;  
+      if (def.cat === 'armor' || def.cat === 'helmet') {
+        it.durMax = Math.min(full, it.durMax != null ? it.durMax : full);
+        it.dur = Math.max(0, Math.min(it.durMax, it.dur != null ? it.dur : it.durMax));
+      } else {
+        it.dur = Math.max(0, Math.min(full, it.dur != null ? it.dur : full));
+      }
+    }
+    return it;
+  }
+  NS.makeItem = makeItem;
+
+  function autoPlaceAll(state) {
+    const pending = (state.Inventory.Items || []).filter(it => !it.pouch);
+    pending.sort((a, b) => (b.w * b.h) - (a.w * a.h));
+    pending.forEach(it => {
+      const def = ITEM_DB[it.id] || { w: it.w || 1, h: it.h || 1 };
+      const slot = NS.findSlot(state, it.container, def.w, def.h, it.uid);
+      if (slot) Object.assign(it, { pouch: slot.pouch, x: slot.x, y: slot.y, w: slot.w, h: slot.h, rot: slot.rot });
+    });
+    state.Inventory.Items = (state.Inventory.Items || []).filter(it => it.pouch);
+  }
+
+  function createBlackSiteDefaults() {
+    return {
+      facilities: {
+        bench_ammo: { level: 0, upgrading: null },
+        bench_armor: { level: 0, upgrading: null },
+        station_med: { level: 0, upgrading: null },
+        center_intel: { level: 0, upgrading: null },
+        vault_stash: { level: 0, upgrading: null },
+        bay_logistics: { level: 0, upgrading: null }
+      }
+    };
+  }
+
+  function createEconomyDefaults(nowMin) {
+    const t = Number.isFinite(nowMin) ? nowMin : 149615;
+    return {
+      version: 1,
+      lastProcessedAt: t,
+      jobs: [],
+      pendingPickups: [],
+      contracts: [],
+      factionBudgets: {},
+      contractRep: {},
+      quotaUsed: {},
+      consignments: [],
+      serviceSlots: [],
+      activeBuffs: [],
+      receipts: {},
+      exchangeWindowKey: '',
+      exchangeOverrides: {},
+      lastBudgetDay: '',
+      委托板: [],
+      委托板刷新时间: 0
+    };
+  }
+
+  function deepFill(target, defaults) {
+    if (!target || typeof target !== 'object' || Array.isArray(target)) return target;
+    Object.keys(defaults).forEach(k => {
+      const dv = defaults[k];
+      const tv = target[k];
+      if (tv === undefined || tv === null) {
+        target[k] = clone(dv);
+      } else if (dv && typeof dv === 'object' && !Array.isArray(dv) && typeof tv === 'object' && !Array.isArray(tv)) {
+        deepFill(tv, dv);
+      }
+    });
+    return target;
+  }
+
+  
+
+  function _svg40(inner) {
+    return `<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
+  }
+
+  const SKILL_ICON_CORE = {
+    ult_breach_thermo: _svg40('<path d="M18 6v28"/><path d="M5 17h9l4 3-4 3H5z"/><path d="M8 17v6M11 17v6"/><path d="M21 20l13-7M21 20l14 0M21 20l13 7"/><path d="M25 14c3 2 3 10 0 12" stroke-opacity=".75"/>'),
+    ult_chain_flash: _svg40('<path d="M7 31L19 20L32 9" stroke-dasharray="2.5 2"/><circle cx="10" cy="28" r="3.5"/><circle cx="20" cy="19" r="3.5"/><circle cx="30" cy="10" r="3.5"/><path d="M20 12v-3M27 19h3M13 19h-3M20 26v3"/>'),
+    ult_adren_pump: _svg40('<rect x="8" y="8" width="9" height="19" rx="2"/><rect x="23" y="8" width="9" height="19" rx="2"/><path d="M12.5 5v3M27.5 5v3M12.5 27v4h15v-4"/><path d="M6 34h8l3-5 4 8 3-6 2 3h8"/>'),
+    ult_zipline_gun: _svg40('<path d="M6 28l9-6 3 4-9 6z"/><path d="M15 22l18-13"/><path d="M29 7l5 2-2 5"/><circle cx="23" cy="16" r="2.2"/><path d="M23 18.5v7l-3 3"/>'),
+    ult_shock_bolt: _svg40('<path d="M6 32L29 9"/><path d="M23 8h7v7"/><path d="M6 27l5 5M10 23l5 5"/><path d="M22 21l5-2-3 6 6-2M14 14l4-4 1 5 4-3" stroke-width="1.4"/>'),
+    ult_sonic_decoy: _svg40('<polygon points="11,29 16,17 21,29"/><circle cx="16" cy="25" r="1.5"/><path d="M24 12a9 9 0 0 1 0 16M28 9a14 14 0 0 1 0 22"/><circle cx="28" cy="15" r="2.5"/><path d="M25 25c0-3 6-3 6 0"/>'),
+    ult_rail_rifle: _svg40('<path d="M4 17h18v6H4z"/><path d="M8 14v9M13 14v9M18 14v9"/><path d="M26 7v26" stroke-width="2"/><path d="M22 20h14"/><path d="M32 16l4 4-4 4"/>'),
+    ult_spec_hijack: _svg40('<rect x="6" y="10" width="13" height="22" rx="1.5"/><path d="M9 15h7M9 19h5"/><path d="M10 10V6M15 10V7"/><path d="M23 11h11v11H23z" stroke-dasharray="3 2"/><path d="M25 17h3l2-3 2 6 2-3"/>'),
+    ult_rc_demo: _svg40('<rect x="7" y="22" width="26" height="8" rx="4"/><circle cx="12" cy="26" r="2"/><circle cx="20" cy="26" r="2"/><circle cx="28" cy="26" r="2"/><path d="M12 22l4-7h9l4 7"/><path d="M26 15V7M23 9a5 5 0 0 1 6 0"/>'),
+    ult_aps_turret: _svg40('<path d="M20 20l-9 13M20 20l9 13M20 20v13"/><rect x="15" y="15" width="10" height="6" rx="1"/><path d="M8 18a12 12 0 0 1 24 0" stroke-dasharray="3 2"/><path d="M28 8l-4 4M24 8l4 4"/>'),
+    ult_foam_wall: _svg40('<path d="M5 24h10l3-4H5zM9 24l-2 7"/><polygon points="22,12 27,9 32,12 32,18 27,21 22,18"/><polygon points="22,22 27,19 32,22 32,28 27,31 22,28"/><path d="M18 20h4"/>'),
+    ult_loiter_at: _svg40('<path d="M9 10l12 12"/><path d="M6 17l13-5M17 6l-5 13"/><circle cx="27" cy="27" r="7"/><path d="M27 17v4M27 33v4M17 27h4M33 27h4"/>'),
+    ult_med_drone: _svg40('<path d="M8 12h8M24 12h8M12 12l4 6M28 12l-4 6"/><rect x="14" y="16" width="12" height="8" rx="2"/><path d="M20 18v4M18 20h4"/><path d="M16 26l-3 7M20 26v8M24 26l3 7" stroke-dasharray="2 2"/>'),
+    ult_dual_smoke: _svg40('<path d="M8 29c-2-4 1-9 5-9 1-4 6-6 10-4 4-2 9 1 9 6 2 2 1 7-3 7H8z"/><path d="M6 12h28M10 16h20" stroke-dasharray="4 2"/><path d="M14 25l12-8"/>'),
+    ult_stim_pistol: _svg40('<path d="M6 18h14l2 4H10l-2 9H5l2-9"/><path d="M10 15h8v3h-8z"/><path d="M23 20h11M30 17l4 3-4 3"/><path d="M29 10v5M26.5 12.5h5"/>'),
+    ult_cs_smoke: _svg40('<rect x="14" y="13" width="12" height="19" rx="2"/><path d="M17 13V9h6v4M14 19h12"/><path d="M8 18a12 12 0 0 1 4-9M32 18a12 12 0 0 0-4-9M7 25c2 4 5 6 7 7M33 25c-2 4-5 6-7 7" stroke-dasharray="2.5 2"/>'),
+    custom: _svg40('<polygon points="20,6 24,15 34,16 26,23 28,33 20,28 12,33 14,23 6,16 16,15"/><circle cx="20" cy="20" r="3"/>'),
+    none: _svg40('<circle cx="20" cy="20" r="12" stroke-dasharray="3 2"/><path d="M12 28L28 12"/>')
+  };
+
+  const AUG_ICON_CORE = {
+    aug_none: _svg40('<path d="M12 8h5l3 4 3-4h5l3 7-3 3v14H12V18l-3-3z"/><path d="M15 21h10M15 26h10"/>'),
+    aug_jetpack: _svg40('<rect x="11" y="9" width="7" height="16" rx="2"/><rect x="22" y="9" width="7" height="16" rx="2"/><path d="M18 14h4M18 20h4"/><path d="M12 28l2.5 5 2.5-5M23 28l2.5 5 2.5-5"/>'),
+    aug_servo_brace: _svg40('<path d="M7 26l9-9h14"/><circle cx="16" cy="17" r="3"/><path d="M10 30l8-8h13"/><path d="M26 11v12M31 13v8"/>'),
+    aug_spine_dragon: _svg40('<rect x="16" y="6" width="8" height="4" rx="1"/><rect x="15" y="12" width="10" height="4" rx="1"/><rect x="15" y="18" width="10" height="4" rx="1"/><rect x="16" y="24" width="8" height="4" rx="1"/><rect x="17" y="30" width="6" height="4" rx="1"/><path d="M11 14l4 0M25 14l4 0M11 20l4 0M25 20l4 0"/>'),
+    aug_laser_trip: _svg40('<rect x="6" y="13" width="8" height="14" rx="1"/><circle cx="10" cy="17" r="1.5"/><circle cx="10" cy="23" r="1.5"/><path d="M14 17h20M14 23h20" stroke-dasharray="3 2"/><path d="M34 11v18"/>'),
+    aug_thermal_cloak: _svg40('<path d="M20 7l9 6 4 19H7l4-19z"/><path d="M15 15c2 2 8 2 10 0"/><path d="M9 22h7M24 22h7M11 27h18" stroke-dasharray="3 2"/>'),
+    aug_fake_beacon: _svg40('<rect x="13" y="18" width="14" height="14" rx="2"/><path d="M17 18v-5M23 18v-5"/><path d="M11 12a7 7 0 0 1 6-5M29 12a7 7 0 0 0-6-5"/><circle cx="20" cy="25" r="2.5"/>'),
+    aug_hydro_legs: _svg40('<path d="M13 7v11l-3 15M27 7v11l3 15"/><rect x="11" y="14" width="4" height="9"/><rect x="25" y="14" width="4" height="9"/><path d="M13 10h14M17 25h6M20 22v6"/>'),
+    aug_thermite_cut: _svg40('<path d="M7 29l12-12 4 4-12 12z"/><path d="M19 17l6-6 4 4-6 6"/><path d="M29 11l4-4M31 15h4M25 7V4M30 21l3 3"/>'),
+    aug_arm_shield: _svg40('<path d="M11 8h18v15c0 6-9 10-9 10s-9-4-9-10z"/><rect x="15" y="13" width="10" height="3.5" rx=".5"/><path d="M15 21h10"/>'),
+    aug_auto_tq: _svg40('<rect x="8" y="14" width="24" height="12" rx="3"/><path d="M15 14v12M25 14v12"/><path d="M20 17v6M17 20h6"/><path d="M13 9h14M20 9v5"/>'),
+    aug_rescue_winch: _svg40('<circle cx="14" cy="14" r="7"/><circle cx="14" cy="14" r="2.5"/><path d="M19 19l9 9"/><path d="M28 24c4 0 5 4 2 7-2 2-5 1-5-2"/>'),
+    aug_faraday_box: _svg40('<rect x="8" y="10" width="24" height="20" rx="1.5"/><path d="M14 10v20M20 10v20M26 10v20M8 17h24M8 23h24" stroke-opacity=".55"/><path d="M6 34L34 6" stroke-width="2"/>'),
+    custom: _svg40('<polygon points="20,6 32,13 32,27 20,34 8,27 8,13"/><circle cx="20" cy="20" r="4"/><path d="M20 11v3M20 26v3M11 20h3M26 20h3"/>')
+  };
+
+  const SKILL_ICONS = {
+    role: {
+      突击: _svg40('<path d="M20 6l12 10-4 3-8-6-8 6-4-3z"/><path d="M20 16l10 8-3 3-7-5-7 5-3-3z"/><path d="M20 25v9"/>'),
+      侦察: _svg40('<path d="M6 20c4-7 9-10 14-10s10 3 14 10c-4 7-9 10-14 10S10 27 6 20z"/><circle cx="20" cy="20" r="4.5"/><path d="M20 5v4M20 31v4M5 20h4M31 20h4"/>'),
+      工程: _svg40('<polygon points="20,6 31,12 31,26 20,34 9,26 9,12"/><path d="M15 24l10-10"/><path d="M16 14h4v4M24 26h-4v-4"/>'),
+      支援: _svg40('<path d="M20 6l12 5v10c0 7-5 11-12 13-7-2-12-6-12-13V11z"/><path d="M20 13v12M14 19h12"/>'),
+      均衡: _svg40('<polygon points="20,6 34,20 20,34 6,20"/><circle cx="20" cy="20" r="4"/><path d="M20 10v6M20 24v6M10 20h6M24 20h6"/>')
+    },
+    skill: Object.assign({}, SKILL_ICON_CORE, {
+       
+      ult_thermite: SKILL_ICON_CORE.ult_breach_thermo,
+      ult_stun_chain: SKILL_ICON_CORE.ult_chain_flash,
+      ult_zipline: SKILL_ICON_CORE.ult_zipline_gun,
+      ult_shock_arrow: SKILL_ICON_CORE.ult_shock_bolt,
+      ult_decoy_squad: SKILL_ICON_CORE.ult_sonic_decoy,
+      ult_railgun: SKILL_ICON_CORE.ult_rail_rifle,
+      ult_ecm_hijack: SKILL_ICON_CORE.ult_spec_hijack,
+      ult_ads_turret: SKILL_ICON_CORE.ult_aps_turret,
+      ult_turret: SKILL_ICON_CORE.ult_aps_turret,
+      ult_loiter_drone: SKILL_ICON_CORE.ult_loiter_at,
+      ult_med_pistol: SKILL_ICON_CORE.ult_stim_pistol,
+      ult_tear_smoke: SKILL_ICON_CORE.ult_cs_smoke
+    }),
+    augment: Object.assign({}, AUG_ICON_CORE, {
+      aug_arm_brace: AUG_ICON_CORE.aug_servo_brace,
+      aug_spine: AUG_ICON_CORE.aug_spine_dragon,
+      aug_tripwire: AUG_ICON_CORE.aug_laser_trip,
+      aug_signal_lure: AUG_ICON_CORE.aug_fake_beacon,
+      aug_hydraulics: AUG_ICON_CORE.aug_hydro_legs,
+      aug_torch: AUG_ICON_CORE.aug_thermite_cut,
+      aug_auto_tourniquet: AUG_ICON_CORE.aug_auto_tq,
+      aug_winch: AUG_ICON_CORE.aug_rescue_winch
+    })
+  };
+  NS.SKILL_ICONS = SKILL_ICONS;
+
+  const SKILL_TIMINGS = {
+     
+    ult_breach_thermo: { cdSec: 30, durSec: 2 },
+    ult_thermite: { cdSec: 30, durSec: 2 },
+    ult_chain_flash: { cdSec: 22, durSec: 4 },
+    ult_stun_chain: { cdSec: 22, durSec: 4 },
+    ult_adren_pump: { cdSec: 25, durSec: 10 },
+    ult_zipline_gun: { cdSec: 20, durSec: 0 },
+    ult_zipline: { cdSec: 20, durSec: 0 },
+    ult_shock_bolt: { cdSec: 18, durSec: 8 },
+    ult_shock_arrow: { cdSec: 18, durSec: 8 },
+    ult_sonic_decoy: { cdSec: 20, durSec: 12 },
+    ult_decoy_squad: { cdSec: 20, durSec: 12 },
+    ult_rail_rifle: { cdSec: 35, durSec: 0 },
+    ult_railgun: { cdSec: 35, durSec: 0 },
+    ult_spec_hijack: { cdSec: 30, durSec: 10 },
+    ult_ecm_hijack: { cdSec: 30, durSec: 10 },
+    ult_rc_demo: { cdSec: 30, durSec: 15 },
+    ult_aps_turret: { cdSec: 28, durSec: 15 },
+    ult_ads_turret: { cdSec: 28, durSec: 15 },
+    ult_turret: { cdSec: 28, durSec: 15 },
+    ult_foam_wall: { cdSec: 22, durSec: 0 },
+    ult_loiter_at: { cdSec: 35, durSec: 12 },
+    ult_loiter_drone: { cdSec: 35, durSec: 12 },
+    ult_med_drone: { cdSec: 28, durSec: 12 },
+    ult_dual_smoke: { cdSec: 20, durSec: 12 },
+    ult_stim_pistol: { cdSec: 18, durSec: 8 },
+    ult_med_pistol: { cdSec: 18, durSec: 8 },
+    ult_cs_smoke: { cdSec: 22, durSec: 10 },
+    ult_tear_smoke: { cdSec: 22, durSec: 10 },
+     
+    aug_none: { cdSec: 0, durSec: 0 },
+    aug_jetpack: { cdSec: 12, durSec: 2 },
+    aug_servo_brace: { cdSec: 14, durSec: 8 },
+    aug_arm_brace: { cdSec: 14, durSec: 8 },
+    aug_spine_dragon: { cdSec: 25, durSec: 6 },
+    aug_spine: { cdSec: 25, durSec: 6 },
+    aug_laser_trip: { cdSec: 18, durSec: 0 },
+    aug_tripwire: { cdSec: 18, durSec: 0 },
+    aug_thermal_cloak: { cdSec: 16, durSec: 10 },
+    aug_fake_beacon: { cdSec: 20, durSec: 15 },
+    aug_signal_lure: { cdSec: 20, durSec: 15 },
+    aug_hydro_legs: { cdSec: 15, durSec: 4 },
+    aug_hydraulics: { cdSec: 15, durSec: 4 },
+    aug_thermite_cut: { cdSec: 15, durSec: 3 },
+    aug_torch: { cdSec: 15, durSec: 3 },
+    aug_arm_shield: { cdSec: 12, durSec: 8 },
+    aug_auto_tq: { cdSec: 20, durSec: 6 },
+    aug_auto_tourniquet: { cdSec: 20, durSec: 6 },
+    aug_rescue_winch: { cdSec: 14, durSec: 6 },
+    aug_winch: { cdSec: 14, durSec: 6 },
+    aug_faraday_box: { cdSec: 24, durSec: 12 }
+  };
+  NS.SKILL_TIMINGS = SKILL_TIMINGS;
+
+  function resolveSkillTiming(id, kind) {
+    if (id && Object.prototype.hasOwnProperty.call(SKILL_TIMINGS, id)) {
+      return SKILL_TIMINGS[id];
+    }
+    return kind === 'augmentGear' ? { cdSec: 18, durSec: 6 } : { cdSec: 24, durSec: 0 };
+  }
+
+  function ensureSkillCooldownFields(sk, kind) {
+    if (!sk || typeof sk !== 'object') return sk;
+    const timing = resolveSkillTiming(sk.id, kind);
+    const cdSec = Number.isFinite(Number(sk.cdSec)) ? Math.max(0, Math.round(Number(sk.cdSec))) : timing.cdSec;
+    const durSec = Number.isFinite(Number(sk.durSec)) ? Math.max(0, Math.round(Number(sk.durSec))) : timing.durSec;
+    let state = ['就绪', '生效中', '冷却中'].includes(sk.state) ? sk.state : '就绪';
+    let cdElapsedSec = Number.isFinite(Number(sk.cdElapsedSec))
+      ? Math.max(0, Math.min(cdSec, Number(sk.cdElapsedSec)))
+      : (state === '就绪' ? cdSec : 0);
+    let activeRemainSec = Number.isFinite(Number(sk.activeRemainSec))
+      ? Math.max(0, Math.min(durSec, Number(sk.activeRemainSec)))
+      : (state === '生效中' ? durSec : 0);
+    if (state === '生效中' && activeRemainSec <= 0) {
+      state = cdSec > 0 ? '冷却中' : '就绪';
+      cdElapsedSec = state === '就绪' ? cdSec : 0;
+    }
+    if (state === '冷却中' && (cdSec <= 0 || cdElapsedSec >= cdSec)) {
+      state = '就绪';
+      cdElapsedSec = cdSec;
+      activeRemainSec = 0;
+    }
+    if (state === '就绪') {
+      cdElapsedSec = cdSec;
+      activeRemainSec = 0;
+    }
+    const iconBucket = kind === 'augmentGear' ? SKILL_ICONS.augment : SKILL_ICONS.skill;
+    const iconKey = (sk.iconKey && iconBucket[sk.iconKey])
+      ? sk.iconKey
+      : (sk.id && iconBucket[sk.id] ? sk.id : 'custom');
+    sk.iconKey = iconKey;
+    sk.cdSec = cdSec;
+    sk.durSec = durSec;
+    sk.cdElapsedSec = cdElapsedSec;
+    sk.activeRemainSec = activeRemainSec;
+    sk.state = state;
+    return sk;
+  }
+
+  NS.triggerBuildSkill = function triggerBuildSkill(stateOrNull, kind) {
+    const useLive = !stateOrNull;
+    const s = stateOrNull || NS.getState();
+    const bld = s && s.Player && s.Player.角色构建;
+    if (!bld) return { ok: false, msg: '未找到干员构建档案。' };
+    const isAug = kind === 'augment' || kind === 'augmentGear';
+    const sk = isAug ? bld.强化装具 : (bld.特殊技能 || bld.大招);
+    if (!sk || !sk.name) {
+      return { ok: false, msg: isAug ? '当前未装备强化装具技能。' : '当前未配置特殊技能。' };
+    }
+    ensureSkillCooldownFields(sk, isAug ? 'augmentGear' : 'special');
+    if (sk.state === '生效中') {
+      return { ok: false, msg: `${sk.name}正在生效中（剩余 ${sk.activeRemainSec} 秒）。`, skill: sk };
+    }
+    if (sk.state === '冷却中') {
+      return { ok: false, msg: `${sk.name}冷却中（${sk.cdElapsedSec}/${sk.cdSec} 秒）。`, skill: sk };
+    }
+    if (sk.cdSec <= 0 && sk.durSec <= 0) {
+      return { ok: true, msg: `${sk.name}为常驻被动装具，无需冷却触发。`, skill: sk, state: s };
+    }
+    if (sk.durSec > 0) {
+      sk.state = '生效中';
+      sk.activeRemainSec = sk.durSec;
+      sk.cdElapsedSec = 0;
+    } else {
+      sk.state = '冷却中';
+      sk.activeRemainSec = 0;
+      sk.cdElapsedSec = 0;
+    }
+    const msg = sk.state === '生效中'
+      ? `已启动「${sk.name}」（生效中 ${sk.activeRemainSec} 秒，结束后进入 ${sk.cdSec} 秒冷却）。`
+      : `已触发「${sk.name}」（进入冷却 0/${sk.cdSec} 秒）。`;
+    if (useLive) NS.saveState(s, msg);
+    return { ok: true, msg, skill: sk, state: s };
+  };
+
+  NS.advanceCombatSeconds = function advanceCombatSeconds(state, elapsedSec) {
+    const sec = Math.max(0, Number(elapsedSec) || 0);
+    if (!state || sec <= 0) return { advanced: 0, totalCombatSec: Number(state && state.FieldState && state.FieldState.战斗累计秒) || 0, changes: [] };
+    state.FieldState = state.FieldState || {};
+    state.FieldState.战斗累计秒 = +(Math.max(0, Number(state.FieldState.战斗累计秒) || 0) + sec).toFixed(2);
+    const changes = [];
+    const bld = state.Player && state.Player.角色构建;
+    const stepSkill = (sk, kind) => {
+      if (!sk || typeof sk !== 'object' || !sk.name) return;
+      ensureSkillCooldownFields(sk, kind);
+      if (sk.state === '就绪' || (sk.cdSec <= 0 && sk.durSec <= 0)) return;
+      let rem = sec;
+      if (sk.state === '生效中') {
+        if (rem < sk.activeRemainSec) {
+          sk.activeRemainSec = Math.max(0, +(sk.activeRemainSec - rem).toFixed(2));
+          rem = 0;
+        } else {
+          rem = +(rem - sk.activeRemainSec).toFixed(2);
+          sk.activeRemainSec = 0;
+          if (sk.cdSec > 0) {
+            sk.state = '冷却中';
+            sk.cdElapsedSec = 0;
+            changes.push(`${sk.name}效果结束，转入冷却`);
+          } else {
+            sk.state = '就绪';
+            sk.cdElapsedSec = 0;
+            rem = 0;
+            changes.push(`${sk.name}已就绪`);
+          }
+        }
+      }
+      if (rem > 0 && sk.state === '冷却中') {
+        sk.cdElapsedSec = Math.min(sk.cdSec, +(sk.cdElapsedSec + rem).toFixed(2));
+        if (sk.cdElapsedSec >= sk.cdSec) {
+          sk.cdElapsedSec = sk.cdSec;
+          sk.activeRemainSec = 0;
+          sk.state = '就绪';
+          changes.push(`${sk.name}冷却完成，已就绪`);
+        }
+      }
+    };
+    if (bld) {
+      stepSkill(bld.特殊技能 || bld.大招, 'special');
+      stepSkill(bld.强化装具, 'augmentGear');
+    }
+    if (state.Player && Array.isArray(state.Player.身体状况)) {
+      const nowMin = Number(state.World?.绝对时间?.累计分钟);
+      state.Player.身体状况.forEach(x => {
+        if (x && typeof x.剩余秒 === 'number') {
+          x.剩余秒 = Math.max(0, +(x.剩余秒 - sec).toFixed(2));
+          if (Object.prototype.hasOwnProperty.call(x, '剩余拍')) delete x.剩余拍;
+        }
+      });
+      state.Player.身体状况 = state.Player.身体状况.filter(x => {
+        if (x && typeof x.剩余秒 === 'number' && x.剩余秒 <= 0) return false;
+        if (x && x.结束方式 === '计时' && Number.isFinite(x.到期分钟) && Number.isFinite(nowMin) && nowMin >= x.到期分钟) return false;
+        return true;
+      });
+    }
+    return { advanced: sec, totalCombatSec: state.FieldState.战斗累计秒, changes };
+  };
+
+  NS.resetSkillsOutOfCombat = function resetSkillsOutOfCombat(state) {
+    if (!state || !state.Player || !state.Player.角色构建) return false;
+    const bld = state.Player.角色构建;
+    let changed = false;
+    [
+      [bld.特殊技能 || bld.大招, 'special'],
+      [bld.强化装具, 'augmentGear']
+    ].forEach(([sk, kind]) => {
+      if (!sk || typeof sk !== 'object' || !sk.name) return;
+      ensureSkillCooldownFields(sk, kind);
+      const cd = Number(sk.cdSec) || 0;
+      if (sk.state !== '就绪' || sk.cdElapsedSec !== cd || sk.activeRemainSec !== 0) {
+        sk.state = '就绪';
+        sk.cdElapsedSec = cd;
+        sk.activeRemainSec = 0;
+        changed = true;
+      }
+    });
+    return changed;
+  };
+
+  const OPENING_CONFIG = {
+    DIFFICULTIES: {
+      宽裕外派: { attrPts: 42, prepPts: 32, luck: 4, baseCash: 20000, dcShift: -1 },
+      常规外勤: { attrPts: 34, prepPts: 24, luck: 3, baseCash: 12000, dcShift: 0 },
+      残酷求生: { attrPts: 26, prepPts: 16, luck: 2, baseCash: 6000, dcShift: 0 },
+      孤狼绝境: { attrPts: 20, prepPts: 10, luck: 1, baseCash: 2500, dcShift: 1 }
+    },
+    DEFAULT_DIFFICULTY: '常规外勤',
+    PREP_CASH_RATE: 1000,
+    ATTR_BASE: 10,
+    ATTR_MIN: 8,
+    ATTR_MAX: 24,
+    CUSTOM_TIER_COSTS: [2, 3, 5],
+    MAX_TRAITS: 3,
+    MAX_NEGATIVES: 2,
+    MAX_RELATIONSHIPS: 5,
+    MAX_TEAMMATES: 3
+  };
+  NS.OPENING_CONFIG = OPENING_CONFIG;
+
+  function openingRelationships(p) {
+    const list = [], ids = new Set(), names = new Set();
+    let squad = 0;
+    for (const r of Array.isArray(p.relationships) ? p.relationships : []) {
+      if (list.length >= OPENING_CONFIG.MAX_RELATIONSHIPS) break;
+      if (!r || typeof r !== 'object') continue;
+      const id = cleanOpeningText(r.id || '');
+      const name = cleanOpeningText(r.name || '');
+      if (!name || names.has(name) || (id && ids.has(id))) continue;
+      names.add(name);
+      if (id) ids.add(id);
+      const captive = !r.isCustom && id.toUpperCase() === 'EX104';
+      const civilian = !r.isCustom && id.toUpperCase() === 'EX12';
+      const isTeammate = !!r.isTeammate && !captive && !civilian && squad < OPENING_CONFIG.MAX_TEAMMATES;
+      if (isTeammate) squad++;
+      list.push({ ...r, id, name, isTeammate, unavailable: captive, civilian,
+        ...(civilian ? { role: '主播', weapon: '', specialty: '', faction: '灰区独立主播' } : {}) });
+    }
+    return list;
+  }
+
+  function normalizeDifficulty(d) {
+    return Object.prototype.hasOwnProperty.call(OPENING_CONFIG.DIFFICULTIES, d) ? d : OPENING_CONFIG.DEFAULT_DIFFICULTY;
+  }
+
+  function createDefaultBuild() {
+    return {
+      兵种: '均衡',
+      特殊技能: null,
+      强化装具: null,
+      特长: [],
+      负面特质: [],
+      开局场景备注: ''
+    };
+  }
+
+  NS.createDefaultState = function createDefaultState() {
+    const s = {
+      World: {
+        绝对时间: { 年: 2049, 月: 4, 日: 14, 时: 21, 分: 35, 累计分钟: 149615 },
+        难度: OPENING_CONFIG.DEFAULT_DIFFICULTY,
+        天气: '浓雾',
+        热点事件: [{ 区域: 'R4', 标题: '红锚海峡平流浓雾封港：西式进口弹与高阶医疗上浮', 倍率: 1.32, 过期累计分钟: 158255 }],
+        传闻队列: [],
+        搜刮衰减字典: {},
+        内网缓存: {},
+        异动账本: []
+      },
+      FieldState: {
+        所在大区: 'R3',
+        所在节点: 'L26 黑铁私人军械与改枪工坊',
+        秩序层级: 'Tier2',
+        行踪状态: '安全日常',
+        追踪前置: { 已触犯核心或势力行动: false, 对方已获线索: [], 追踪方: [] },
+        战斗信息: {},
+        战斗进度: { 场次: 0, 拍: 0, 轮次: 0 },
+        本回合耗时秒: 0,
+        办理事项: [], 战斗累计秒: 0
+      },
+      Career: {
+        当前态: '独身单兵',
+        编内档案: { 组织ID: null, 职级: '无', 职衔: '', 周薪SDU: 0, 功绩: 0, 雇主代缴保单: false, 权限等级: 0, 公发装备ID列表: [], 上次发薪分钟: 149615 },
+        退隐与托管: { 托管中公司: null, 叛逃通缉记录: [] }
+      },
+      Player: {
+        身份: { 呼号: '', 本名: '', 性别: '男', 年龄: '', 出身: '格奥尔基老城退役技术兵', 出身类型: '独身单兵', 背景备注: '' },
+        外貌与穿搭: { 外貌: '', 穿搭: '', 强化外显: '' },
+        角色构建: createDefaultBuild(),
+        倒地裁定: null,
+        六维能力: { 枪械掌控: 18, 战术机动: 17, 潜入隐蔽: 15, 工程医疗: 18, 情报交涉: 14, 抗压意志: 17 },
+        气运: 3,
+        生命与防护: {
+          HP: { 当前: 88, 最大: 100 },
+          饱食度: 100,
+          口渴度: 100,
+           
+          头盔: { id: 'HELM_SKYLINE_P', 等级: 4, 耐久: 31, 上限: 44 },
+          护甲: { id: 'ARM_AEGIS_P', 等级: 4, 耐久: 52, 上限: 72 },
+          部位健康: {
+            head:     { name: '头部', cur: 35, max: 35, status: '正常' },
+            thorax:   { name: '胸腔', cur: 78, max: 85, status: '正常' },
+            stomach:  { name: '腹部', cur: 66, max: 70, status: '正常' },
+            leftArm:  { name: '左臂', cur: 26, max: 60, status: '流血' },
+            rightArm: { name: '右臂', cur: 58, max: 60, status: '正常' },
+            leftLeg:  { name: '左腿', cur: 42, max: 65, status: '轻伤' },
+            rightLeg: { name: '右腿', cur: 65, max: 65, status: '正常' }
+          }
+        },
+        装备: { 胸挂: 'RIG_P1', 背包: 'BAG_P2' },
+        强化与负荷: { 喷气燃料: 82, 脊柱型号: '脊龙-II', 脊柱负荷: 24, 排异度: 16 },
+        信息终端: { 状态: '完好', 型号: 'TERM_CORP', 入手途径: '购买或配发' },
+        身体状况: [{ id: 'BLEED_leftArm', 名称: '左臂开放性出血', 性质: '减益', 结束方式: '治疗', 说明: '持续出血，每轮交锋失血 3 点' }],
+        临时作战修正: [],
+        近期注射记录: [],
+        财务与保障: {
+          个人现金SDU: 28450,
+          商业信用: 24,
+          街头恶名: 6,
+          白十字保单: { 档位: '基础后送档', 生效中: true, 到期日: '2049-04-21' },
+          安全屋: { 档位: '海鸥公寓 402 单间', 节点ID: 'L30' },
+          载具: { 型号: '改装防弹静音电摩', 当前停放节点: 'L26', 人物在旁: true, 距离态: '车旁', 停放备注: '' }
+        }
+      },
+      Inventory: {
+         
+        Collection: [{ id: 'VOUCHER_B', qty: 1 }],
+        Weapons: [
+          { wId: 'W_MAIN_1', 槽位: '主武器1', 位置: '持握', platformId: 'HK-437', name: 'HK-437 模块化突击卡宾', tier: 3, archetype: 'ar', family: 'WEST_AR', classTag: '压制', caliber: '5.56x45', ammoId: '5.56_m855a1', magCur: 27, magMax: 30, attachments: null, calib: { fore: 0, weight: 0, cheek: 0, gas: 0 } },
+          { wId: 'W_MAIN_2', 槽位: '主武器2', 位置: '持握', platformId: 'MPX-SD', name: 'MPX-SD 微声冲锋枪', tier: 2, archetype: 'smg', family: 'INDEP', classTag: '缠斗', caliber: '9x19', ammoId: '9x19_7n31', magCur: 30, magMax: 30, attachments: null, calib: { fore: 0, weight: 0, cheek: 0, gas: 0 } },
+          { wId: 'W_SIDE_1', 槽位: '副武器', 位置: '持握', platformId: 'FN-57 Mk5', name: 'FN-57 Mk5 陶瓷消音手枪', tier: 2, archetype: 'pistol', family: 'INDEP', classTag: '快拔', caliber: '5.7x28', ammoId: '5.7_ss190', magCur: 20, magMax: 20, attachments: null, calib: { fore: 0, weight: 0, cheek: 0, gas: 0 } },
+          { wId: 'W_MELEE_1', 槽位: '近战', 位置: '持握', platformId: 'KNIFE-TAC', name: '战术匕首', archetype: 'melee', family: 'MELEE', classTag: '近战', caliber: '', ammoId: '', magCur: 0, magMax: 0, attachments: {}, calib: null },
+          { wId: 'W_RACK_1', 槽位: '枪架', 位置: '载具货箱', platformId: 'QBZ-242C', name: 'QBZ-242C 有托短管卡宾', tier: 2, archetype: 'qbz', family: 'EAST_QBZ', classTag: '压制', caliber: '5.8x42', ammoId: '5.8_dbp191', magCur: 30, magMax: 30, attachments: null, calib: { fore: 0, weight: 0, cheek: 0, gas: 0 } },
+          { wId: 'W_RACK_2', 槽位: '枪架', 位置: '载具货箱', platformId: 'AK-29M', name: 'AK-29M 黑铁重管步枪', tier: 1, archetype: 'ak', family: 'WARSAW_AK', classTag: '压制', caliber: '7.62x39', ammoId: '7.62x39_ps', magCur: 30, magMax: 30, attachments: null, calib: { fore: 0, weight: 0, cheek: 0, gas: 0 } }
+        ],
+        Items: []
+      },
+      Social: {
+        通讯录: [
+          { id: 'CH24', name: '梁峭（老黑铁）', faction: '黑铁私人改枪工坊', relation: '友善 +38', note: '格奥尔基老城黑铁工坊街区的老师傅，手艺扎实，既能车膛改枪，也能帮忙重刷战术终端。' },
+          { id: 'CH23', name: '克拉拉·诺瓦克', faction: '克拉拉私人创伤诊室', relation: '熟识 +22', note: '在格奥尔基老城开了间私人外科诊室，擅长战伤清创和取弹手术，从不向白十字或官方联网报备。' },
+          { id: 'CH71', name: '达里娅·索科洛娃', faction: '科尔基斯学生自卫团', relation: '中立偏友 +15', note: '科尔基斯南岸营救分队的队长，熟悉学院区和旧港周边的暗道，对平民与独行佣兵态度尚可。' },
+          { id: 'CH01', name: '尹瑞雅（卡尺）', faction: '远东精密商社联合会', relation: '商务中立 +8', note: '银湾樱松馆的对外联络官，负责精密军工器件与高阶合同对接，办事只认筹码和信誉。' }
+        ],
+        势力声望: {},
+        动态势力: {}
+      },
+      Squad: { 成员: [{ id: 'OP12', name: '维克托（雷管）', role: '爆破工程', status: '待命', dailyPay: 1400, loyalty: 74, hp: '100/100' }] },
+      PMC: {
+        已注册: false,
+        托管中: false,
+        名称: '未注册',
+        牌照号: '',
+        经营资金池SDU: 0,
+        据点: [],
+        活跃合同: [],
+        批发订单队列: [],
+        兵源池: [],
+        外派队列: [],
+        上次发薪分钟: 149615
+      },
+      BlackSite: createBlackSiteDefaults(),
+      Economy: createEconomyDefaults(149615),
+      RuntimeOps: {
+        最近回执队列: ['区域中继握手完成，工坊局域网已接入。'],
+        结算锁: null,
+        数据版本: DATA_VERSION,
+        交易记录: [],
+        改装记录: [],
+        已归档情报: [],
+        已搜寻容器: {},
+        搜寻记录: [],
+        开局已完成: true
+      }
+    };
+
+    const I = s.Inventory.Items;
+     
+    I.push(makeItem('MED_HP_P', '战术胸挂', 1, { dur: 255 }));
+    I.push(makeItem('MED_SURG_B', '战术胸挂', 1, { dur: 3 }));
+    I.push(makeItem('REP_ARM_P', '战术胸挂', 1));
+    I.push(makeItem('STIM_ADREN_P', '战术胸挂', 1));
+    I.push(makeItem('MED_BLEED_B1', '战术胸挂', 1, { dur: 2 }));
+    I.push(makeItem('MED_PAIN_B', '战术胸挂', 1, { dur: 4 }));
+    I.push(makeItem('AMMO:5.56_m855a1', '战术胸挂', 60));
+    I.push(makeItem('AMMO:5.56_m995', '战术胸挂', 30));
+    I.push(makeItem('AMMO:9x19_7n31', '战术胸挂', 30));
+     
+    I.push(makeItem('MED_BLEED_G2', '腰封腿包', 1));
+    I.push(makeItem('AMMO:5.7_ss190', '腰封腿包', 40));
+     
+    ['M087', 'ATT_AR_LPVO', 'ATT_QBZ_SUPP', 'REP_HELM_B', 'MAT_TERM_CHIP_B', 'MAT_TERM_CABLE_G', 'MAT_TERM_CELL_G', 'ATT_AR_AFG', 'ATT_AK_MOUNT'].forEach(id => I.push(makeItem(id, '战术背包', 1)));
+    I.push(makeItem('HELM_VOLKOV_B', '战术背包', 1, { dur: 51, durMax: 60 }));
+     
+    I.push(makeItem('ARM_ASHEN_B', '载具货箱', 1, { dur: 74 }));
+    I.push(makeItem('RIG_B3', '载具货箱', 1));
+    I.push(makeItem('AMMO:5.8_dbp191', '载具货箱', 60));
+    I.push(makeItem('AMMO:7.62x39_ps', '载具货箱', 60));
+     
+    I.push(makeItem('MED_HP_B', '安全屋储物', 1));
+    I.push(makeItem('MED_HP_B', '安全屋储物', 1, { dur: 140 }));
+    I.push(makeItem('BAG_Y2', '安全屋储物', 1));
+    autoPlaceAll(s);
+
+    if (NS.gunsmith && NS.gunsmith.ensureBuild) s.Inventory.Weapons.forEach(w => NS.gunsmith.ensureBuild(w));
+    return s;
+  };
+
+   
+  NS.createCleanOpeningState = function createCleanOpeningState(opts) {
+    const o = opts || {};
+    const absTime = Object.assign({ 年: 2049, 月: 4, 日: 14, 时: 21, 分: 35, 累计分钟: 149615 }, o.time || {});
+    const nowMin = Number.isFinite(+absTime.累计分钟) ? +absTime.累计分钟 : 149615;
+    absTime.累计分钟 = nowMin;
+    const diffKey = normalizeDifficulty(o.difficulty);
+    const diffCfg = OPENING_CONFIG.DIFFICULTIES[diffKey];
+    const defaultRig = RIGS.RIG_B1 ? 'RIG_B1' : (RIGS.RIG_G1 ? 'RIG_G1' : Object.keys(RIGS)[0] || null);
+    const defaultBag = BAGS.BAG_B1 ? 'BAG_B1' : (BAGS.BAG_G1 ? 'BAG_G1' : Object.keys(BAGS)[0] || null);
+    const s = {
+      World: {
+        绝对时间: absTime,
+        难度: diffKey,
+        天气: o.weather || '微雾',
+        热点事件: [],
+        传闻队列: [],
+        搜刮衰减字典: {},
+        内网缓存: {},
+        异动账本: []
+      },
+      FieldState: {
+        所在大区: o.region || 'R3',
+        所在节点: o.node || 'L26 黑铁私人军械与改枪工坊',
+        秩序层级: o.tier || 'Tier2',
+        行踪状态: '安全日常',
+        追踪前置: { 已触犯核心或势力行动: false, 对方已获线索: [], 追踪方: [] },
+        战斗信息: {},
+        战斗进度: { 场次: 0, 拍: 0, 轮次: 0 },
+        本回合耗时秒: 0,
+        办理事项: [], 战斗累计秒: 0
+      },
+      Career: {
+        当前态: '独身单兵',
+        编内档案: { 组织ID: null, 职级: '无', 职衔: '', 周薪SDU: 0, 功绩: 0, 雇主代缴保单: false, 权限等级: 0, 公发装备ID列表: [], 上次发薪分钟: nowMin },
+        退隐与托管: { 托管中公司: null, 叛逃通缉记录: [] }
+      },
+      Player: {
+        身份: { 呼号: '', 本名: '', 性别: '男', 年龄: '', 出身: '独立战术干员', 出身类型: '独身单兵', 背景备注: '' },
+        外貌与穿搭: { 外貌: '', 穿搭: '', 强化外显: '' },
+        角色构建: createDefaultBuild(),
+        倒地裁定: null,
+        六维能力: { 枪械掌控: 15, 战术机动: 15, 潜入隐蔽: 15, 工程医疗: 15, 情报交涉: 15, 抗压意志: 15 },
+        气运: diffCfg.luck,
+        生命与防护: {
+          HP: { 当前: 100, 最大: 100 },
+          饱食度: 100,
+          口渴度: 100,
+          头盔: { id: null, 等级: 0, 耐久: 0, 上限: 0 },
+          护甲: { id: null, 等级: 0, 耐久: 0, 上限: 0 },
+          部位健康: {
+            head:     { name: '头部', cur: 35, max: 35, status: '正常' },
+            thorax:   { name: '胸腔', cur: 85, max: 85, status: '正常' },
+            stomach:  { name: '腹部', cur: 70, max: 70, status: '正常' },
+            leftArm:  { name: '左臂', cur: 60, max: 60, status: '正常' },
+            rightArm: { name: '右臂', cur: 60, max: 60, status: '正常' },
+            leftLeg:  { name: '左腿', cur: 65, max: 65, status: '正常' },
+            rightLeg: { name: '右腿', cur: 65, max: 65, status: '正常' }
+          }
+        },
+        装备: { 胸挂: defaultRig, 背包: defaultBag },
+        强化与负荷: { 喷气燃料: 100, 脊柱型号: '无', 脊柱负荷: 0, 排异度: 0 },
+        信息终端: { 状态: '完好', 型号: 'TERM_OLDTOWN', 入手途径: '开局配置' },
+        身体状况: [],
+        临时作战修正: [],
+        近期注射记录: [],
+        财务与保障: {
+          个人现金SDU: 15000,
+          商业信用: 15,
+          街头恶名: 0,
+          白十字保单: { 档位: '无', 生效中: false, 到期日: '' },
+          安全屋: { 档位: '海鸥公寓 402 单间', 节点ID: 'L30' },
+          载具: { 型号: '改装防弹静音电摩', 当前停放节点: 'L26', 人物在旁: true, 距离态: '车旁', 停放备注: '' }
+        }
+      },
+      Inventory: {
+        Collection: [],
+        Weapons: [
+          { wId: 'W_MELEE_1', 槽位: '近战', 位置: '持握', platformId: 'KNIFE-TAC', name: '战术匕首', archetype: 'melee', family: 'MELEE', classTag: '近战', caliber: '', ammoId: '', magCur: 0, magMax: 0, attachments: {}, calib: null }
+        ],
+        Items: []
+      },
+      Social: {
+        通讯录: [],
+        势力声望: {},
+        动态势力: {}
+      },
+      Squad: { 成员: [] },
+      PMC: {
+        已注册: false,
+        托管中: false,
+        名称: '未注册',
+        牌照号: '',
+        经营资金池SDU: 0,
+        据点: [],
+        活跃合同: [],
+        批发订单队列: [],
+        兵源池: [],
+        外派队列: [],
+        上次发薪分钟: nowMin
+      },
+      BlackSite: createBlackSiteDefaults(),
+      Economy: createEconomyDefaults(nowMin),
+      RuntimeOps: {
+        最近回执队列: [],
+        结算锁: null,
+        数据版本: DATA_VERSION,
+        交易记录: [],
+        改装记录: [],
+        已归档情报: [],
+        已搜寻容器: {},
+        搜寻记录: [],
+        开局已完成: false
+      }
+    };
+    return s;
+  };
+
+  function cleanOpeningText(str) {
+    return String(str == null ? '' : str)
+      .replace(/——+/g, '，')
+      .replace(/\u624b\u6413/g, '自制')
+      .trim();
+  }
+
+  function normalizeBuildItem(raw, kind) {
+    if (!raw || typeof raw !== 'object') return null;
+    const id = String(raw.id || '').trim();
+    const name = cleanOpeningText(raw.name || raw.名称 || '');
+    if (!name || id === 'none' || id === 'aug_none' || id === 'ult_none') return null;
+    if (kind === 'special' || kind === 'ultimate') {
+      const item = {
+        id: id || ('ult_custom_' + name),
+        name,
+        role: cleanOpeningText(raw.role || raw.兵种 || '通用'),
+        iconKey: String(raw.iconKey || '').trim(),
+        cost: Number.isFinite(Number(raw.cost)) ? Math.max(0, Math.floor(Number(raw.cost))) : 0,
+        desc: cleanOpeningText(raw.desc || raw.说明 || ''),
+        cdSec: raw.cdSec,
+        durSec: raw.durSec,
+        cdElapsedSec: raw.cdElapsedSec,
+        activeRemainSec: raw.activeRemainSec,
+        state: raw.state,
+        custom: !!raw.custom,
+        aiPending: !!raw.aiPending
+      };
+      return ensureSkillCooldownFields(item, 'special');
+    }
+    if (kind === 'augmentGear') {
+      const item = {
+        id: id || ('aug_custom_' + name),
+        name,
+        role: cleanOpeningText(raw.role || raw.兵种 || '通用'),
+        iconKey: String(raw.iconKey || '').trim(),
+        miniSkill: cleanOpeningText(raw.miniSkill || raw.skillName || raw.小技能 || ''),
+        cost: Number.isFinite(Number(raw.cost)) ? Math.max(0, Math.floor(Number(raw.cost))) : 0,
+        desc: cleanOpeningText(raw.desc || raw.skillDesc || raw.说明 || ''),
+        cdSec: raw.cdSec,
+        durSec: raw.durSec,
+        cdElapsedSec: raw.cdElapsedSec,
+        activeRemainSec: raw.activeRemainSec,
+        state: raw.state,
+        custom: !!raw.custom,
+        aiPending: !!raw.aiPending
+      };
+      return ensureSkillCooldownFields(item, 'augmentGear');
+    }
+    if (kind === 'trait') {
+      const sb = raw.statBonus && typeof raw.statBonus === 'object' ? Object.assign({}, raw.statBonus) : null;
+      return {
+        id: id || ('tr_custom_' + name),
+        name,
+        cost: Number.isFinite(Number(raw.cost)) ? Math.max(0, Math.floor(Number(raw.cost))) : 0,
+        statBonus: sb,
+        checkBonus: cleanOpeningText(raw.checkBonus || ''),
+        desc: cleanOpeningText(raw.desc || raw.说明 || ''),
+        custom: !!raw.custom,
+        aiPending: !!raw.aiPending
+      };
+    }
+    if (kind === 'negative') {
+      return {
+        id: id || ('neg_custom_' + name),
+        name,
+        refund: Number.isFinite(Number(raw.refund)) ? Math.max(0, Math.floor(Number(raw.refund))) : 0,
+        desc: cleanOpeningText(raw.desc || raw.说明 || '')
+      };
+    }
+    return null;
+  }
+
+  
+
+  NS.applyOpeningProfile = function applyOpeningProfile(payload, { persist = true } = {}) {
+    const p = payload && typeof payload === 'object' ? payload : {};
+    const clampNum = (v, lo, hi, fallback) => {
+      const n = Number(v);
+      return Number.isFinite(n) ? Math.max(lo, Math.min(hi, Math.round(n))) : fallback;
+    };
+    const diffKey = normalizeDifficulty(p.difficulty);
+    const diffCfg = OPENING_CONFIG.DIFFICULTIES[diffKey];
+    const s = NS.createCleanOpeningState({ difficulty: diffKey });
+
+     
+    const sn = p.startNode || {};
+    if (sn.region) s.FieldState.所在大区 = cleanOpeningText(sn.region);
+    if (sn.node) s.FieldState.所在节点 = cleanOpeningText(sn.node);
+    if (sn.tier) s.FieldState.秩序层级 = cleanOpeningText(sn.tier);
+    if (sn.weather) s.World.天气 = cleanOpeningText(sn.weather);
+    const calcAbsMin = t => Math.max(0, Math.floor((Date.UTC(t.年, t.月 - 1, t.日, t.时, t.分) - Date.UTC(2049, 0, 1, 0, 0)) / 60000));
+    const parseDateTimeStr = raw => {
+      const str = String(raw || '').trim();
+      if (!str) return null;
+      const full = str.match(/(\d{4})[-/年.](\d{1,2})[-/月.](\d{1,2})[日\sT]+(\d{1,2}):(\d{2})/);
+      if (full) {
+        return {
+          年: Math.max(2000, Math.min(2199, Number(full[1]))),
+          月: Math.max(1, Math.min(12, Number(full[2]))),
+          日: Math.max(1, Math.min(31, Number(full[3]))),
+          时: Math.max(0, Math.min(23, Number(full[4]))),
+          分: Math.max(0, Math.min(59, Number(full[5])))
+        };
+      }
+      const hm = str.match(/^(\d{1,2}):(\d{2})$/);
+      if (hm) {
+        return {
+          时: Math.max(0, Math.min(23, Number(hm[1]))),
+          分: Math.max(0, Math.min(59, Number(hm[2])))
+        };
+      }
+      return null;
+    };
+    const rawTime = (sn.time !== undefined && sn.time !== null && sn.time !== '') ? sn.time : sn.timeText;
+    if (rawTime) {
+      const cur = s.World.绝对时间;
+      if (typeof rawTime === 'object') {
+        ['年', '月', '日', '时', '分'].forEach(k => {
+          if (rawTime[k] !== undefined && Number.isFinite(Number(rawTime[k]))) cur[k] = Math.floor(Number(rawTime[k]));
+        });
+        if (rawTime.累计分钟 !== undefined && Number.isFinite(Number(rawTime.累计分钟))) {
+          cur.累计分钟 = Math.max(0, Math.floor(Number(rawTime.累计分钟)));
+        } else {
+          cur.累计分钟 = calcAbsMin(cur);
+        }
+      } else if (typeof rawTime === 'string') {
+        let parsed = parseDateTimeStr(rawTime);
+        if (parsed && parsed.年 === undefined && sn.timeText) {
+          const fromText = parseDateTimeStr(sn.timeText);
+          if (fromText && fromText.年 !== undefined) {
+            parsed = Object.assign({}, fromText, parsed);
+          }
+        }
+        if (parsed) {
+          ['年', '月', '日', '时', '分'].forEach(k => {
+            if (parsed[k] !== undefined) cur[k] = parsed[k];
+          });
+          cur.累计分钟 = calcAbsMin(cur);
+        }
+      }
+    }
+    const nowMin = s.World.绝对时间.累计分钟;
+    s.Career.编内档案.上次发薪分钟 = nowMin;
+    s.PMC.上次发薪分钟 = nowMin;
+    s.World.难度 = diffKey;
+
+     
+    const id = p.identity || {};
+    const career = p.career || {};
+    const rawCarrier = career.mode === '自定义' ? (career.carrierMode || '独身单兵') : career.mode;
+    const mode = (rawCarrier === '编内干员' || rawCarrier === '自建PMC') ? rawCarrier : '独身单兵';
+    const realName = cleanOpeningText(id.本名 || '');
+    const rawCallsign = cleanOpeningText(id.呼号 || '');
+    const callsign = (rawCallsign && rawCallsign !== realName) ? rawCallsign : '';
+    const opDisplayName = callsign || realName || '无名氏';
+    s.Player.身份 = {
+      呼号: callsign,
+      本名: realName,
+      性别: cleanOpeningText(id.性别 || '男') || '男',
+      年龄: id.年龄 !== undefined && id.年龄 !== null && String(id.年龄).trim() !== '' ? cleanOpeningText(id.年龄) : '',
+      出身: cleanOpeningText(id.出身 || (mode === '编内干员' ? '组织编内签约干员' : mode === '自建PMC' ? '独立武装承包商创始人' : '自由独狼干员')),
+      出身类型: cleanOpeningText(id.出身类型 || (career.mode === '自定义' ? '自定义' : mode)) || mode,
+      背景备注: cleanOpeningText(id.背景备注 || '')
+    };
+
+     
+    const app = p.appearance || {};
+    s.Player.外貌与穿搭 = {
+      外貌: cleanOpeningText(app.外貌 || ''),
+      穿搭: cleanOpeningText(app.穿搭 || ''),
+      强化外显: cleanOpeningText(app.强化外显 || '')
+    };
+
+     
+    const bRaw = p.build && typeof p.build === 'object' ? p.build : null;
+    const build = createDefaultBuild();
+    if (bRaw) {
+      build.兵种 = cleanOpeningText(bRaw.兵种 || bRaw.role || '均衡') || '均衡';
+      const rawSpecial = bRaw.特殊技能 !== undefined
+        ? bRaw.特殊技能
+        : (bRaw.specialSkill !== undefined ? bRaw.specialSkill : (bRaw.大招 !== undefined ? bRaw.大招 : bRaw.ultimate));
+      build.特殊技能 = normalizeBuildItem(rawSpecial, 'special');
+      build.强化装具 = normalizeBuildItem(bRaw.强化装具 !== undefined ? bRaw.强化装具 : bRaw.augmentGear, 'augmentGear');
+      const rawTraits = Array.isArray(bRaw.特长) ? bRaw.特长 : (Array.isArray(bRaw.traits) ? bRaw.traits : []);
+      build.特长 = rawTraits.map(t => normalizeBuildItem(t, 'trait')).filter(Boolean);
+      const rawNegs = Array.isArray(bRaw.负面特质) ? bRaw.负面特质 : (Array.isArray(bRaw.negatives) ? bRaw.negatives : []);
+      build.负面特质 = rawNegs.map(n => normalizeBuildItem(n, 'negative')).filter(Boolean);
+      build.开局场景备注 = cleanOpeningText(bRaw.开局场景备注 !== undefined ? bRaw.开局场景备注 : (bRaw.sceneNote || ''));
+    }
+    s.Player.角色构建 = build;
+
+     
+    const st = p.stats || {};
+    const STAT_KEYS = ['枪械掌控', '战术机动', '潜入隐蔽', '工程医疗', '情报交涉', '抗压意志'];
+    STAT_KEYS.forEach(k => {
+      if (st[k] !== undefined) s.Player.六维能力[k] = clampNum(st[k], 5, 30, 15);
+    });
+    if (!p.statsIncludeTraits && build.特长.length) {
+      build.特长.forEach(tr => {
+        if (!tr || !tr.statBonus || typeof tr.statBonus !== 'object') return;
+        STAT_KEYS.forEach(k => {
+          const delta = Number(tr.statBonus[k]);
+          if (Number.isFinite(delta) && delta !== 0) {
+            s.Player.六维能力[k] = clampNum((s.Player.六维能力[k] || 10) + delta, 5, 30, 15);
+          }
+        });
+      });
+    }
+    if (st.气运 !== undefined && st.气运 !== null) {
+      s.Player.气运 = clampNum(st.气运, 0, 10, diffCfg.luck);
+    } else {
+      s.Player.气运 = diffCfg.luck;
+    }
+
+     
+    const augGear = build.强化装具;
+    if (augGear) {
+      if (augGear.id === 'aug_spine' || augGear.id === 'aug_spine_dragon' || /脊龙/.test(augGear.name)) {
+        s.Player.强化与负荷.脊柱型号 = '脊龙-I 反射脊柱';
+      }
+      if (augGear.id === 'aug_jetpack' || /喷气包/.test(augGear.name)) {
+        s.Player.强化与负荷.喷气燃料 = 100;
+      } else {
+        s.Player.强化与负荷.喷气燃料 = 0;
+      }
+    } else if (bRaw && !p.augment) {
+      s.Player.强化与负荷.喷气燃料 = 0;
+    }
+    const aug = p.augment || {};
+    if (aug.脊柱型号 !== undefined) s.Player.强化与负荷.脊柱型号 = cleanOpeningText(aug.脊柱型号 || '无') || '无';
+    if (aug.喷气燃料 !== undefined) s.Player.强化与负荷.喷气燃料 = clampNum(aug.喷气燃料, 0, 100, 100);
+    s.Player.强化与负荷.脊柱负荷 = 0;
+    s.Player.强化与负荷.排异度 = 0;
+
+     
+    if (build.特长.some(t => t && (t.id === 'tr_oldtown' || /老城门路|老城通/.test(t.name)))) {
+      s.Player.财务与保障.商业信用 += 10;
+    }
+    if (build.负面特质.some(n => n && (n.id === 'neg_injury' || /旧伤未愈/.test(n.name)))) {
+      s.Player.身体状况.push({
+        id: 'OLD_INJURY',
+        名称: '陈旧软组织劳损',
+        性质: '减益',
+        结束方式: '休养',
+        说明: '开局自带旧伤，剧烈机动后易隐痛，需医疗调理'
+      });
+    }
+    if (build.负面特质.some(n => n && (n.id === 'neg_debt' || /到期欠账/.test(n.name)))) {
+      s.Player.身体状况.push({
+        id: 'OPENING_DEBT',
+        名称: '到期债务 18,000 SDU',
+        性质: '减益',
+        结束方式: '偿还',
+        说明: '开局背负到期欠账 18,000 SDU，逾期将引发催债与信用下滑'
+      });
+      if (!/欠账|债务/.test(s.Player.身份.背景备注)) {
+        s.Player.身份.背景备注 = s.Player.身份.背景备注
+          ? `${s.Player.身份.背景备注}；开局背负到期债务 18,000 SDU`
+          : '开局背负到期债务 18,000 SDU';
+      }
+    }
+
+     
+    const lo = p.loadout || {};
+    const startNodeCode = String(s.FieldState.所在节点 || '').split(' ')[0];
+    if (Object.prototype.hasOwnProperty.call(lo, 'vehicleModel')) {
+      const vmStr = lo.vehicleModel == null ? '' : cleanOpeningText(lo.vehicleModel);
+      if (!vmStr || vmStr === '无') {
+        s.Player.财务与保障.载具 = { 型号: '', 当前停放节点: '', 人物在旁: false, 距离态: '无载具', 停放备注: '' };
+      } else {
+        s.Player.财务与保障.载具 = { 型号: vmStr, 当前停放节点: startNodeCode || 'L26', 人物在旁: true, 距离态: '车旁', 停放备注: '' };
+      }
+    } else if (startNodeCode && s.Player.财务与保障.载具) {
+      s.Player.财务与保障.载具.当前停放节点 = startNodeCode;
+      s.Player.财务与保障.载具.人物在旁 = true;
+      s.Player.财务与保障.载具.距离态 = '车旁';
+      s.Player.财务与保障.载具.停放备注 = '';
+    }
+
+    if (lo.startingCash !== undefined && lo.startingCash !== null && Number.isFinite(Number(lo.startingCash))) {
+      s.Player.财务与保障.个人现金SDU = Math.max(0, Math.floor(Number(lo.startingCash)));
+    } else {
+      const unspent = Math.max(0, Math.floor(Number(lo.unspentPrepPts) || 0));
+      s.Player.财务与保障.个人现金SDU = diffCfg.baseCash + unspent * OPENING_CONFIG.PREP_CASH_RATE;
+    }
+
+     
+    const explicitTermState = ['完好', '损坏', '无'].includes(lo.terminalState) ? lo.terminalState : null;
+    const explicitTermModel = (lo.terminalModel && TERMINAL_MODELS[lo.terminalModel]) ? lo.terminalModel : null;
+    if (explicitTermState) {
+      s.Player.信息终端 = {
+        状态: explicitTermState,
+        型号: explicitTermState === '无' ? '' : (explicitTermModel || (mode === '编内干员' ? 'TERM_CORP' : 'TERM_OLDTOWN')),
+        入手途径: explicitTermState === '无' ? '无' : (mode === '编内干员' ? '组织配发' : mode === '自建PMC' ? '公司配备' : explicitTermState === '损坏' ? '待修旧机' : '开局配置')
+      };
+    } else if (mode === '编内干员') {
+      s.Player.信息终端 = { 状态: '完好', 型号: explicitTermModel || 'TERM_CORP', 入手途径: '组织配发' };
+    } else if (mode === '自建PMC') {
+      s.Player.信息终端 = { 状态: '完好', 型号: explicitTermModel || 'TERM_OLDTOWN', 入手途径: '公司配备' };
+    } else {
+      s.Player.信息终端 = { 状态: '损坏', 型号: explicitTermModel || 'TERM_OLDTOWN', 入手途径: '待修旧机' };
+    }
+
+    if (lo.rigId === null) s.Player.装备.胸挂 = null;
+    else if (lo.rigId && RIGS[lo.rigId]) s.Player.装备.胸挂 = lo.rigId;
+
+    if (lo.bagId === null) s.Player.装备.背包 = null;
+    else if (lo.bagId && BAGS[lo.bagId]) s.Player.装备.背包 = lo.bagId;
+
+    if (lo.armorId && ARMORS[lo.armorId]) {
+      const ad = ARMORS[lo.armorId];
+      s.Player.生命与防护.护甲 = { id: lo.armorId, 等级: ad.av, 耐久: ad.durability, 上限: ad.durability };
+    }
+    if (lo.helmetId && HELMETS[lo.helmetId]) {
+      const hd = HELMETS[lo.helmetId];
+      s.Player.生命与防护.头盔 = { id: lo.helmetId, 等级: hd.av, 耐久: hd.durability, 上限: hd.durability };
+    }
+
+     
+    if (mode === '编内干员' && career.orgId) {
+      let joined = false;
+      if (NS.economy && typeof NS.economy.joinOrg === 'function') {
+        const jr = NS.economy.joinOrg(s, career.orgId, { actionId: `opening_join_${career.orgId}_${nowMin}` });
+        joined = !!(jr && jr.ok);
+      }
+      if (!joined) {
+        const orgs = (NS.CATALOG.META && NS.CATALOG.META.organizations) || [];
+        const org = orgs.find(x => x && x.id === career.orgId);
+        if (org && Array.isArray(org.ranks) && org.ranks[0]) {
+          const r1 = org.ranks[0];
+          s.Career.当前态 = '编内干员';
+          s.Career.编内档案 = {
+            组织ID: org.id,
+            职级: r1.code,
+            职衔: r1.title,
+            周薪SDU: r1.weeklySalary,
+            功绩: 0,
+            雇主代缴保单: r1.insuranceTier !== 'none',
+            权限等级: r1.rank,
+            公发装备ID列表: r1.voucherGrant ? [r1.voucherGrant] : [],
+            上次发薪分钟: nowMin
+          };
+          if (r1.voucherGrant && ITEM_DB[r1.voucherGrant]) collectAdd(s, r1.voucherGrant, 1);
+        }
+      }
+    } else if (mode === '自建PMC') {
+      const pmcName = cleanOpeningText(career.pmcName || `${opDisplayName}防务`) || `${opDisplayName}防务`;
+      const pmcCap = Math.max(0, Math.floor(Number(career.pmcCapital != null ? career.pmcCapital : 15000)));
+      let regOk = false;
+      if (NS.economy && typeof NS.economy.registerPmc === 'function') {
+        const rr = NS.economy.registerPmc(s, pmcName, 0, { licenseFee: 0, actionId: `opening_pmc_${nowMin}` });
+        if (rr && rr.ok) {
+          s.PMC.经营资金池SDU = pmcCap;
+          regOk = true;
+        }
+      }
+      if (!regOk) {
+        s.Career.当前态 = '自建PMC';
+        s.PMC.已注册 = true;
+        s.PMC.托管中 = false;
+        s.PMC.名称 = pmcName;
+        s.PMC.牌照号 = `ASPARA-PMC-${String(100000 + (nowMin % 899999))}`;
+        s.PMC.经营资金池SDU = pmcCap;
+        s.PMC.上次发薪分钟 = nowMin;
+      }
+      if (career.pmcVeteran) {
+        const vet = typeof career.pmcVeteran === 'object' ? career.pmcVeteran : {};
+        const vetId = cleanOpeningText(vet.id || 'PMC_VET_01') || 'PMC_VET_01';
+        const vetName = cleanOpeningText(vet.name || '老柯（留守老兵）') || '老柯（留守老兵）';
+        const vetRole = cleanOpeningText(vet.role || '突击') || '突击';
+        const vetPay = Number.isFinite(Number(vet.dailyPay)) ? Math.max(0, Math.floor(Number(vet.dailyPay))) : 600;
+        const vetLoyalty = Number.isFinite(Number(vet.loyalty)) ? clampNum(vet.loyalty, 0, 100, 80) : 80;
+        const vetWeapon = cleanOpeningText(vet.weapon || 'AK-29M');
+        s.Squad.成员.push({
+          id: vetId,
+          name: vetName,
+          role: vetRole,
+          status: cleanOpeningText(vet.status || '待命') || '待命',
+          dailyPay: vetPay,
+          loyalty: vetLoyalty,
+          hp: '100/100',
+          relation: cleanOpeningText(vet.relation || '留守老兵'),
+          weapon: vetWeapon
+        });
+        s.Social.通讯录.push({
+          id: vetId,
+          name: vetName,
+          faction: pmcName,
+          relation: cleanOpeningText(vet.relation || '留守老兵'),
+          note: cleanOpeningText(vet.note || `公司重组前一直留在据点看守军械库的老队员，担任${vetRole}，惯用${vetWeapon || '步枪'}。`)
+        });
+      }
+    } else {
+      s.Career.当前态 = '独身单兵';
+    }
+
+     
+    const employerInsured = !!(s.Career.编内档案 && s.Career.编内档案.雇主代缴保单);
+    if (employerInsured) {
+      s.Player.财务与保障.白十字保单 = { 档位: '雇主代缴基础后送档', 生效中: true, 到期日: '2049-04-21' };
+    } else if (lo.buyInsurance) {
+      if (lo.insurancePaidByPrep) {
+        s.Player.财务与保障.白十字保单 = { 档位: '基础后送档', 生效中: true, 到期日: '2049-04-21' };
+      } else if (s.Player.财务与保障.个人现金SDU >= 2400) {
+        s.Player.财务与保障.个人现金SDU -= 2400;
+        s.Player.财务与保障.白十字保单 = { 档位: '基础后送档', 生效中: true, 到期日: '2049-04-21' };
+      }
+    }
+
+     
+    const relList = openingRelationships(p);
+    relList.forEach((r, idx) => {
+      if (!r || typeof r !== 'object') return;
+      const rName = cleanOpeningText(r.name || '');
+      if (!rName) return;
+      const rId = cleanOpeningText(r.id || (r.isCustom ? `CUSTOM_REL_${idx + 1}` : `REL_${idx + 1}`));
+      const rRelation = cleanOpeningText(r.relation || '熟识') || '熟识';
+      const rFaction = cleanOpeningText(r.faction || (r.isTeammate ? '随行小队' : '阿斯帕拉'));
+      const rOrigin = cleanOpeningText(r.origin || '');
+      const rRole = cleanOpeningText(r.role || '');
+      const rSpec = Array.isArray(r.specialty) ? r.specialty.map(cleanOpeningText).filter(Boolean).join('、') : cleanOpeningText(r.specialty || '');
+      const rPers = cleanOpeningText(r.personality || '');
+      const rWeapon = cleanOpeningText(r.weapon || '');
+      const noteParts = [];
+      if (r.unavailable) noteParts.push('失联，暂时无法联系。');
+      if (r.civilian) noteParts.push('非战斗人员，仅为私人联系人。');
+      if (rOrigin) noteParts.push(rOrigin);
+      if (rRole && !r.civilian) noteParts.push(`擅长${rRole}${rSpec ? `（${rSpec}）` : ''}`);
+      else if (rSpec) noteParts.push(`专长${rSpec}`);
+      if (rPers) noteParts.push(`性格${rPers}`);
+      if (rWeapon) noteParts.push(`惯用${rWeapon}`);
+      const noteRaw = noteParts.join('，').replace(/([。！？])，/g, '$1');
+      const note = noteRaw ? (/[。！？]$/.test(noteRaw) ? noteRaw : `${noteRaw}。`) : `${rRelation}，目前在阿斯帕拉活动。`;
+
+      if (!s.Social.通讯录.some(x => x && (x.id === rId || x.name === rName))) {
+        s.Social.通讯录.push({
+          id: rId,
+          name: rName,
+          faction: rFaction,
+          relation: rRelation,
+          note
+        });
+      }
+      if (r.isTeammate) {
+        if (!s.Squad.成员.some(x => x && (x.id === rId || x.name === rName))) {
+          s.Squad.成员.push({
+            id: rId,
+            name: rName,
+            role: rRole || '突击',
+            status: '同行',
+            dailyPay: Number.isFinite(Number(r.dailyPay)) ? Math.max(0, Math.floor(Number(r.dailyPay))) : 0,
+            loyalty: Number.isFinite(Number(r.loyalty)) ? clampNum(r.loyalty, 0, 100, 75) : 75,
+            hp: '100/100',
+            relation: rRelation,
+            weapon: rWeapon
+          });
+        }
+      }
+    });
+
+     
+    if (lo.meleeName) {
+      const mName = cleanOpeningText(lo.meleeName);
+      const meleeW = s.Inventory.Weapons.find(w => w && w.wId === 'W_MELEE_1');
+      if (meleeW && mName) meleeW.name = mName;
+    }
+    const addAmmoForWeapon = (w, preferContainer) => {
+      if (!w || !w.ammoId || !ITEM_DB['AMMO:' + w.ammoId]) return;
+      const rounds = Math.max(30, Math.min(60, (w.magMax || 30) * 2));
+      NS.addItem(s, 'AMMO:' + w.ammoId, rounds, preferContainer || '战术胸挂', { allowStash: true });
+    };
+    if (lo.primaryWeapon) {
+      const w1 = NS.addWeapon(s, lo.primaryWeapon, '主武器1');
+      if (w1) addAmmoForWeapon(w1, '战术胸挂');
+    }
+    if (lo.secondaryWeapon) {
+      const w2 = NS.addWeapon(s, lo.secondaryWeapon);
+      if (w2) addAmmoForWeapon(w2, '战术胸挂');
+    }
+    if (!lo.skipStarterMeds) {
+      ['MED_HP_B', 'MED_BLEED_G2', 'MED_PAIN_G'].forEach(mid => {
+        if (ITEM_DB[mid]) NS.addItem(s, mid, 1, '战术胸挂', { allowStash: true });
+      });
+    }
+    if (Array.isArray(lo.extraItems)) {
+      lo.extraItems.forEach(entry => {
+        if (!entry) return;
+        const itemId = typeof entry === 'string' ? entry : entry.id;
+        const qty = typeof entry === 'object' && entry.qty != null ? entry.qty : 1;
+        const prefer = (typeof entry === 'object' && entry.container) || '战术背包';
+        if (itemId && ITEM_DB[itemId]) NS.addItem(s, itemId, qty, prefer, { allowStash: true });
+      });
+    }
+
+     
+    s.Economy.lastProcessedAt = s.World.绝对时间.累计分钟;
+    s.RuntimeOps.开局已完成 = true;
+    autoPlaceAll(s);
+    if (NS.gunsmith && NS.gunsmith.ensureBuild) s.Inventory.Weapons.forEach(w => NS.gunsmith.ensureBuild(w));
+    const summary = `开局建档完成：${opDisplayName}（${s.World.难度}，${s.Career.当前态}）落地 ${formatRegionLabel(s.FieldState.所在大区)}·${formatNodeLabel(s.FieldState.所在节点)}，现金 ${s.Player.财务与保障.个人现金SDU} SDU。`;
+    if (persist) NS.saveState(s, summary);
+    return { ok: true, state: s, summary };
+  };
+
+   
+  const YAML_KEYWORDS = /^(true|false|yes|no|on|off|null|~|\.inf|-\.inf|\.nan)$/i;
+  const YAML_NUM = /^[-+]?(0x[0-9a-fA-F]+|0o[0-7]+|[0-9]+(\.[0-9]+)?([eE][-+]?[0-9]+)?)$/;
+  function yamlScalar(val) {
+    if (val === null || val === undefined) return 'null';
+    if (typeof val === 'boolean') return val ? 'true' : 'false';
+    if (typeof val === 'number') return Number.isFinite(val) ? String(val) : 'null';
+    const str = cleanOpeningText(val).replace(/\r\n?/g, '\n');
+    if (str === '') return '""';
+    const needsQuote =
+      /^\s|\s$/.test(str) ||
+      /[\n\t:#\[\]{}&*!|>'"%@`,?\\]/.test(str) ||
+      /^[-?]/.test(str) ||
+      YAML_KEYWORDS.test(str) ||
+      YAML_NUM.test(str);
+    return needsQuote ? JSON.stringify(str) : str;
+  }
+
+  function serializeYaml(node, indent) {
+    const pad = ' '.repeat(indent || 0);
+    if (node === null || node === undefined || typeof node !== 'object') {
+      return pad + yamlScalar(node);
+    }
+    if (Array.isArray(node)) {
+      if (!node.length) return pad + '[]';
+      const lines = [];
+      node.forEach(item => {
+        if (item !== null && typeof item === 'object' && !Array.isArray(item)) {
+          const keys = Object.keys(item);
+          if (!keys.length) {
+            lines.push(`${pad}- {}`);
+            return;
+          }
+          keys.forEach((k, idx) => {
+            const v = item[k];
+            const prefix = idx === 0 ? `${pad}- ` : `${pad}  `;
+            if (v !== null && typeof v === 'object') {
+              if ((Array.isArray(v) && !v.length) || (!Array.isArray(v) && !Object.keys(v).length)) {
+                lines.push(`${prefix}${k}: ${Array.isArray(v) ? '[]' : '{}'}`);
+              } else {
+                lines.push(`${prefix}${k}:`);
+                lines.push(serializeYaml(v, (indent || 0) + 4));
+              }
+            } else {
+              lines.push(`${prefix}${k}: ${yamlScalar(v)}`);
+            }
+          });
+        } else if (Array.isArray(item)) {
+          if (!item.length) {
+            lines.push(`${pad}- []`);
+          } else {
+            lines.push(`${pad}-`);
+            lines.push(serializeYaml(item, (indent || 0) + 2));
+          }
+        } else {
+          lines.push(`${pad}- ${yamlScalar(item)}`);
+        }
+      });
+      return lines.join('\n');
+    }
+    const keys = Object.keys(node);
+    if (!keys.length) return pad + '{}';
+    const lines = [];
+    keys.forEach(k => {
+      const v = node[k];
+      if (v !== null && typeof v === 'object') {
+        if ((Array.isArray(v) && !v.length) || (!Array.isArray(v) && !Object.keys(v).length)) {
+          lines.push(`${pad}${k}: ${Array.isArray(v) ? '[]' : '{}'}`);
+        } else {
+          lines.push(`${pad}${k}:`);
+          lines.push(serializeYaml(v, (indent || 0) + 2));
+        }
+      } else {
+        lines.push(`${pad}${k}: ${yamlScalar(v)}`);
+      }
+    });
+    return lines.join('\n');
+  }
+
+  NS.buildOpeningWorldbookYaml = function buildOpeningWorldbookYaml(payload, stateOpt) {
+    const p = payload && typeof payload === 'object' ? payload : {};
+    const s = stateOpt || NS.getState();
+    const P = (s && s.Player) || {};
+    const id = P.身份 || {};
+    const app = P.外貌与穿搭 || {};
+    const attr = P.六维能力 || {};
+    const bld = P.角色构建 || createDefaultBuild();
+    const fin = P.财务与保障 || {};
+    const L = P.生命与防护 || {};
+    const F = (s && s.FieldState) || {};
+    const W = (s && s.World) || {};
+    const T = W.绝对时间 || { 年: 2049, 月: 4, 日: 14, 时: 21, 分: 35 };
+    const pad2 = n => String(n == null ? 0 : n).padStart(2, '0');
+    const diffKey = normalizeDifficulty(W.难度 || p.difficulty);
+    const diffCfg = OPENING_CONFIG.DIFFICULTIES[diffKey];
+    const lo = p.loadout || {};
+    const pj = typeof NS.project === 'function' ? NS.project(s) : { maxKg: 42 };
+
+    const weapons = (s && s.Inventory && Array.isArray(s.Inventory.Weapons)) ? s.Inventory.Weapons : [];
+    const pickW = slot => {
+      const w = weapons.find(x => x && x.槽位 === slot);
+      return w ? cleanOpeningText(w.name || w.platformId || '') : '无';
+    };
+    const armorName = (L.护甲 && L.护甲.id && ARMORS[L.护甲.id]) ? ARMORS[L.护甲.id].name : '无';
+    const helmName = (L.头盔 && L.头盔.id && HELMETS[L.头盔.id]) ? HELMETS[L.头盔.id].name : '无';
+    const rigName = (P.装备 && P.装备.胸挂 && RIGS[P.装备.胸挂]) ? RIGS[P.装备.胸挂].name : '无';
+    const bagName = (P.装备 && P.装备.背包 && BAGS[P.装备.背包]) ? BAGS[P.装备.背包].name : '无';
+    const termDesc = P.信息终端 && P.信息终端.状态 !== '无'
+      ? `${P.信息终端.状态}（${(TERMINAL_MODELS[P.信息终端.型号] || {}).name || P.信息终端.型号 || '标准终端'}）`
+      : '无';
+    const vehDesc = (fin.载具 && fin.载具.型号) ? fin.载具.型号 : '无';
+
+    const relInput = openingRelationships(p);
+    const existingRels = relInput
+      .filter(r => r && !r.isCustom && cleanOpeningText(r.name))
+      .map(r => ({
+        id: cleanOpeningText(r.id || ''),
+        name: cleanOpeningText(r.name),
+        faction: cleanOpeningText(r.faction || '阿斯帕拉'),
+        role_type: r.isTeammate ? '随行队友' : '关系联系人',
+        ...(r.unavailable ? { opening_status: '失联受控，获救前不能自由应答或随行' } : {}),
+        ...(r.civilian ? { opening_status: '非战斗人员，没有战斗能力，只能建立私人关系，不能加入小队' } : {}),
+        relation: cleanOpeningText(r.relation || '熟识'),
+        origin: cleanOpeningText(r.origin || '开局前在阿斯帕拉结识')
+      }));
+
+    const customRels = relInput.filter(r => r && r.isCustom === true && cleanOpeningText(r.name));
+    const hasActiveCustomTeammate = customRels.some(r => !!r.isTeammate);
+    const customCompanionKeys = Array.from(new Set(
+      customRels.map(r => cleanOpeningText(r.name)).filter(Boolean)
+    ));
+
+    const unspentPts = Math.max(0, Math.floor(Number(lo.unspentPrepPts) || 0));
+    const specialSk = bld.特殊技能 || bld.大招 || null;
+    const realNameYaml = cleanOpeningText(id.本名 || '');
+    const rawCallYaml = cleanOpeningText(id.呼号 || '');
+    const callsignYaml = (rawCallYaml && rawCallYaml !== realNameYaml) ? rawCallYaml : '';
+    const operatorDoc = {
+      operator_profile: {
+        real_name: realNameYaml,
+        callsign: callsignYaml,
+        gender: cleanOpeningText(id.性别 || '男'),
+        age: cleanOpeningText(id.年龄 || ''),
+        origin: cleanOpeningText(id.出身 || ''),
+        origin_type: cleanOpeningText(id.出身类型 || (s.Career && s.Career.当前态) || '独身单兵'),
+        background_note: cleanOpeningText(id.背景备注 || ''),
+        appearance: cleanOpeningText(app.外貌 || ''),
+        outfit: cleanOpeningText(app.穿搭 || ''),
+        augment_visible: cleanOpeningText(app.强化外显 || '')
+      },
+      difficulty_and_rules: {
+        difficulty: diffKey,
+        attr_budget: diffCfg.attrPts,
+        prep_budget: diffCfg.prepPts,
+        starting_luck: diffCfg.luck,
+        check_dc_shift: diffCfg.dcShift,
+        base_cash_sdu: diffCfg.baseCash,
+        unspent_prep_converted_sdu: unspentPts * OPENING_CONFIG.PREP_CASH_RATE
+      },
+      attributes: {
+        枪械掌控: Number(attr.枪械掌控) || 10,
+        战术机动: Number(attr.战术机动) || 10,
+        潜入隐蔽: Number(attr.潜入隐蔽) || 10,
+        工程医疗: Number(attr.工程医疗) || 10,
+        情报交涉: Number(attr.情报交涉) || 10,
+        抗压意志: Number(attr.抗压意志) || 10,
+        气运: Number(P.气运) || 0
+      },
+      operator_build: {
+        role: cleanOpeningText(bld.兵种 || '均衡'),
+        special_skill: specialSk ? {
+          id: cleanOpeningText(specialSk.id || ''),
+          name: cleanOpeningText(specialSk.name),
+          role: cleanOpeningText(specialSk.role || ''),
+          cd_sec: Number(specialSk.cdSec) || 0,
+          dur_sec: Number(specialSk.durSec) || 0,
+          cost: Number(specialSk.cost) || 0,
+          desc: cleanOpeningText(specialSk.desc || ''),
+          custom: !!specialSk.custom,
+          ai_pending_polish: !!specialSk.aiPending
+        } : null,
+        augment_gear: bld.强化装具 ? {
+          id: cleanOpeningText(bld.强化装具.id || ''),
+          name: cleanOpeningText(bld.强化装具.name),
+          role: cleanOpeningText(bld.强化装具.role || ''),
+          mini_skill: cleanOpeningText(bld.强化装具.miniSkill || ''),
+          cd_sec: Number(bld.强化装具.cdSec) || 0,
+          dur_sec: Number(bld.强化装具.durSec) || 0,
+          cost: Number(bld.强化装具.cost) || 0,
+          desc: cleanOpeningText(bld.强化装具.desc || ''),
+          custom: !!bld.强化装具.custom,
+          ai_pending_polish: !!bld.强化装具.aiPending
+        } : null,
+        traits: (Array.isArray(bld.特长) ? bld.特长 : []).map(t => ({
+          id: cleanOpeningText(t.id || ''),
+          name: cleanOpeningText(t.name || ''),
+          cost: Number(t.cost) || 0,
+          stat_bonus: t.statBonus && Object.keys(t.statBonus).length ? t.statBonus : null,
+          check_bonus: cleanOpeningText(t.checkBonus || ''),
+          desc: cleanOpeningText(t.desc || ''),
+          custom: !!t.custom,
+          ai_pending_polish: !!t.aiPending
+        })),
+        negatives: (Array.isArray(bld.负面特质) ? bld.负面特质 : []).map(n => ({
+          id: cleanOpeningText(n.id || ''),
+          name: cleanOpeningText(n.name || ''),
+          refund: Number(n.refund) || 0,
+          desc: cleanOpeningText(n.desc || '')
+        }))
+      },
+      career_and_affiliation: {
+        mode: cleanOpeningText((s.Career && s.Career.当前态) || '独身单兵'),
+        org_id: (s.Career && s.Career.编内档案 && s.Career.编内档案.组织ID) || null,
+        org_rank: cleanOpeningText((s.Career && s.Career.编内档案 && s.Career.编内档案.职级) || '无'),
+        pmc_name: (s.PMC && s.PMC.已注册) ? cleanOpeningText(s.PMC.名称) : null,
+        pmc_capital_sdu: (s.PMC && s.PMC.已注册) ? (Number(s.PMC.经营资金池SDU) || 0) : 0,
+        insurance: (fin.白十字保单 && fin.白十字保单.生效中) ? cleanOpeningText(fin.白十字保单.档位 || '基础后送档') : '无',
+        cash_sdu: Number(fin.个人现金SDU) || 0
+      },
+      starting_loadout: {
+        primary_weapon: pickW('主武器1'),
+        secondary_weapon: pickW('副武器'),
+        melee_weapon: pickW('近战'),
+        armor: cleanOpeningText(armorName),
+        helmet: cleanOpeningText(helmName),
+        rig: cleanOpeningText(rigName),
+        bag: cleanOpeningText(bagName),
+        terminal: cleanOpeningText(termDesc),
+        vehicle: cleanOpeningText(vehDesc),
+        carry_capacity_kg: Number(pj.maxKg) || 42
+      },
+      starting_relationships: existingRels,
+      opening_scene: {
+        time: `${T.年}-${pad2(T.月)}-${pad2(T.日)} ${pad2(T.时)}:${pad2(T.分)}`,
+        region: cleanOpeningText(F.所在大区 || 'R3'),
+        node: cleanOpeningText(F.所在节点 || ''),
+        tier: cleanOpeningText(F.秩序层级 || 'Tier2'),
+        weather: cleanOpeningText(W.天气 || '微雾'),
+        scene_note: cleanOpeningText(bld.开局场景备注 || '')
+      }
+    };
+
+    const operatorYaml = serializeYaml(operatorDoc, 0) + '\n';
+
+    let companionYaml = '';
+    if (customRels.length) {
+      const companionDoc = {
+        custom_companions_and_contacts: customRels.map((r, idx) => ({
+          id: cleanOpeningText(r.id || `CUSTOM_REL_${idx + 1}`),
+          name: cleanOpeningText(r.name),
+          gender: cleanOpeningText(r.gender || '未知'),
+          role_type: r.isTeammate ? '随行队友' : '关系联系人',
+          relation: cleanOpeningText(r.relation || '搭档'),
+          combat_role: cleanOpeningText(r.role || (r.isTeammate ? '突击' : '非战斗人员')),
+          specialty: Array.isArray(r.specialty) ? r.specialty.map(cleanOpeningText).filter(Boolean) : (r.specialty ? [cleanOpeningText(r.specialty)] : []),
+          personality: cleanOpeningText(r.personality || ''),
+          appearance: cleanOpeningText(r.appearance || ''),
+          weapon: cleanOpeningText(r.weapon || ''),
+          origin: cleanOpeningText(r.origin || ''),
+          secret: cleanOpeningText(r.secret || ''),
+          ai_pending_polish: !!r.aiPending
+        }))
+      };
+      companionYaml = serializeYaml(companionDoc, 0) + '\n';
+    }
+
+    return {
+      operatorEntryName: 'FE2049_主角干员档案',
+      operatorYaml,
+      companionEntryName: 'FE2049_自定义队友与关系档案',
+      companionYaml,
+      customCompanionKeys,
+      hasActiveCustomTeammate
+    };
+  };
+
+  function probeWorldbookApis() {
+    const names = [
+      'getChatWorldbookName',
+      'getOrCreateChatWorldbook',
+      'getWorldbook',
+      'updateWorldbookWith',
+      'createWorldbookEntries',
+      'replaceWorldbook'
+    ];
+    const roots = [];
+    try { if (typeof window !== 'undefined' && window) roots.push(window); } catch (_) {}
+    try { if (typeof window !== 'undefined' && window.parent && window.parent !== window) roots.push(window.parent); } catch (_) {}
+    try { if (hostWin && !roots.includes(hostWin)) roots.push(hostWin); } catch (_) {}
+    try { if (typeof globalThis !== 'undefined' && globalThis && !roots.includes(globalThis)) roots.push(globalThis); } catch (_) {}
+
+    const apis = {};
+    names.forEach(fnName => {
+      apis[fnName] = null;
+      for (let i = 0; i < roots.length && !apis[fnName]; i++) {
+        const root = roots[i];
+        try {
+          if (typeof root[fnName] === 'function') {
+            apis[fnName] = root[fnName].bind(root);
+            break;
+          }
+        } catch (_) {}
+        try {
+          if (root.TavernHelper && typeof root.TavernHelper[fnName] === 'function') {
+            apis[fnName] = root.TavernHelper[fnName].bind(root.TavernHelper);
+            break;
+          }
+        } catch (_) {}
+      }
+    });
+    const isPreview = false ;
+    return { apis, isPreview };
+  }
+
+  NS.injectOpeningToWorldbook = async function injectOpeningToWorldbook(yamlBundle) {
+    const bundle = yamlBundle && typeof yamlBundle === 'object' ? yamlBundle : NS.buildOpeningWorldbookYaml({}, NS.getState());
+    const opName = bundle.operatorEntryName || 'FE2049_主角干员档案';
+    const compName = bundle.companionEntryName || 'FE2049_自定义队友与关系档案';
+    const { apis, isPreview } = probeWorldbookApis();
+
+    const hasNameApi = !!(apis.getOrCreateChatWorldbook || apis.getChatWorldbookName);
+    const hasWriteApi = !!(apis.updateWorldbookWith || (apis.getWorldbook && (apis.replaceWorldbook || apis.createWorldbookEntries)));
+    if (!hasNameApi || !hasWriteApi) {
+      const mode =  'unsupported';
+      return {
+        ok: false,
+        mode,
+        worldbookName: null,
+        entriesWritten: [],
+        msg:  '当前宿主未提供 Tavern Helper 聊天世界书读写接口，未写入世界书。'
+      };
+    }
+
+    let worldbookName = null;
+    try {
+      if (apis.getOrCreateChatWorldbook) {
+        worldbookName = await apis.getOrCreateChatWorldbook('current');
+      } else if (apis.getChatWorldbookName) {
+        worldbookName = await apis.getChatWorldbookName('current');
+      }
+    } catch (err) {
+      return {
+        ok: false,
+        mode: 'unsupported',
+        worldbookName: null,
+        entriesWritten: [],
+        msg: `获取或创建当前聊天世界书失败：${String((err && err.message) || err)}`
+      };
+    }
+
+    if (!worldbookName || typeof worldbookName !== 'string') {
+      return {
+        ok: false,
+        mode: 'unsupported',
+        worldbookName: null,
+        entriesWritten: [],
+        msg: '当前聊天未绑定可用世界书，未能执行写入。'
+      };
+    }
+
+    const targets = [
+      {
+        name: opName,
+        enabled: true,
+        strategy: {
+          type: 'constant',
+          keys: [],
+          keys_secondary: { logic: 'and_any', keys: [] },
+          scan_depth: 'same_as_global'
+        },
+        position: {
+          type: 'before_character_definition',
+          role: 'system',
+          depth: 4,
+          order: 15
+        },
+        content: String(bundle.operatorYaml || ''),
+        probability: 100,
+        recursion: { prevent_incoming: false, prevent_outgoing: true, delay_until: null },
+        effect: { sticky: null, cooldown: null, delay: null }
+      }
+    ];
+    if (bundle.companionYaml && String(bundle.companionYaml).trim()) {
+      targets.push({
+        name: compName,
+        enabled: true,
+        strategy: {
+          type: bundle.hasActiveCustomTeammate ? 'constant' : 'selective',
+          keys: Array.isArray(bundle.customCompanionKeys) ? bundle.customCompanionKeys.slice() : [],
+          keys_secondary: { logic: 'and_any', keys: [] },
+          scan_depth: 'same_as_global'
+        },
+        position: {
+          type: 'before_character_definition',
+          role: 'system',
+          depth: 4,
+          order: 16
+        },
+        content: String(bundle.companionYaml),
+        probability: 100,
+        recursion: { prevent_incoming: false, prevent_outgoing: true, delay_until: null },
+        effect: { sticky: null, cooldown: null, delay: null }
+      });
+    }
+
+    const upsertEntries = list => {
+      const base = Array.isArray(list) ? list.slice() : [];
+      let maxUid = base.reduce((m, e) => {
+        const u = e && Number.isFinite(Number(e.uid)) ? Number(e.uid) : -1;
+        return Math.max(m, u);
+      }, -1);
+      const next = base.filter(e => {
+        if (!bundle.companionYaml && e && e.name === compName) return false;
+        return true;
+      });
+      targets.forEach(t => {
+        const idx = next.findIndex(e => e && e.name === t.name);
+        if (idx >= 0) {
+          const prev = next[idx];
+          next[idx] = Object.assign({}, prev, t, {
+            uid: prev.uid,
+            strategy: Object.assign({}, prev.strategy || {}, t.strategy),
+            position: Object.assign({}, prev.position || {}, t.position)
+          });
+        } else {
+          maxUid += 1;
+          next.push(Object.assign({ uid: maxUid }, t));
+        }
+      });
+      return next;
+    };
+
+    try {
+      if (apis.updateWorldbookWith) {
+        await apis.updateWorldbookWith(worldbookName, entries => upsertEntries(entries));
+      } else if (apis.getWorldbook && apis.replaceWorldbook) {
+        const current = await apis.getWorldbook(worldbookName);
+        await apis.replaceWorldbook(worldbookName, upsertEntries(current));
+      } else if (apis.getWorldbook && apis.createWorldbookEntries) {
+        const current = await apis.getWorldbook(worldbookName);
+        const existingNames = new Set((Array.isArray(current) ? current : []).map(e => e && e.name));
+        const toCreate = targets.filter(t => !existingNames.has(t.name));
+        if (toCreate.length) await apis.createWorldbookEntries(worldbookName, toCreate);
+      } else {
+        return {
+          ok: false,
+          mode: 'unsupported',
+          worldbookName,
+          entriesWritten: [],
+          msg: '宿主缺少世界书更新接口，未能写入。'
+        };
+      }
+      const entriesWritten = targets.map(t => t.name);
+      return {
+        ok: true,
+        mode: 'chat_worldbook',
+        worldbookName,
+        entriesWritten,
+        msg: `已写入当前聊天世界书「${worldbookName}」：${entriesWritten.join('、')}。`
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        mode: 'error',
+        worldbookName,
+        entriesWritten: [],
+        msg: `写入聊天世界书「${worldbookName}」失败：${String((err && err.message) || err)}`
+      };
+    }
+  };
+
+  NS.buildOpeningFirstMessage = function buildOpeningFirstMessage(payload, stateOpt) {
+    const p = payload && typeof payload === 'object' ? payload : {};
+    const s = stateOpt || NS.getState();
+    const P = (s && s.Player) || {};
+    const id = P.身份 || {};
+    const bld = P.角色构建 || createDefaultBuild();
+    const F = (s && s.FieldState) || {};
+    const W = (s && s.World) || {};
+    const T = W.绝对时间 || { 年: 2049, 月: 4, 日: 14, 时: 21, 分: 35 };
+    const pad2 = n => String(n == null ? 0 : n).padStart(2, '0');
+    const realName = cleanOpeningText(id.本名 || '');
+    const rawCallsign = cleanOpeningText(id.呼号 || '');
+    const callsign = (rawCallsign && rawCallsign !== realName) ? rawCallsign : '';
+    const opLabel = realName && callsign ? `${realName}（呼号 ${callsign}）` : (realName || callsign || '无名氏');
+    const roleTxt = cleanOpeningText(bld.兵种 || '均衡');
+    const careerTxt = cleanOpeningText((s.Career && s.Career.当前态) || '独身单兵');
+    const timeTxt = `${T.年}年${T.月}月${T.日}日 ${pad2(T.时)}:${pad2(T.分)}`;
+    const weatherTxt = cleanOpeningText(W.天气 || '微雾');
+    const nodeTxt = cleanOpeningText(F.所在节点 || 'L26 黑铁私人军械与改枪工坊');
+    const sceneNote = cleanOpeningText(bld.开局场景备注 || '');
+
+    const teammates = ((s && s.Squad && Array.isArray(s.Squad.成员)) ? s.Squad.成员 : [])
+      .filter(m => m && m.status === '同行' && cleanOpeningText(m.name));
+    const lines = [];
+    lines.push(`${timeTxt}，阿斯帕拉，${weatherTxt}。干员「${opLabel}」（${roleTxt}定位，${careerTxt}）已抵达${nodeTxt}，完成开局整备。`);
+    if (teammates.length) {
+      const teamDesc = teammates.map(m => `${cleanOpeningText(m.name)}（${cleanOpeningText(m.role || '突击')}${m.relation ? `，${cleanOpeningText(m.relation)}` : ''}）`).join('、');
+      lines.push(`随行队友${teamDesc}正在身旁待命，随时协同行动。`);
+    }
+    if (sceneNote) {
+      lines.push(`当前处境：${sceneNote}`);
+    } else {
+      lines.push('请以当前时间、天气与节点环境切入第一幕，自然展开阿斯帕拉的外勤开场。');
+    }
+
+    const pendingItems = [];
+    const specialSk = bld.特殊技能 || bld.大招;
+    if (specialSk && specialSk.aiPending) pendingItems.push(`特殊技能「${cleanOpeningText(specialSk.name)}」`);
+    if (bld.强化装具 && bld.强化装具.aiPending) pendingItems.push(`强化装具「${cleanOpeningText(bld.强化装具.name)}」`);
+    (Array.isArray(bld.特长) ? bld.特长 : []).forEach(t => {
+      if (t && t.aiPending) pendingItems.push(`特长「${cleanOpeningText(t.name)}」`);
+    });
+    openingRelationships(p).forEach(r => {
+      if (r && r.aiPending && cleanOpeningText(r.name)) {
+        pendingItems.push(`${r.isTeammate ? '随行队友' : '联系人'}「${cleanOpeningText(r.name)}」`);
+      }
+    });
+    if (pendingItems.length) {
+      lines.push(`（待开场在剧情内自然补全细节的自定项：${pendingItems.join('、')}）`);
+    }
+    return lines.join('\n');
+  };
+
+   
+  NS.isSignatureWeapon = w => !!(w && (w.sigCode || /「[^」]+」/.test(String(w.name || ''))));
+  NS.normalizeState = function normalizeState(s) {
+    if (!s || !s.Player || !s.Inventory) return s;
+    const nowMin = (s.World && s.World.绝对时间 && Number.isFinite(+s.World.绝对时间.累计分钟)) ? +s.World.绝对时间.累计分钟 : 149615;
+    s.World = s.World || { 绝对时间: { 年: 2049, 月: 4, 日: 14, 时: 21, 分: 35, 累计分钟: nowMin }, 难度: OPENING_CONFIG.DEFAULT_DIFFICULTY, 天气: '浓雾', 热点事件: [], 传闻队列: [], 搜刮衰减字典: {}, 内网缓存: {} };
+    s.World.难度 = normalizeDifficulty(s.World.难度);
+    if (!Array.isArray(s.World.异动账本)) s.World.异动账本 = [];
+    if (s.World.异动账本.length > 8) s.World.异动账本 = s.World.异动账本.slice(-8);
+
+    s.FieldState = s.FieldState || { 所在大区: 'R3', 所在节点: 'L26 黑铁私人军械与改枪工坊', 秩序层级: 'Tier2', 行踪状态: '安全日常', 追踪前置: { 已触犯核心或势力行动: false, 对方已获线索: [], 追踪方: [] }, 战斗信息: {}, 战斗进度: { 场次: 0, 拍: 0, 轮次: 0 }, 本回合耗时秒: 0, 战斗累计秒: 0 };
+    if (!Number.isFinite(Number(s.FieldState.本回合耗时秒)) || Number(s.FieldState.本回合耗时秒) < 0) s.FieldState.本回合耗时秒 = 0;
+    if (!Number.isFinite(Number(s.FieldState.战斗累计秒)) || Number(s.FieldState.战斗累计秒) < 0) s.FieldState.战斗累计秒 = 0;
+
+    s.Player.身份 = deepFill(s.Player.身份 || {}, { 呼号: '', 本名: '', 性别: '男', 年龄: '', 出身: '', 出身类型: '独身单兵', 背景备注: '' });
+    s.Player.外貌与穿搭 = deepFill(s.Player.外貌与穿搭 || {}, { 外貌: '', 穿搭: '', 强化外显: '' });
+    s.Player.角色构建 = deepFill(s.Player.角色构建 || {}, createDefaultBuild());
+    if ((s.Player.角色构建.特殊技能 === undefined || s.Player.角色构建.特殊技能 === null) && s.Player.角色构建.大招 !== undefined && s.Player.角色构建.大招 !== null) {
+      s.Player.角色构建.特殊技能 = s.Player.角色构建.大招;
+    }
+    if (Object.prototype.hasOwnProperty.call(s.Player.角色构建, '大招')) {
+      delete s.Player.角色构建.大招;
+    }
+    if (s.Player.角色构建.特殊技能 && typeof s.Player.角色构建.特殊技能 === 'object') {
+      s.Player.角色构建.特殊技能 = normalizeBuildItem(s.Player.角色构建.特殊技能, 'special');
+    }
+    if (s.Player.角色构建.强化装具 && typeof s.Player.角色构建.强化装具 === 'object') {
+      s.Player.角色构建.强化装具 = normalizeBuildItem(s.Player.角色构建.强化装具, 'augmentGear');
+    }
+    if (!Array.isArray(s.Player.角色构建.特长)) s.Player.角色构建.特长 = [];
+    if (!Array.isArray(s.Player.角色构建.负面特质)) s.Player.角色构建.负面特质 = [];
+    if (s.Player.倒地裁定 === undefined) s.Player.倒地裁定 = null;
+    if (s.Player.财务与保障 && s.Player.财务与保障.载具 && typeof s.Player.财务与保障.载具 === 'object') {
+      const veh = s.Player.财务与保障.载具;
+      if (veh.停放备注 === undefined || veh.停放备注 === null) veh.停放备注 = '';
+      if (!veh.型号 || veh.型号 === '无') {
+        veh.距离态 = '无载具';
+        veh.人物在旁 = false;
+      } else {
+        if (veh.人物在旁 === undefined || veh.人物在旁 === null) veh.人物在旁 = (veh.距离态 !== '同节点远离' && veh.距离态 !== '异地');
+        const curNode = String((s.FieldState && s.FieldState.所在节点) || '').split(' ')[0];
+        const parked = String(veh.当前停放节点 || '').split(' ')[0];
+        if (!parked || parked !== curNode) {
+          veh.距离态 = '异地';
+          veh.人物在旁 = false;
+        } else if (veh.人物在旁 === false || veh.距离态 === '同节点远离') {
+          veh.距离态 = '同节点远离';
+          veh.人物在旁 = false;
+        } else {
+          veh.距离态 = '车旁';
+          veh.人物在旁 = true;
+        }
+      }
+    }
+
+    s.Career = s.Career || { 当前态: '独身单兵', 编内档案: {}, 退隐与托管: { 托管中公司: null, 叛逃通缉记录: [] } };
+    s.Career.编内档案 = deepFill(s.Career.编内档案 || {}, { 组织ID: null, 职级: '无', 职衔: '', 周薪SDU: 0, 功绩: 0, 雇主代缴保单: false, 权限等级: 0, 公发装备ID列表: [], 上次发薪分钟: nowMin });
+
+    s.Social = s.Social || { 通讯录: [] };
+    if (!s.Social.势力声望 || typeof s.Social.势力声望 !== 'object' || Array.isArray(s.Social.势力声望)) s.Social.势力声望 = {};
+    if (!s.Social.动态势力 || typeof s.Social.动态势力 !== 'object' || Array.isArray(s.Social.动态势力)) s.Social.动态势力 = {};
+
+    s.PMC = deepFill(s.PMC || {}, {
+      已注册: false,
+      托管中: false,
+      名称: '未注册',
+      牌照号: '',
+      经营资金池SDU: 0,
+      据点: [],
+      活跃合同: [],
+      批发订单队列: [],
+      兵源池: [],
+      外派队列: [],
+      上次发薪分钟: nowMin
+    });
+
+    s.BlackSite = deepFill(s.BlackSite || {}, createBlackSiteDefaults());
+    s.Economy = deepFill(s.Economy || {}, createEconomyDefaults(nowMin));
+    if (!s.Economy.contractRep || typeof s.Economy.contractRep !== 'object' || Array.isArray(s.Economy.contractRep)) s.Economy.contractRep = {};
+    s.RuntimeOps = deepFill(s.RuntimeOps || {}, { 最近回执队列: [], 结算锁: null, 数据版本: DATA_VERSION, 交易记录: [], 改装记录: [], 已归档情报: [], 已搜寻容器: {}, 搜寻记录: [], 开局已完成: true });
+    if (!Array.isArray(s.RuntimeOps.已归档情报)) s.RuntimeOps.已归档情报 = [];
+    if (!s.RuntimeOps.已搜寻容器 || typeof s.RuntimeOps.已搜寻容器 !== 'object' || Array.isArray(s.RuntimeOps.已搜寻容器)) s.RuntimeOps.已搜寻容器 = {};
+    if (!Array.isArray(s.RuntimeOps.搜寻记录)) s.RuntimeOps.搜寻记录 = [];
+    if (Array.isArray(s.RuntimeOps.最近回执队列) && s.RuntimeOps.最近回执队列.length > 12) s.RuntimeOps.最近回执队列.length = 12;
+
+    const prevVer = Number(s.RuntimeOps.数据版本) || 1;
+
+     
+    const L = s.Player.生命与防护 || {};
+    [['头盔', HELMETS], ['护甲', ARMORS]].forEach(([k, tbl]) => {
+      const g = L[k];
+      if (!g || !g.id || !tbl[g.id]) return;
+      const d = tbl[g.id];
+      g.等级 = d.av;
+      const rawMax = (g.上限 !== null && g.上限 !== undefined && g.上限 !== '' && Number.isFinite(+g.上限)) ? +g.上限 : d.durability;
+      g.上限 = Math.max(0, Math.min(d.durability, rawMax));
+      const rawCur = (g.耐久 !== null && g.耐久 !== undefined && g.耐久 !== '' && Number.isFinite(+g.耐久)) ? +g.耐久 : 0;
+      g.耐久 = Math.max(0, Math.min(g.上限, rawCur));
+    });
+
+     
+    syncCollectionBoundary(s);
+
+     
+    s.Inventory.Items = Array.isArray(s.Inventory.Items) ? s.Inventory.Items : [];
+    const extra = [];
+    s.Inventory.Items.forEach(it => {
+      if (!it || !it.id) return;
+      const def = ITEM_DB[it.id];
+      if (!def) {
+        it.w = it.w || 1;
+        it.h = it.h || 1;
+        return;
+      }
+      const full = fullDur(def);
+      if (!full) return;
+      if (def.cat === 'armor' || def.cat === 'helmet') {
+        const rm = (it.durMax !== null && it.durMax !== undefined && it.durMax !== '' && Number.isFinite(+it.durMax)) ? +it.durMax : full;
+        it.durMax = Math.max(0, Math.min(full, rm));
+        const rc = (it.dur !== null && it.dur !== undefined && it.dur !== '' && Number.isFinite(+it.dur)) ? +it.dur : it.durMax;
+        it.dur = Math.max(0, Math.min(it.durMax, rc));
+      } else {
+        const rc = (it.dur !== null && it.dur !== undefined && it.dur !== '' && Number.isFinite(+it.dur)) ? +it.dur : full;
+        it.dur = Math.max(0, Math.min(full, rc));
+      }
+      if ((it.qty || 1) > 1) {
+        for (let i = 1; i < it.qty; i++) extra.push({ src: it, def });
+        it.qty = 1;
+      }
+    });
+    extra.forEach(({ src, def }) => {
+      const order = [src.container].concat(CARRY, ['载具货箱', '安全屋储物', '组织或公司库']);
+      let slot = findSlotIn(s, order, def.w, def.h, null);
+      if (!slot) {
+         
+        const safeSlot = NS.findSlot(s, '安全屋储物', def.w, def.h, null);
+        if (safeSlot) slot = Object.assign({ container: '安全屋储物' }, safeSlot);
+      }
+      if (slot) {
+        s.Inventory.Items.push(makeItem(src.id, slot.container, 1, { pouch: slot.pouch, x: slot.x, y: slot.y, w: slot.w, h: slot.h, rot: slot.rot }));
+      } else {
+        s.Economy.pendingPickups = Array.isArray(s.Economy.pendingPickups) ? s.Economy.pendingPickups : [];
+        s.Economy.pendingPickups.push({ id: src.id, qty: 1, reason: '旧档叠放拆分溢出暂存', at: nowMin });
+      }
+    });
+
+     
+    s.Inventory.Weapons = Array.isArray(s.Inventory.Weapons) ? s.Inventory.Weapons : [];
+    s.Inventory.Weapons.forEach(w => {
+      if (!w) return;
+      if (!NS.isSignatureWeapon(w)) delete w.img;
+      const wpDef = w.platformId && NS.CATALOG.WEAPONS[w.platformId];
+      if (wpDef && wpDef.caliber) w.caliber = wpDef.caliber;
+      else if (typeof w.caliber === 'string' && /mm$/.test(w.caliber)) w.caliber = w.caliber.replace(/mm$/, '');
+    });
+
+     
+    syncCollectionBoundary(s);
+
+    if (prevVer < 5 && s.Economy.lastProcessedAt == null) s.Economy.lastProcessedAt = nowMin;
+    s.RuntimeOps.数据版本 = DATA_VERSION;
+    return s;
+  };
+
+  function syncCollectionBoundary(s) {
+    if (!s || !s.Inventory) return s;
+    if (!Array.isArray(s.Inventory.Items)) s.Inventory.Items = [];
+    if (!Array.isArray(s.Inventory.Collection)) s.Inventory.Collection = [];
+
+     
+    let hasCollectionInItems = false;
+    for (let i = 0; i < s.Inventory.Items.length; i++) {
+      const it = s.Inventory.Items[i];
+      if (!it || !it.id || NS.isCollectionItem(it.id)) {
+        hasCollectionInItems = true;
+        break;
+      }
+    }
+    if (hasCollectionInItems) {
+      s.Inventory.Items = s.Inventory.Items.filter(it => {
+        if (!it || !it.id) return false;
+        if (!NS.isCollectionItem(it.id)) return true;
+        collectAdd(s, it.id, it.qty || 1, {
+          uid: it.uid,
+          dur: it.dur,
+          durMax: it.durMax,
+          dirty: it.dirty,
+          reservedBy: it.reservedBy
+        });
+        return false;
+      });
+    }
+
+     
+    const col = s.Inventory.Collection;
+    let needsNorm = false;
+    const seenUidQuick = new Set();
+    const seenStackQuick = new Set();
+    for (let i = 0; i < col.length; i++) {
+      const e = col[i];
+      if (!e || !e.id) { needsNorm = true; break; }
+      const def = ITEM_DB[e.id];
+      const full = fullDur(def);
+      if (full && full > 0) {
+        if (!e.uid || seenUidQuick.has(e.uid) || e.qty !== 1 || e.durMax == null || e.durMax <= 0 || e.durMax > full || e.dur == null || e.dur <= 0 || e.dur > e.durMax) {
+          needsNorm = true;
+          break;
+        }
+        seenUidQuick.add(e.uid);
+      } else {
+        if ((e.qty || 0) <= 0 || (!e.reservedBy && seenStackQuick.has(e.id))) {
+          needsNorm = true;
+          break;
+        }
+        if (!e.reservedBy) seenStackQuick.add(e.id);
+      }
+    }
+    if (needsNorm) {
+      const nextCol = [];
+      const seenUids = new Set();
+      const stackMap = Object.create(null);
+      for (let i = 0; i < col.length; i++) {
+        const e = col[i];
+        if (!e || !e.id) continue;
+        const def = ITEM_DB[e.id];
+        const full = fullDur(def);
+        if (full && full > 0) {
+          const count = Math.floor(e.qty != null ? e.qty : 1);
+          if (count <= 0) continue;
+          const durMax = (e.durMax != null && Number.isFinite(+e.durMax) && +e.durMax > 0) ? Math.min(full, +e.durMax) : full;
+          const rawDur = (e.dur != null && Number.isFinite(+e.dur)) ? +e.dur : durMax;
+          const dur = Math.max(0, Math.min(durMax, rawDur));
+          if (dur <= 0) continue;
+          const firstUid = (e.uid && !seenUids.has(e.uid)) ? String(e.uid) : nextUid('col');
+          seenUids.add(firstUid);
+          e.uid = firstUid;
+          e.qty = 1;
+          e.durMax = durMax;
+          e.dur = dur;
+          nextCol.push(e);
+          for (let k = 1; k < count; k++) {
+            const extraUid = nextUid('col');
+            seenUids.add(extraUid);
+            const copy = { uid: extraUid, id: e.id, qty: 1, dur, durMax };
+            if (e.dirty) copy.dirty = true;
+            if (e.reservedBy) copy.reservedBy = e.reservedBy;
+            nextCol.push(copy);
+          }
+        } else {
+          const qty = Math.floor(e.qty || 0);
+          if (qty <= 0) continue;
+          e.qty = qty;
+          if (!e.reservedBy && stackMap[e.id]) {
+            stackMap[e.id].qty += qty;
+          } else {
+            if (!e.reservedBy) stackMap[e.id] = e;
+            nextCol.push(e);
+          }
+        }
+      }
+      s.Inventory.Collection = nextCol;
+    }
+    return s;
+  }
+
+   
+  function syncStoryCareerUnlock(s) {
+    if (!s) return s;
+    const nowMin = (s.World && s.World.绝对时间 && Number.isFinite(+s.World.绝对时间.累计分钟)) ? +s.World.绝对时间.累计分钟 : 149615;
+    if (s.Career && s.Career.编内档案 && s.Career.编内档案.组织ID) {
+      const orgs = (NS.CATALOG && NS.CATALOG.META && NS.CATALOG.META.organizations) || [];
+      const org = orgs.find(x => x && (x.id === s.Career.编内档案.组织ID || x.name === s.Career.编内档案.组织ID || x.shortName === s.Career.编内档案.组织ID));
+      if (org) {
+        s.Career.编内档案.组织ID = org.id;
+        if (!s.Career.当前态 || s.Career.当前态 === '独身单兵') s.Career.当前态 = '编内干员';
+        const r1 = (org.ranks && org.ranks[0]) || null;
+        if (r1) {
+          if (!s.Career.编内档案.职级 || s.Career.编内档案.职级 === '无') s.Career.编内档案.职级 = r1.code;
+          if (!s.Career.编内档案.职衔) s.Career.编内档案.职衔 = r1.title;
+          if (!s.Career.编内档案.周薪SDU) s.Career.编内档案.周薪SDU = r1.weeklySalary;
+          if (!s.Career.编内档案.权限等级) s.Career.编内档案.权限等级 = r1.rank || 1;
+          if (s.Career.编内档案.雇主代缴保单 == null) s.Career.编内档案.雇主代缴保单 = r1.insuranceTier !== 'none';
+        }
+        if (!s.Career.编内档案.上次发薪分钟) s.Career.编内档案.上次发薪分钟 = nowMin;
+      }
+    }
+    if (s.PMC && (s.PMC.已注册 || (s.PMC.牌照号 && String(s.PMC.牌照号).trim()))) {
+      s.PMC.已注册 = true;
+      if (!s.PMC.名称 || s.PMC.名称 === '未注册') {
+        const opNm = (s.Player && s.Player.身份 && (s.Player.身份.呼号 || s.Player.身份.本名)) || '阿斯帕拉';
+        s.PMC.名称 = `${opNm}防务`;
+      }
+      if (!s.PMC.牌照号 || !String(s.PMC.牌照号).trim()) {
+        s.PMC.牌照号 = `ASPARA-PMC-${String(100000 + (nowMin % 899999))}`;
+      }
+      if (!s.PMC.上次发薪分钟) s.PMC.上次发薪分钟 = nowMin;
+      if (!s.PMC.托管中 && s.Career && s.Career.当前态 !== '自建PMC') s.Career.当前态 = '自建PMC';
+    }
+    return s;
+  }
+
+  function sanitizeStateInvariants(st) {
+    if (!st || typeof st !== 'object') return st;
+    if (st.World && typeof st.World === 'object') {
+      st.World.难度 = normalizeDifficulty(st.World.难度);
+    }
+    const P = st.Player;
+    if (P && typeof P === 'object') {
+      const L = P.生命与防护;
+      if (L && typeof L === 'object') {
+        if (L.HP && typeof L.HP === 'object') {
+          const maxHp = Math.max(1, Number.isFinite(Number(L.HP.最大)) ? Number(L.HP.最大) : 100);
+          const curHp = Number.isFinite(Number(L.HP.当前)) ? Number(L.HP.当前) : maxHp;
+          L.HP.最大 = maxHp;
+          L.HP.当前 = Math.max(0, Math.min(maxHp, curHp));
+        }
+        ['护甲', '头盔'].forEach(k => {
+          const g = L[k];
+          if (!g || typeof g !== 'object') return;
+          const cap = Number.isFinite(Number(g.上限)) ? Math.max(0, Number(g.上限)) : 0;
+          const cur = Number.isFinite(Number(g.耐久)) ? Number(g.耐久) : 0;
+          g.上限 = cap;
+          g.耐久 = Math.max(0, Math.min(cap, cur));
+        });
+      }
+      const bld = P.角色构建;
+      if (bld && typeof bld === 'object') {
+        if ((bld.特殊技能 === undefined || bld.特殊技能 === null) && bld.大招 !== undefined && bld.大招 !== null) {
+          bld.特殊技能 = normalizeBuildItem(bld.大招, 'special');
+        }
+        if (Object.prototype.hasOwnProperty.call(bld, '大招')) {
+          delete bld.大招;
+        }
+      }
+    }
+    return st;
+  }
+
+  function keepCivilianContact(st) {
+    const team = st.Squad && st.Squad.成员;
+    const member = Array.isArray(team) && team.find(m => m && m.id === 'EX12');
+    if (!member) return;
+    st.Social = st.Social || {};
+    if (!Array.isArray(st.Social.通讯录)) st.Social.通讯录 = [];
+    let c = st.Social.通讯录.find(x => x && x.id === 'EX12');
+    if (!c) {
+      c = { id: 'EX12', name: '火花（假面主播）', relation: member.relation || '熟识' };
+      st.Social.通讯录.push(c);
+    }
+    c.faction = '灰区独立主播';
+    c.note = String(c.note || '').replace(/，擅长侦察，惯用Vector-49。?$/, '');
+    if (!c.note.includes('非战斗人员')) c.note += '非战斗人员，仅为私人联系人。';
+    st.Squad.成员 = team.filter(m => !m || m.id !== 'EX12');
+  }
+
+  function ready(st) {
+    if (st?.FieldState) st.FieldState.办理事项 ??= [];
+    if (st) keepCivilianContact(st);
+    if (st && (!st.RuntimeOps || st.RuntimeOps.数据版本 !== DATA_VERSION || !st.BlackSite || !st.Economy)) NS.normalizeState(st);
+    if (st) sanitizeStateInvariants(st);
+    if (st && st.Inventory) syncCollectionBoundary(st);
+    if (st) syncStoryCareerUnlock(st);
+    return st;
+  }
+
+   function isPresetGreetingFloor0() {
+    let text = '';
+    try {
+      const getMsgs = NS.hostApi('getChatMessages');
+      if (getMsgs) {
+        const m0 = getMsgs(0);
+        const first = Array.isArray(m0) ? m0[0] : m0;
+        if (first && typeof first.message === 'string') text = first.message;
+      }
+    } catch (_) {}
+    if (!text) {
+      try {
+        const stCtx = NS.hostApi('getContext') || (hostWin && hostWin.SillyTavern && typeof hostWin.SillyTavern.getContext === 'function' ? hostWin.SillyTavern.getContext.bind(hostWin.SillyTavern) : null);
+        if (stCtx) {
+          const c = stCtx();
+          const m0 = c && Array.isArray(c.chat) ? c.chat[0] : null;
+          if (m0 && typeof m0.mes === 'string') text = m0.mes;
+        }
+      } catch (_) {}
+    }
+    return text && !text.includes('[FE2049_INIT]') && text.includes('2049年4月14日，21:35') ? text : '';
+  }
+
+   
+  NS.createBlankPreOpeningState = function createBlankPreOpeningState() {
+    const s = NS.createCleanOpeningState();
+    s.World.绝对时间 = { 年: 0, 月: 0, 日: 0, 时: 0, 分: 0, 累计分钟: 0 };
+    s.World.天气 = '';
+    s.FieldState.所在大区 = '';
+    s.FieldState.所在节点 = '';
+    s.FieldState.秩序层级 = '';
+    s.FieldState.行踪状态 = '待入档';
+    s.Career.当前态 = '未入档';
+    s.Player.身份 = { 呼号: '', 本名: '', 性别: '', 年龄: '', 出身: '', 出身类型: '', 背景备注: '' };
+    s.Player.装备 = { 胸挂: null, 背包: null };
+    s.Player.信息终端 = { 状态: '无', 型号: '', 入手途径: '' };
+    s.Player.财务与保障 = {
+      个人现金SDU: 0,
+      商业信用: 0,
+      街头恶名: 0,
+      白十字保单: { 档位: '无', 生效中: false, 到期日: '' },
+      安全屋: { 档位: '无', 节点ID: '' },
+      载具: { 型号: '无', 当前停放节点: '', 人物在旁: false, 距离态: '无载具', 停放备注: '' }
+    };
+    s.Inventory = { Collection: [], Weapons: [], Items: [] };
+    s.RuntimeOps.开局已完成 = false;
+    return s;
+  };
+
+  function createInitialStateForHost() {
+    const preset = isPresetGreetingFloor0();
+    if (preset) {
+      const s=NS.createDefaultState(), f=s.FieldState;
+      const intro=preset.slice(0,140);
+      f.所在节点=intro.includes('黑铁')?'黑铁私人军械与改枪工坊':intro.includes('红锚自由港')?'红锚自由港三号旧货栈':'海鸥公寓 402 单间';
+      f.所在大区=intro.includes('红锚自由港')?'R4':'R3';
+      f.行踪状态=intro.includes('红锚自由港')?'隐蔽渗透':'安全日常';
+      Object.assign(s.World.绝对时间,{年:2049,月:4,日:14,时:21,分:35});
+      return s;
+    }
+    
+    return NS.createBlankPreOpeningState();
+  }
+
+  NS.prepareGame = ready;
+  NS.initialGame = createInitialStateForHost;
+  NS.validateContacts = keepCivilianContact;
+  
+
+  NS.itemDef = id => {
+    let d = ITEM_DB[id];
+    if (!d && typeof id === 'string' && id.startsWith('ATT:') && NS.gunsmith && typeof NS.gunsmith.registerItems === 'function') {
+      try { NS.gunsmith.registerItems(); } catch (_) {}
+      d = ITEM_DB[id];
+    }
+    if (d && (!d.storageClass || typeof d.gridless !== 'boolean')) {
+      const isCol = NS.isCollectionItem(d);
+      d.storageClass = isCol ? 'collection' : 'grid';
+      d.gridless = isCol;
+    }
+    return d;
+  };
+  const CLABEL = c => (c === '腰封腿包' ? '口袋' : c === '安全屋储物' ? '安全屋' : c === '组织或公司库' ? '组织/公司库' : c);
+  const DEF_FALLBACK = it => ITEM_DB[it.id] || { w: it.w || 1, h: it.h || 1, name: it.id || '未知物品', kg: 0.1, price: 0 };
+
+  NS.moveItem = function moveItem(uid, container, pouchId, x, y, rotate) {
+    const s = NS.getState();
+    const it = s.Inventory.Items.find(i => i.uid === uid);
+    if (!it) return { ok: false, msg: '物品不存在。' };
+    if (!NS.containerAccessible(s, it.container)) return { ok: false, msg: `当前位置无法存取${CLABEL(it.container)}。` };
+    if (!NS.containerAccessible(s, container)) return { ok: false, msg: `当前位置无法存取${CLABEL(container)}。` };
+    const def = DEF_FALLBACK(it);
+    const curW = it.w || def.w || 1, curH = it.h || def.h || 1;
+    const baseW = def.w || (it.rot ? curH : curW);
+    const baseH = def.h || (it.rot ? curW : curH);
+    const preferRot = rotate ? !it.rot : !!it.rot;
+    const placed = tryPlaceAt(s, uid, container, pouchId, x, y, baseW, baseH, preferRot);
+    if (!placed) return { ok: false, msg: '目标位置放不下。' };
+    Object.assign(it, { container, pouch: placed.pouch, x: placed.x, y: placed.y, w: placed.w, h: placed.h, rot: placed.rot });
+    NS.saveState(s);
+    return { ok: true, rotated: placed.autoRotated };
+  };
+
+  NS.rotateItem = function rotateItem(uid) {
+    const s = NS.getState();
+    const it = s.Inventory.Items.find(i => i.uid === uid);
+    if (!it || it.w === it.h) return { ok: false, msg: '' };
+    if (NS.canPlace(s, uid, it.container, it.pouch, it.x, it.y, it.h, it.w)) {
+      Object.assign(it, { w: it.h, h: it.w, rot: !it.rot });
+      NS.saveState(s);
+      return { ok: true };
+    }
+     
+    const slot = NS.findSlot(s, it.container, it.h, it.w, uid);
+    if (slot && slot.w === it.h) {
+      Object.assign(it, { pouch: slot.pouch, x: slot.x, y: slot.y, w: slot.w, h: slot.h, rot: !it.rot });
+      NS.saveState(s);
+      return { ok: true };
+    }
+    return { ok: false, msg: '转向后没有足够空间。' };
+  };
+
+  NS.autoSort = function autoSort(container) {
+    const s = NS.getState();
+    if (!NS.containerAccessible(s, container)) return NS.saveState(s, `当前位置无法存取${CLABEL(container)}。`);
+    const snapshotItems = clone(s.Inventory.Items);
+    const snapshotWeapons = clone(s.Inventory.Weapons || []);
+    const wList = (s.Inventory.Weapons || []).filter(w => w && w.位置 === container && w.pouch);
+    const list = s.Inventory.Items.filter(i => i.container === container);
+    wList.forEach(w => { w.pouch = null; });
+    list.forEach(i => { i.pouch = null; });
+    wList.sort((a, b) => NS.weaponFootprint(b).cells - NS.weaponFootprint(a).cells || String(a.wId).localeCompare(String(b.wId)));
+    list.sort((a, b) => (b.w * b.h) - (a.w * a.h) || String(a.id).localeCompare(String(b.id)));
+    wList.forEach(w => {
+      const fp = NS.weaponFootprint(w);
+      const slot = NS.findSlot(s, container, fp.w, fp.h, w.wId);
+      if (slot) Object.assign(w, { pouch: slot.pouch, x: slot.x, y: slot.y, w: slot.w, h: slot.h, rot: slot.rot });
+    });
+    wList.filter(w => !w.pouch).forEach(w => {
+      const fp = NS.weaponFootprint(w);
+      const cand = ['战术背包', '载具货箱', '安全屋储物', '组织或公司库', '战术胸挂'].filter(c => c !== container && weaponAllowedInContainer(w, c));
+      const alt = findSlotIn(s, cand, fp.w, fp.h, w.wId);
+      if (alt) Object.assign(w, { 位置: alt.container, 槽位: '格位', pouch: alt.pouch, x: alt.x, y: alt.y, w: alt.w, h: alt.h, rot: alt.rot });
+    });
+    list.forEach(it => {
+      const def = DEF_FALLBACK(it);
+      const slot = NS.findSlot(s, container, def.w, def.h, it.uid);
+      if (slot) Object.assign(it, { pouch: slot.pouch, x: slot.x, y: slot.y, w: slot.w, h: slot.h, rot: slot.rot });
+    });
+    list.filter(i => !i.pouch).forEach(it => {
+      const def = DEF_FALLBACK(it);
+      const alt = findSlotIn(s, CARRY.concat(['载具货箱', '安全屋储物', '组织或公司库']).filter(c => c !== container), def.w, def.h, it.uid);
+      if (alt) Object.assign(it, { container: alt.container, pouch: alt.pouch, x: alt.x, y: alt.y, w: alt.w, h: alt.h, rot: alt.rot });
+    });
+    if (list.some(i => !i.pouch) || wList.some(w => !w.pouch)) {
+      s.Inventory.Items = snapshotItems;
+      s.Inventory.Weapons = snapshotWeapons;
+      return NS.saveState(s, `${CLABEL(container)}空间碎片过多，已保持原排布未丢弃物品。`);
+    }
+    return NS.saveState(s, `${CLABEL(container)}已整理。`);
+  };
+
+   
+  function reflowContainer(s, container, fallbackOrder) {
+    const wList = (s.Inventory.Weapons || []).filter(w => w && w.位置 === container && w.pouch);
+    const list = s.Inventory.Items.filter(i => i.container === container);
+    wList.forEach(w => { w.pouch = null; });
+    list.forEach(i => { i.pouch = null; });
+    wList.sort((a, b) => NS.weaponFootprint(b).cells - NS.weaponFootprint(a).cells || String(a.wId).localeCompare(String(b.wId)));
+    list.sort((a, b) => (b.w * b.h) - (a.w * a.h) || String(a.id).localeCompare(String(b.id)));
+    const moved = [];
+    wList.forEach(w => {
+      const fp = NS.weaponFootprint(w);
+      if (weaponAllowedInContainer(w, container)) {
+        const slot = NS.findSlot(s, container, fp.w, fp.h, w.wId);
+        if (slot) {
+          Object.assign(w, { 位置: container, 槽位: '格位', pouch: slot.pouch, x: slot.x, y: slot.y, w: slot.w, h: slot.h, rot: slot.rot });
+          return;
+        }
+      }
+      const allowedFb = (fallbackOrder || []).filter(c => weaponAllowedInContainer(w, c));
+      const alt = findSlotIn(s, allowedFb, fp.w, fp.h, w.wId);
+      if (alt) {
+        Object.assign(w, { 位置: alt.container, 槽位: '格位', pouch: alt.pouch, x: alt.x, y: alt.y, w: alt.w, h: alt.h, rot: alt.rot });
+        moved.push(`${NS.weaponLabel(w)}→${CLABEL(alt.container)}`);
+      }
+    });
+    list.forEach(it => {
+      const def = DEF_FALLBACK(it);
+      const slot = NS.findSlot(s, container, def.w, def.h, it.uid);
+      if (slot) { Object.assign(it, { container, pouch: slot.pouch, x: slot.x, y: slot.y, w: slot.w, h: slot.h, rot: slot.rot }); return; }
+      const alt = findSlotIn(s, fallbackOrder, def.w, def.h, it.uid);
+      if (alt) { Object.assign(it, { container: alt.container, pouch: alt.pouch, x: alt.x, y: alt.y, w: alt.w, h: alt.h, rot: alt.rot }); moved.push(`${def.name}→${CLABEL(alt.container)}`); }
+    });
+    return { lost: wList.filter(w => !w.pouch).concat(list.filter(i => !i.pouch)), moved };
+  }
+
+   
+  NS.equipContainerGear = function equipContainerGear(kind, gearId) {
+    const s0 = NS.getState();
+    if (s0.FieldState && s0.FieldState.行踪状态 === '交火中') return { ok: false, msg: '交火中无法更换穿戴装备。', moved: 0, dropped: 0 };
+    const s = clone(s0);
+    const isRig = kind === 'rig' || kind === '胸挂' || kind === '战术胸挂';
+    const table = isRig ? RIGS : BAGS;
+    const container = isRig ? '战术胸挂' : '战术背包';
+    if (!table[gearId]) return { ok: false, msg: '未找到对应装备型号。' };
+    if (isRig) s.Player.装备.胸挂 = gearId; else s.Player.装备.背包 = gearId;
+    const fb = (isRig ? ['战术背包', '腰封腿包'] : ['战术胸挂', '腰封腿包']).concat(['载具货箱', '安全屋储物', '组织或公司库']);
+    const r = reflowContainer(s, container, fb);
+    if (r.lost.length) {
+      const names = r.lost.slice(0, 3).map(i => (i.wId ? NS.weaponLabel(i) : DEF_FALLBACK(i).name)).join('、');
+      const msg = `换装取消：${r.lost.length} 件物品无处安放（${names}）。`;
+      NS.saveState(s0, msg);
+      return { ok: false, msg, moved: 0, dropped: 0 };
+    }
+    const g = table[gearId];
+    const extra = r.moved.length ? `，超出部分转存：${r.moved.slice(0, 4).join('、')}${r.moved.length > 4 ? '等' : ''}` : '';
+    const msg = `已换装${isRig ? '胸挂' : '背包'}：${g.name}（${g.total} 格）${extra}。`;
+    NS.saveState(s, msg);
+    return { ok: true, msg, moved: r.moved.length, dropped: 0 };
+  };
+  NS.equipRig = rigId => NS.equipContainerGear('rig', rigId);
+  NS.equipBag = bagId => NS.equipContainerGear('bag', bagId);
+
+   
+  const SLOT_OF_CAT = { helmet: '头盔', armor: '护甲', rig: '胸挂', bag: '背包', terminal: '终端' };
+  NS.equipSlotOf = id => SLOT_OF_CAT[(ITEM_DB[id] || {}).cat] || null;
+  const STORE_ORDER = ['战术背包', '战术胸挂', '腰封腿包', '载具货箱', '安全屋储物', '组织或公司库'];
+  const isTerminalIntact = T => !!(T && T.状态 === '完好' && T.型号);
+  const isTerminalBroken = T => !!(T && T.状态 && T.状态 !== '完好' && T.状态 !== '无');
+
+  function currentGear(s, slot) {
+    const P = s.Player, L = P.生命与防护;
+    if (slot === '头盔' || slot === '护甲') { const g = L[slot]; return g && g.id ? { id: g.id, dur: g.耐久, durMax: g.上限 } : null; }
+    if (slot === '终端') {
+      const T = P.信息终端 || {};
+      if (!T.状态 || T.状态 === '无' || (!T.型号 && !isTerminalBroken(T))) return null;
+      return { id: (T.型号 && ITEM_DB[T.型号]) ? T.型号 : 'TERM_OLDTOWN', broken: isTerminalBroken(T) };
+    }
+    const id = slot === '胸挂' ? P.装备.胸挂 : P.装备.背包;
+    return id ? { id } : null;
+  }
+  function setGear(s, slot, gear) {
+    const P = s.Player, L = P.生命与防护;
+    if (slot === '头盔' || slot === '护甲') {
+      if (!gear) { L[slot] = { id: null, 等级: 0, 耐久: 0, 上限: 0 }; return; }
+      const d = ITEM_DB[gear.id];
+      if (!d) return;
+      L[slot] = { id: gear.id, 等级: d.av, 耐久: gear.dur, 上限: gear.durMax };
+      return;
+    }
+    if (slot === '终端') {
+      P.信息终端 = gear
+        ? { 状态: gear.broken ? '损坏' : '完好', 型号: gear.id, 入手途径: gear.broken ? '损坏旧机' : '更换终端' }
+        : { 状态: '无', 型号: '', 入手途径: '' };
+      return;
+    }
+    if (slot === '胸挂') P.装备.胸挂 = gear ? gear.id : null; else P.装备.背包 = gear ? gear.id : null;
+  }
+  function placeGearItem(s, gear, prefer) {
+    const def = ITEM_DB[gear.id];
+    if (!def) return null;
+    const extra = gear.durMax != null ? { dur: gear.dur, durMax: gear.durMax } : {};
+    if (gear.broken) extra.broken = true;
+    if (prefer && NS.containerAccessible(s, prefer.c) && NS.canPlace(s, null, prefer.c, prefer.p, prefer.x, prefer.y, def.w, def.h)) {
+      const it = makeItem(gear.id, prefer.c, 1, Object.assign({ pouch: prefer.p, x: prefer.x, y: prefer.y }, extra));
+      s.Inventory.Items.push(it); return it;
+    }
+    const slot = findSlotIn(s, STORE_ORDER, def.w, def.h, null);
+    if (!slot) return null;
+    const it = makeItem(gear.id, slot.container, 1, Object.assign({ pouch: slot.pouch, x: slot.x, y: slot.y, w: slot.w, h: slot.h, rot: slot.rot }, extra));
+    s.Inventory.Items.push(it); return it;
+  }
+
+  NS.equipItem = function equipItem(uid, draft) {
+    const s0 = draft || NS.getState();
+    if (s0.FieldState && s0.FieldState.行踪状态 === '交火中') return { ok: false, msg: '交火中无法更换穿戴装备。' };
+    const s = clone(s0);
+    const it = s.Inventory.Items.find(i => i.uid === uid);
+    if (!it) return { ok: false, msg: '物品不存在。' };
+    const def = ITEM_DB[it.id];
+    if (!def) return { ok: false, msg: '未知物品，无法穿戴。' };
+    const slot = SLOT_OF_CAT[def.cat];
+    if (!slot) return { ok: false, msg: `${def.name}不是可穿戴装备。` };
+    if (!NS.containerAccessible(s, it.container)) return { ok: false, msg: `当前位置无法存取${CLABEL(it.container)}。` };
+    const wasOpen = isTerminalIntact(s0.Player.信息终端);
+    const itemBroken = slot === '终端' && !!(it.broken || it.id === 'M111');
+    const spot = { c: it.container, p: it.pouch, x: it.x, y: it.y };
+    const old = currentGear(s, slot);
+    const oldName = old ? ((ITEM_DB[old.id] && ITEM_DB[old.id].name) || old.id) : '';
+    s.Inventory.Items = s.Inventory.Items.filter(i => i.uid !== uid);
+    setGear(s, slot, def.cat === 'armor' || def.cat === 'helmet'
+      ? { id: it.id, dur: it.dur, durMax: it.durMax }
+      : slot === '终端'
+        ? { id: it.id, broken: itemBroken }
+        : { id: it.id });
+    let moved = [];
+    const cont = slot === '胸挂' ? '战术胸挂' : slot === '背包' ? '战术背包' : null;
+     
+    const keepSpot = old && spot.c !== cont;
+    if (keepSpot && !placeGearItem(s, old, spot)) return { ok: false, msg: `换装取消：卸下的${oldName}没有地方存放。` };
+    if (cont) {
+      const r = reflowContainer(s, cont, STORE_ORDER.filter(c => c !== cont));
+      if (r.lost.length) return { ok: false, msg: `换装取消：新${slot}装不下原有物品，且其它容器也没有空间。` };
+      moved = r.moved;
+    }
+    if (old && !keepSpot && !placeGearItem(s, old, null)) return { ok: false, msg: `换装取消：卸下的${oldName}没有地方存放。` };
+    let msg;
+    if (slot === '终端') {
+      const oldTail = old ? `，${oldName}${old.broken ? '（损坏）' : ''}已收起` : '';
+      msg = itemBroken
+        ? `已换回损坏的「${def.name}」，信息终端已离线，需修复后方可使用${oldTail}。`
+        : !wasOpen
+          ? `已换用完好终端「${def.name}」，终端功能已直接解锁上线${oldTail}。`
+          : `已更换当前终端为「${def.name}」${oldTail}。`;
+      s.RuntimeOps = s.RuntimeOps || {};
+      s.RuntimeOps.事件回执 = Array.isArray(s.RuntimeOps.事件回执) ? s.RuntimeOps.事件回执 : [];
+      s.RuntimeOps.事件回执.push({ tag: '终端', text: msg, 已注入: false });
+      if (s.RuntimeOps.事件回执.length > 30) s.RuntimeOps.事件回执 = s.RuntimeOps.事件回执.slice(-30);
+    } else {
+      const durTxt = def.cat === 'armor' || def.cat === 'helmet' ? `（${def.av} 级，耐久 ${it.dur}/${it.durMax}）` : `（${((slot === '胸挂' ? RIGS : BAGS)[it.id] || {}).total || 0} 格）`;
+      msg = `已换上${def.name}${durTxt}${old ? `，${oldName}已收起` : ''}${moved.length ? `；转存 ${moved.length} 件` : ''}。`;
+    }
+    if (draft) Object.assign(draft,s);
+    else if(slot==='终端'&&NS.assets){
+      NS.assets.record(s,{ok:true,msg},{op:'换装终端',key:it.id,source:'按钮'});
+      NS.saveState(s);
+    }else NS.saveState(s, msg);
+    return { ok: true, msg };
+  };
+
+  NS.unequipGear = function unequipGear(slot, target) {
+    const s0 = NS.getState();
+    if (s0.FieldState && s0.FieldState.行踪状态 === '交火中') return { ok: false, msg: '交火中无法卸下穿戴装备。' };
+    const s = clone(s0);
+    const old = currentGear(s, slot);
+    if (!old) return { ok: false, msg: `${slot}栏位是空的。` };
+    const oldName = (ITEM_DB[old.id] && ITEM_DB[old.id].name) || old.id;
+    setGear(s, slot, null);
+    if (slot === '胸挂' || slot === '背包') {
+      const cont = slot === '胸挂' ? '战术胸挂' : '战术背包';
+      if (target && target.c === cont) return { ok: false, msg: `不能把${slot}放进它自己里面。` };
+      const wList = (s.Inventory.Weapons || []).filter(w => w && w.位置 === cont && w.pouch);
+      wList.forEach(w => { w.pouch = null; });
+      for (const w of wList) {
+        const fp = NS.weaponFootprint(w);
+        const cand = STORE_ORDER.filter(c => c !== cont && weaponAllowedInContainer(w, c));
+        const sl = findSlotIn(s, cand, fp.w, fp.h, w.wId);
+        if (!sl) return { ok: false, msg: `卸下取消：${slot}里的枪械「${NS.weaponLabel(w)}」没有地方转移。` };
+        Object.assign(w, { 位置: sl.container, 槽位: '格位', pouch: sl.pouch, x: sl.x, y: sl.y, w: sl.w, h: sl.h, rot: sl.rot });
+      }
+      const list = s.Inventory.Items.filter(i => i.container === cont);
+      list.forEach(i => { i.container = null; i.pouch = null; });
+      for (const i of list) {
+        const d = DEF_FALLBACK(i);
+        const sl = findSlotIn(s, STORE_ORDER.filter(c => c !== cont), d.w, d.h, i.uid);
+        if (!sl) return { ok: false, msg: `卸下取消：${slot}里的物品没有地方转移。` };
+        Object.assign(i, { container: sl.container, pouch: sl.pouch, x: sl.x, y: sl.y, w: sl.w, h: sl.h, rot: sl.rot });
+      }
+    }
+    if (!placeGearItem(s, old, target || null)) return { ok: false, msg: `卸下取消：${oldName}没有地方存放。` };
+    const msg = slot === '终端'
+      ? (old.broken ? `已卸下损坏的${oldName}。` : `已卸下${oldName}，信息终端已离线。`)
+      : `已卸下${oldName}。`;
+    NS.saveState(s, msg);
+    return { ok: true, msg };
+  };
+
+  NS.findAccessibleTerminals = function findAccessibleTerminals(state) {
+    const s = state || NS.getState();
+    const items = (s.Inventory && s.Inventory.Items) || [];
+    const out = [];
+    for (const i of items) {
+      if (!i || i.broken) continue;
+      const def = ITEM_DB[i.id];
+      if (!def || def.cat !== 'terminal') continue;
+      if (!NS.containerAccessible(s, i.container)) continue;
+      out.push({
+        uid: i.uid,
+        id: i.id,
+        name: def.name,
+        container: i.container,
+        containerLabel: CLABEL(i.container),
+        img: def.img || '',
+        price: def.price || 0,
+        quality: def.quality || '蓝'
+      });
+    }
+    out.sort((a, b) => (CARRY.includes(b.container) ? 1 : 0) - (CARRY.includes(a.container) ? 1 : 0) || (b.price - a.price));
+    return out;
+  };
+
+   
+  function collectAdd(state, id, qty, extra) {
+    const C = (state.Inventory.Collection = Array.isArray(state.Inventory.Collection) ? state.Inventory.Collection : []);
+    const def = ITEM_DB[id];
+    const count = Math.max(1, Math.floor(qty || 1));
+    const full = fullDur(def);
+    const opt = extra && typeof extra === 'object' ? extra : {};
+    if (full && full > 0) {
+      const added = [];
+      for (let i = 0; i < count; i++) {
+        const durMax = (opt.durMax != null && Number.isFinite(+opt.durMax) && +opt.durMax > 0) ? Math.min(full, +opt.durMax) : full;
+        const rawDur = (opt.dur != null && Number.isFinite(+opt.dur)) ? +opt.dur : durMax;
+        const dur = Math.max(0, Math.min(durMax, rawDur));
+        if (dur <= 0) continue;
+        const entry = {
+          uid: (i === 0 && opt.uid) ? String(opt.uid) : nextUid('col'),
+          id,
+          qty: 1,
+          dur,
+          durMax
+        };
+        if (opt.dirty) entry.dirty = true;
+        if (opt.reservedBy) entry.reservedBy = opt.reservedBy;
+        C.push(entry);
+        added.push(entry);
+      }
+      return added[0] ? Object.assign({ collection: true }, added[0]) : null;
+    }
+    let e = C.find(x => x && x.id === id && !x.reservedBy);
+    if (!e) { e = { id, qty: 0 }; C.push(e); }
+    e.qty = (e.qty || 0) + count;
+    return Object.assign({ collection: true }, e);
+  }
+
+   
+  const HAND_SLOTS = ['主武器1', '主武器2', '副武器'];
+  const RACK_SLOTS = ['载具货箱', '安全屋储物', '组织或公司库'];
+  const CARRY_GUN_CONTAINERS = ['战术背包', '战术胸挂'];
+  const isSidearm = w => /^(pistol|revolver)$/.test(w.archetype || '');
+  NS.weaponLabel = w => (w ? (NS.isSignatureWeapon(w) ? String(w.name) : w.platformId || w.name) : '');
+  NS.weaponFits = (w, slot) => !!w && w.family !== 'MELEE' && (slot === '副武器' ? isSidearm(w) : HAND_SLOTS.includes(slot) && !isSidearm(w));
+
+  function clearWeaponGrid(w) {
+    if (!w) return;
+    delete w.pouch;
+    delete w.x;
+    delete w.y;
+    delete w.w;
+    delete w.h;
+    delete w.rot;
+  }
+
+  function placeWeaponInContainerGrid(s, w, container) {
+    if (!weaponAllowedInContainer(w, container)) return null;
+    const fp = NS.weaponFootprint(w);
+    const slot = NS.findSlot(s, container, fp.w, fp.h, w.wId);
+    if (!slot) return null;
+    w.位置 = container;
+    w.槽位 = '格位';
+    w.pouch = slot.pouch;
+    w.x = slot.x;
+    w.y = slot.y;
+    w.w = slot.w;
+    w.h = slot.h;
+    w.rot = slot.rot;
+    return slot;
+  }
+
+  NS.moveWeaponToGrid = function moveWeaponToGrid(wId, container, pouchId, x, y, preferRot) {
+    const s = clone(NS.getState());
+    const w = (s.Inventory.Weapons || []).find(item => item && item.wId === wId);
+    if (!w) return { ok: false, msg: '找不到这把枪。' };
+    if (w.family === 'MELEE' || w.archetype === 'melee') return { ok: false, msg: '近战武器随身携带，无需放入容器格位。' };
+    const inCombat = !!(s.FieldState && s.FieldState.行踪状态 === '交火中');
+    if (inCombat) {
+      if (w.位置 !== '持握' && !CARRY_GUN_CONTAINERS.includes(w.位置)) return { ok: false, msg: '交火中无法从非随身仓库取放枪械。' };
+      if (!CARRY_GUN_CONTAINERS.includes(container)) return { ok: false, msg: '交火中无法将枪械存入非随身仓库。' };
+    }
+    if (w.位置 !== '持握' && !NS.containerAccessible(s, w.位置)) return { ok: false, msg: `当前位置无法存取${CLABEL(w.位置)}。` };
+    if (!NS.containerAccessible(s, container)) return { ok: false, msg: `当前位置无法存取${CLABEL(container)}。` };
+    const fp = NS.weaponFootprint(w);
+    if (!weaponAllowedInContainer(w, container)) return { ok: false, msg: `「${w.name || NS.weaponLabel(w)}」占 ${fp.w}×${fp.h} 格，无法放入${CLABEL(container)}。` };
+    const placed = tryPlaceAt(s, wId, container, pouchId, x, y, fp.w, fp.h, !!preferRot);
+    if (!placed) return { ok: false, msg: `「${w.name || NS.weaponLabel(w)}」占 ${fp.w}×${fp.h} 格，该仓位空间不足。` };
+    w.位置 = container;
+    w.槽位 = '格位';
+    w.pouch = placed.pouch;
+    w.x = placed.x;
+    w.y = placed.y;
+    w.w = placed.w;
+    w.h = placed.h;
+    w.rot = placed.rot;
+    const msg = `「${NS.weaponLabel(w)}」已放入${CLABEL(container)}（${placed.w}×${placed.h} 格${placed.autoRotated ? '，已自动转向适配' : ''}）。`;
+    NS.saveState(s, msg);
+    return { ok: true, msg, rotated: placed.autoRotated };
+  };
+
+  NS.stowWeaponToContainer = function stowWeaponToContainer(wId, container) {
+    const s = clone(NS.getState());
+    const w = (s.Inventory.Weapons || []).find(item => item && item.wId === wId);
+    if (!w) return { ok: false, msg: '找不到这把枪。' };
+    if (w.family === 'MELEE' || w.archetype === 'melee') return { ok: false, msg: '近战武器随身携带，无需放入容器格位。' };
+    const inCombat = !!(s.FieldState && s.FieldState.行踪状态 === '交火中');
+    if (inCombat) {
+      if (w.位置 !== '持握' && !CARRY_GUN_CONTAINERS.includes(w.位置)) return { ok: false, msg: '交火中无法从非随身仓库取放枪械。' };
+      if (!CARRY_GUN_CONTAINERS.includes(container)) return { ok: false, msg: '交火中无法将枪械存入非随身仓库。' };
+    }
+    if (w.位置 !== '持握' && !NS.containerAccessible(s, w.位置)) return { ok: false, msg: `当前位置无法存取${CLABEL(w.位置)}。` };
+    if (!NS.containerAccessible(s, container)) return { ok: false, msg: `当前位置无法存取${CLABEL(container)}。` };
+    const fp = NS.weaponFootprint(w);
+    if (!weaponAllowedInContainer(w, container)) return { ok: false, msg: `「${w.name || NS.weaponLabel(w)}」占 ${fp.w}×${fp.h} 格，无法放入${CLABEL(container)}。` };
+    const slot = placeWeaponInContainerGrid(s, w, container);
+    if (!slot) return { ok: false, msg: `「${w.name || NS.weaponLabel(w)}」占 ${fp.w}×${fp.h} 格，${CLABEL(container)}空间不足。` };
+    const msg = `「${NS.weaponLabel(w)}」已收纳进${CLABEL(container)}（${slot.w}×${slot.h} 格${slot.rot ? '，已自动竖放' : ''}）。`;
+    NS.saveState(s, msg);
+    return { ok: true, msg };
+  };
+
+  NS.rotateWeapon = function rotateWeapon(wId) {
+    const s = clone(NS.getState());
+    const w = (s.Inventory.Weapons || []).find(item => item && item.wId === wId);
+    if (!w) return { ok: false, msg: '找不到这把枪。' };
+    if (w.位置 === '持握' || !w.pouch) return { ok: false, msg: '该武器当前不在容器格位中，无法旋转。' };
+    if (!NS.containerAccessible(s, w.位置)) return { ok: false, msg: `当前位置无法存取${CLABEL(w.位置)}。` };
+    const fp = NS.weaponFootprint(w);
+    const curW = w.w || (w.rot ? fp.h : fp.w);
+    const curH = w.h || (w.rot ? fp.w : fp.h);
+    const newRot = !w.rot;
+    const newW = newRot ? fp.h : fp.w;
+    const newH = newRot ? fp.w : fp.h;
+    if (newW === curW && newH === curH) return { ok: false, msg: '正方形占格无需旋转。' };
+
+    const layout = NS.containerLayout(s, w.位置);
+    const curPouch = pouchOf(layout, w.pouch);
+    let dest = null;
+    if (curPouch && curPouch.w >= newW && curPouch.h >= newH) {
+      const occ = occupancy(s, w.位置, w.pouch, wId);
+      const tx = Number(w.x) || 0, ty = Number(w.y) || 0;
+      if (fits(occ, tx, ty, newW, newH)) {
+        dest = { pouch: w.pouch, x: tx, y: ty };
+      } else {
+        const cx = Math.max(0, Math.min(tx, curPouch.w - newW));
+        const cy = Math.max(0, Math.min(ty, curPouch.h - newH));
+        if (fits(occ, cx, cy, newW, newH)) dest = { pouch: w.pouch, x: cx, y: cy };
+      }
+    }
+    if (!dest && layout) {
+      for (const p of layout.pouches) {
+        if (p.w < newW || p.h < newH) continue;
+        const occ = occupancy(s, w.位置, p.id, wId);
+        for (let py = 0; py <= p.h - newH && !dest; py++) {
+          for (let px = 0; px <= p.w - newW && !dest; px++) {
+            if (fits(occ, px, py, newW, newH)) dest = { pouch: p.id, x: px, y: py };
+          }
+        }
+        if (dest) break;
+      }
+    }
+    if (!dest) return { ok: false, msg: `「${NS.weaponLabel(w)}」旋转为 ${newW}×${newH} 格后，${CLABEL(w.位置)}空间不足。` };
+    w.pouch = dest.pouch;
+    w.x = dest.x;
+    w.y = dest.y;
+    w.w = newW;
+    w.h = newH;
+    w.rot = newRot;
+    const msg = `「${NS.weaponLabel(w)}」已旋转为 ${newW}×${newH} 格。`;
+    NS.saveState(s, msg);
+    return { ok: true, msg };
+  };
+
+  function moveWeapon(s, wId, slot) {
+    const W = s.Inventory.Weapons, w = W.find(x => x.wId === wId);
+    if (!w) return { ok: false, msg: '找不到这把枪。' };
+    const inCombat = !!(s.FieldState && s.FieldState.行踪状态 === '交火中');
+    if (inCombat && w.位置 !== '持握' && !CARRY_GUN_CONTAINERS.includes(w.位置)) {
+      return { ok: false, msg: '交火中来不及从枪架换枪。' };
+    }
+    if (HAND_SLOTS.includes(slot)) {
+      if (!NS.weaponFits(w, slot)) return { ok: false, msg: `${NS.weaponLabel(w)}不能放进${slot}。` };
+      if (w.位置 !== '持握' && !NS.containerAccessible(s, w.位置)) return { ok: false, msg: `当前位置无法存取${CLABEL(w.位置)}。` };
+      const old = W.find(x => x !== w && x.位置 === '持握' && x.槽位 === slot);
+      const from = { pos: w.位置, slot: w.槽位, hadGrid: !!w.pouch };
+      w.位置 = '持握';
+      w.槽位 = slot;
+      clearWeaponGrid(w);
+      if (old) {
+        if (from.pos === '持握') {
+          if (!NS.weaponFits(old, from.slot)) return { ok: false, msg: `${NS.weaponLabel(old)}不能换到${from.slot}。` };
+          old.槽位 = from.slot;
+          clearWeaponGrid(old);
+        } else {
+          const placedBack = placeWeaponInContainerGrid(s, old, from.pos);
+          if (!placedBack) {
+            if (RACK_SLOTS.includes(from.pos)) {
+              old.位置 = from.pos;
+              old.槽位 = '枪架';
+              clearWeaponGrid(old);
+            } else {
+              const altContainers = ['战术背包', '载具货箱', '安全屋储物', '组织或公司库', '战术胸挂']
+                .filter(c => c !== from.pos && NS.containerAccessible(s, c) && weaponAllowedInContainer(old, c));
+              let movedOld = false;
+              for (const ac of altContainers) {
+                if (placeWeaponInContainerGrid(s, old, ac)) { movedOld = true; break; }
+              }
+              if (!movedOld) {
+                return { ok: false, msg: `无法换枪：换下的「${NS.weaponLabel(old)}」在${CLABEL(from.pos)}与可用仓库中均没有足够空间。` };
+              }
+            }
+          }
+        }
+      }
+      return { ok: true, msg: old ? `${NS.weaponLabel(w)}换到${slot}，${NS.weaponLabel(old)}${from.pos === '持握' ? `换到${from.slot}` : `放回${CLABEL(old.位置)}`}。` : `${NS.weaponLabel(w)}已装到${slot}。` };
+    }
+    if (CARRY_GUN_CONTAINERS.includes(slot)) {
+      if (w.family === 'MELEE' || w.archetype === 'melee') return { ok: false, msg: '近战武器随身携带。' };
+      if (w.位置 !== '持握' && !NS.containerAccessible(s, w.位置)) return { ok: false, msg: `当前位置无法存取${CLABEL(w.位置)}。` };
+      if (!NS.containerAccessible(s, slot)) return { ok: false, msg: `当前位置无法存取${CLABEL(slot)}。` };
+      const fp = NS.weaponFootprint(w);
+      if (!weaponAllowedInContainer(w, slot)) return { ok: false, msg: `「${w.name || NS.weaponLabel(w)}」占 ${fp.w}×${fp.h} 格，无法放入${CLABEL(slot)}。` };
+      const gridSlot = placeWeaponInContainerGrid(s, w, slot);
+      if (!gridSlot) return { ok: false, msg: `「${w.name || NS.weaponLabel(w)}」占 ${fp.w}×${fp.h} 格，${CLABEL(slot)}空间不足。` };
+      return { ok: true, msg: `${NS.weaponLabel(w)}已收纳进${CLABEL(slot)}（${gridSlot.w}×${gridSlot.h} 格）。` };
+    }
+    if (!RACK_SLOTS.includes(slot)) return { ok: false, msg: '无效的位置。' };
+    if (inCombat) return { ok: false, msg: '交火中无法将枪械存入仓库。' };
+    if (!NS.containerAccessible(s, slot)) return { ok: false, msg: `当前位置无法存取${CLABEL(slot)}。` };
+    if (w.family === 'MELEE' || w.archetype === 'melee') return { ok: false, msg: '近战武器随身携带。' };
+    const gridSlot = placeWeaponInContainerGrid(s, w, slot);
+    if (gridSlot) return { ok: true, msg: `${NS.weaponLabel(w)}已放入${CLABEL(slot)}（${gridSlot.w}×${gridSlot.h} 格）。` };
+    w.位置 = slot;
+    w.槽位 = '枪架';
+    clearWeaponGrid(w);
+    return { ok: true, msg: `${NS.weaponLabel(w)}已放进${CLABEL(slot)}枪架。` };
+  }
+  NS.moveWeapon = function (wId, slot) {
+    const s = JSON.parse(JSON.stringify(NS.getState()));
+    const r = moveWeapon(s, wId, slot);
+    if (r.ok) NS.saveState(s, r.msg);
+    return r;
+  };
+
+  function weaponMetaFromPlatform(platformId) {
+    const p = (NS.CATALOG.WEAPONS || {})[platformId];
+    if (!p) return { archetype: 'ar', family: 'WEST_AR', classTag: '压制', caliber: '5.56x45', magMax: 30, tier: 1 };
+    const f = p.family;
+    let archetype = 'ar', family = 'WEST_AR', classTag = '压制';
+    if (f === 'pistol') { archetype = platformId === 'M49-Magnum' ? 'revolver' : 'pistol'; family = 'INDEP'; classTag = '快拔'; }
+    else if (f === 'pdw') { archetype = 'smg'; family = 'INDEP'; classTag = '缠斗'; }
+    else if (f === 'qbz') { archetype = platformId === 'QBU-241' ? 'dmr' : 'qbz'; family = 'EAST_QBZ'; classTag = platformId === 'QBU-241' ? '致命瞄准' : '压制'; }
+    else if (f === 'ak') {
+      if (platformId === 'SVCh-49' || platformId === 'VSSM Vintorez') { archetype = 'dmr'; classTag = '致命瞄准'; }
+      else if (platformId === 'RPK-49') { archetype = 'lmg'; classTag = '火力泼洒'; }
+      else { archetype = 'ak'; classTag = '压制'; }
+      family = 'WARSAW_AK';
+    } else if (f === 'ar_sig') {
+      archetype = platformId === 'SR-25M4' ? 'dmr' : 'ar';
+      family = 'WEST_AR';
+      classTag = platformId === 'SR-25M4' ? '致命瞄准' : '压制';
+    } else if (f === 'dmr') {
+      archetype = 'dmr';
+      family = (platformId === 'OP-SKS' || platformId === 'VSSM Vintorez') ? 'WARSAW_AK' : 'WEST_AR';
+      classTag = '致命瞄准';
+    } else if (f === 'battle_rifle') {
+      archetype = platformId === 'Mk14 Mod 1 EBR' ? 'dmr' : 'ar';
+      family = 'WEST_AR';
+      classTag = platformId === 'Mk14 Mod 1 EBR' ? '致命瞄准' : '压制';
+    }
+    else if (f === 'sniper') { archetype = 'sniper'; family = 'INDEP'; classTag = '致命瞄准'; }
+    else if (f === 'shotgun') { archetype = 'shotgun'; family = 'INDEP'; classTag = '近距爆发'; }
+    else if (f === 'lmg') { archetype = 'lmg'; family = 'WEST_AR'; classTag = '火力泼洒'; }
+    return { archetype, family, classTag, caliber: p.caliber || '5.56x45', magMax: p.mag_cap || 30, tier: p.tier || 1 };
+  }
+
+  function pickDefaultAmmoForCaliber(caliber) {
+    if (!caliber) return '';
+    const norm = String(caliber).replace(/mm$/, '');
+    const keys = Object.keys(AMMO_DB).filter(k => AMMO_DB[k].cal === norm || AMMO_DB[k].cal === caliber);
+    if (!keys.length) return '';
+    const rank = { 蓝: 1, 紫: 2, 绿: 3, 金: 4, 红: 5 };
+    keys.sort((a, b) => (rank[AMMO_DB[a].quality] || 9) - (rank[AMMO_DB[b].quality] || 9));
+    return keys[0];
+  }
+
+  NS.addWeapon = function addWeapon(state, platformIdOrDef, preferLocation) {
+    if (!state || !state.Inventory) return null;
+    state.Inventory.Weapons = Array.isArray(state.Inventory.Weapons) ? state.Inventory.Weapons : [];
+    const W = state.Inventory.Weapons;
+    let src = null;
+    let sig = null;
+    if (typeof platformIdOrDef === 'string') {
+      if ((NS.CATALOG.SIG_WEAPONS || {})[platformIdOrDef]) {
+        sig = NS.CATALOG.SIG_WEAPONS[platformIdOrDef];
+        const matchedPlat = Object.keys(NS.CATALOG.WEAPONS || {}).find(pid => sig.name.includes(pid)) || 'HK-437';
+        src = { platformId: matchedPlat, name: sig.name, sigCode: sig.code, img: sig.img };
+      } else {
+        src = { platformId: platformIdOrDef, name: platformIdOrDef };
+      }
+    } else if (platformIdOrDef && typeof platformIdOrDef === 'object') {
+      src = Object.assign({}, platformIdOrDef);
+      if (src.sigCode && (NS.CATALOG.SIG_WEAPONS || {})[src.sigCode]) {
+        sig = NS.CATALOG.SIG_WEAPONS[src.sigCode];
+        if (!src.img) src.img = sig.img;
+        if (!src.name) src.name = sig.name;
+      }
+    }
+    if (!src || !src.platformId) return null;
+
+    const meta = weaponMetaFromPlatform(src.platformId);
+    const caliber = src.caliber ? String(src.caliber).replace(/mm$/, '') : meta.caliber;
+    const ammoId = (src.ammoId && AMMO_DB[src.ammoId]) ? src.ammoId : pickDefaultAmmoForCaliber(caliber);
+    const magMax = src.magMax != null ? src.magMax : meta.magMax;
+    const w = Object.assign({
+      wId: src.wId || ('W_' + (Date.now() % 1e7).toString(36) + (uidSeq++).toString(36)),
+      槽位: '枪架',
+      位置: '安全屋储物',
+      platformId: src.platformId,
+      name: src.name || src.platformId,
+      tier: src.tier != null ? src.tier : (meta.tier || 1),
+      archetype: src.archetype || meta.archetype,
+      family: src.family || meta.family,
+      classTag: src.classTag || meta.classTag,
+      caliber,
+      ammoId,
+      magCur: src.magCur != null ? Math.min(magMax, src.magCur) : magMax,
+      magMax,
+      attachments: src.attachments !== undefined ? src.attachments : null,
+      calib: src.calib !== undefined ? src.calib : { fore: 0, weight: 0, cheek: 0, gas: 0 }
+    }, sig ? { sigCode: sig.code, img: sig.img } : {});
+    if (src.sigCode) w.sigCode = src.sigCode;
+    if (src.img && NS.isSignatureWeapon(w)) w.img = src.img; else delete w.img;
+
+    const slotTaken = sl => W.some(x => x.位置 === '持握' && x.槽位 === sl);
+    if (preferLocation && RACK_SLOTS.includes(preferLocation)) {
+      w.位置 = preferLocation; w.槽位 = '枪架';
+    } else if (preferLocation && HAND_SLOTS.includes(preferLocation) && NS.weaponFits(w, preferLocation) && !slotTaken(preferLocation)) {
+      w.位置 = '持握'; w.槽位 = preferLocation;
+    } else {
+      const handCand = isSidearm(w) ? ['副武器'] : ['主武器1', '主武器2'];
+      const freeHand = handCand.find(sl => !slotTaken(sl));
+      if (freeHand) {
+        w.位置 = '持握'; w.槽位 = freeHand;
+      } else {
+        const rack = NS.containerAccessible(state, '安全屋储物') ? '安全屋储物'
+          : NS.containerAccessible(state, '载具货箱') ? '载具货箱'
+          : NS.containerAccessible(state, '组织或公司库') ? '组织或公司库'
+          : '安全屋储物';
+        w.位置 = rack; w.槽位 = '枪架';
+      }
+    }
+
+    if (NS.gunsmith && NS.gunsmith.ensureBuild) NS.gunsmith.ensureBuild(w);
+    W.push(w);
+    return w;
+  };
+
+   
+  const AMMO_PULL_ORDER = ['战术胸挂', '腰封腿包', '战术背包', '载具货箱', '安全屋储物', '组织或公司库'];
+  function normCal(c) { return String(c || '').replace(/mm$/i, '').toLowerCase(); }
+  function _unloadWeaponInState(s, w) {
+    if (!w) return { ok: false, msg: '未找到枪械。' };
+    if (!(w.位置 === '持握' || NS.containerAccessible(s, w.位置))) return { ok: false, msg: `「${NS.weaponLabel(w)}」在${CLABEL(w.位置)}，当前无法操作。` };
+    const cur = Math.max(0, Math.floor(w.magCur || 0));
+    if (cur <= 0) return { ok: true, unloaded: 0, msg: `「${NS.weaponLabel(w)}」弹匣已空。` };
+    const aid = w.ammoId;
+    if (!aid || !ITEM_DB['AMMO:' + aid]) {
+      w.magCur = 0;
+      return { ok: true, unloaded: cur, msg: `已清空「${NS.weaponLabel(w)}」弹匣 ${cur} 发。` };
+    }
+    const added = NS.addItem(s, 'AMMO:' + aid, cur, '战术胸挂', { allowStash: true });
+    if (!added) return { ok: false, msg: `随身与可用仓库空间不足，无法退回 ${cur} 发 ${AMMO_DB[aid]?.name || aid}。` };
+    w.magCur = 0;
+    return { ok: true, unloaded: cur, ammoId: aid, msg: `已从「${NS.weaponLabel(w)}」退弹 ${cur} 发 ${AMMO_DB[aid]?.name || aid}。` };
+  }
+  NS.unloadWeapon = function unloadWeapon(wIdOrState, maybeWId) {
+    const hasState = wIdOrState && typeof wIdOrState === 'object' && wIdOrState.Inventory;
+    const s = hasState ? wIdOrState : clone(NS.getState());
+    const wId = hasState ? maybeWId : wIdOrState;
+    const w = (s.Inventory.Weapons || []).find(x => x.wId === wId);
+    const r = _unloadWeaponInState(s, w);
+    if (r.ok && !hasState && r.unloaded > 0) NS.saveState(s, r.msg);
+    return r;
+  };
+  NS.loadAmmoToWeapon = function loadAmmoToWeapon(wIdOrState, ammoIdOrWId, maybeAmmoId) {
+    const hasState = wIdOrState && typeof wIdOrState === 'object' && wIdOrState.Inventory;
+    const s = hasState ? wIdOrState : clone(NS.getState());
+    const wId = hasState ? ammoIdOrWId : wIdOrState;
+    const targetAmmoId = hasState ? maybeAmmoId : ammoIdOrWId;
+    const w = (s.Inventory.Weapons || []).find(x => x.wId === wId);
+    if (!w) return { ok: false, msg: '未找到枪械。' };
+    if (w.family === 'MELEE' || !w.caliber) return { ok: false, msg: '近战武器无法装弹。' };
+    if (!(w.位置 === '持握' || NS.containerAccessible(s, w.位置))) return { ok: false, msg: `「${NS.weaponLabel(w)}」在${CLABEL(w.位置)}，当前无法操作。` };
+    const aid = String(targetAmmoId || w.ammoId || '').replace(/^AMMO:/, '');
+    const ad = AMMO_DB[aid];
+    if (!ad) return { ok: false, msg: `未知弹药：${aid || '未指定'}。` };
+    if (normCal(ad.cal) !== normCal(w.caliber)) return { ok: false, msg: `${ad.name} 口径（${ad.cal}）与「${NS.weaponLabel(w)}」（${w.caliber}）不符。` };
+    const magMax = Math.max(1, Math.floor(w.magMax || 30));
+    const switching = !!(w.ammoId && w.ammoId !== aid && (w.magCur || 0) > 0);
+    if (!switching && (w.magCur || 0) >= magMax) return { ok: true, loaded: 0, msg: `「${NS.weaponLabel(w)}」已满膛（${w.magCur}/${magMax}）。` };
+
+    const itemId = 'AMMO:' + aid;
+    let hasTargetAmmo = false;
+    for (const cont of AMMO_PULL_ORDER) {
+      if (!NS.containerAccessible(s, cont)) continue;
+      if ((s.Inventory.Items || []).some(i => i && i.id === itemId && i.container === cont && !i.reservedBy && i.qty > 0)) {
+        hasTargetAmmo = true;
+        break;
+      }
+    }
+    if (!hasTargetAmmo) {
+      if (switching) return { ok: false, msg: `背包与可用仓库中没有 ${ad.name}，已取消换弹。` };
+      return { ok: false, msg: `随身与可用仓库中没有可用的 ${ad.name}。` };
+    }
+    let unloadedNote = '';
+    if (switching) {
+      const ur = _unloadWeaponInState(s, w);
+      if (!ur.ok) return ur;
+      if (ur.unloaded > 0) unloadedNote = `（已退回原弹药 ${ur.unloaded} 发）`;
+    }
+    const need = magMax - Math.max(0, Math.floor(w.magCur || 0));
+    let pulled = 0;
+    for (const cont of AMMO_PULL_ORDER) {
+      if (pulled >= need) break;
+      if (!NS.containerAccessible(s, cont)) continue;
+      const stacks = (s.Inventory.Items || []).filter(i => i && i.id === itemId && i.container === cont && !i.reservedBy && i.qty > 0);
+      for (const st of stacks) {
+        if (pulled >= need) break;
+        const take = Math.min(need - pulled, st.qty);
+        NS.consumeItem(s, st.uid, take);
+        pulled += take;
+      }
+    }
+    if (pulled <= 0) {
+      if (switching) return { ok: false, msg: `背包与可用仓库中没有 ${ad.name}，已取消换弹。` };
+      return { ok: false, msg: `随身与可用仓库中没有可用的 ${ad.name}。` };
+    }
+    w.ammoId = aid;
+    w.magCur = Math.min(magMax, Math.max(0, Math.floor(w.magCur || 0)) + pulled);
+    const msg = `为「${NS.weaponLabel(w)}」装填 ${ad.name} ${pulled} 发（${w.magCur}/${magMax}）${unloadedNote}。`;
+    if (!hasState) NS.saveState(s, msg);
+    return { ok: true, loaded: pulled, magCur: w.magCur, magMax, ammoId: aid, msg };
+  };
+
+  NS.removeWeapon = function removeWeapon(state, wId) {
+    if (!state || !state.Inventory || !Array.isArray(state.Inventory.Weapons)) return null;
+    const idx = state.Inventory.Weapons.findIndex(w => w && w.wId === wId);
+    if (idx < 0 || state.Inventory.Weapons[idx].reservedBy) return null;
+    return state.Inventory.Weapons.splice(idx, 1)[0];
+  };
+
+  function isStackableDef(def) {
+    if (!def || def.gridless) return false;
+    if (fullDur(def)) return false;
+    if (SLOT_OF_CAT[def.cat]) return false;
+    if (def.cat === 'attachment' || def.partId || def.cat === 'terminal') return false;
+    return true;
+  }
+
+  function findSlotInWithOpts(state, order, w, h, ignoreUid, remoteStash) {
+    for (const c of order) {
+      if (!remoteStash && !NS.containerAccessible(state, c)) continue;
+      if (remoteStash && c === '组织或公司库' && !NS.containerAccessible(state, c)) continue;
+      const slot = NS.findSlot(state, c, w, h, ignoreUid);
+      if (slot) return Object.assign({ container: c }, slot);
+    }
+    return null;
+  }
+
+   
+  NS.addItem = function addItem(state, id, qty, prefer, extra) {
+    let def = ITEM_DB[id];
+    if (!def && typeof id === 'string' && id.startsWith('ATT:') && NS.gunsmith && typeof NS.gunsmith.registerItems === 'function') {
+      try { NS.gunsmith.registerItems(); } catch (_) {}
+      def = ITEM_DB[id];
+    }
+    if (!def || !state || !state.Inventory) return null;
+    const count = Math.max(1, Math.floor(qty || 1));
+    if (NS.isCollectionItem(def)) return collectAdd(state, id, count, extra);
+
+    const opt = extra || {};
+    const allowStash = !!opt.allowStash || prefer === '载具货箱' || prefer === '安全屋储物' || prefer === '组织或公司库';
+    const remoteStash = !!opt.remoteStash;
+    const rawOrder = [prefer, '战术背包', '战术胸挂', '腰封腿包'].concat(allowStash ? ['载具货箱', '安全屋储物', '组织或公司库'] : []);
+    const order = rawOrder.filter((c, i, a) => c && a.indexOf(c) === i);
+    const cleanExtra = Object.assign({}, opt);
+    delete cleanExtra.allowStash;
+    delete cleanExtra.remoteStash;
+
+     
+    if (fullDur(def) || !isStackableDef(def)) {
+      const added = [];
+      for (let i = 0; i < count; i++) {
+        const slot = findSlotInWithOpts(state, order, def.w, def.h, null, remoteStash);
+        if (!slot) {
+          const addedUids = new Set(added.map(x => x.uid));
+          state.Inventory.Items = state.Inventory.Items.filter(x => !addedUids.has(x.uid));
+          return null;
+        }
+        const it = makeItem(id, slot.container, 1, Object.assign({}, cleanExtra, { pouch: slot.pouch, x: slot.x, y: slot.y, w: slot.w, h: slot.h, rot: slot.rot }));
+        state.Inventory.Items.push(it);
+        added.push(it);
+      }
+      return added[0] || null;
+    }
+
+     
+    const maxStack = def.perRound ? 60 : 20;
+    let rem = count;
+    const mergePlan = [];
+    const newItems = [];
+    for (const c of order) {
+      if (rem <= 0) break;
+      if (!remoteStash && !NS.containerAccessible(state, c)) continue;
+      if (remoteStash && c === '组织或公司库' && !NS.containerAccessible(state, c)) continue;
+      const stacks = state.Inventory.Items.filter(it =>
+        it.id === id &&
+        it.container === c &&
+        !it.reservedBy &&
+        (it.qty || 0) < maxStack &&
+        (cleanExtra.dirty == null || !!it.dirty === !!cleanExtra.dirty)
+      );
+      for (const st of stacks) {
+        if (rem <= 0) break;
+        const room = maxStack - (st.qty || 0);
+        const add = Math.min(room, rem);
+        if (add > 0) {
+          mergePlan.push({ item: st, add });
+          rem -= add;
+        }
+      }
+      while (rem > 0) {
+        const slot = NS.findSlot(state, c, def.w, def.h, null);
+        if (!slot) break;
+        const chunk = Math.min(maxStack, rem);
+        const it = makeItem(id, c, chunk, Object.assign({}, cleanExtra, { pouch: slot.pouch, x: slot.x, y: slot.y, w: slot.w, h: slot.h, rot: slot.rot }));
+        state.Inventory.Items.push(it);
+        newItems.push(it);
+        rem -= chunk;
+      }
+    }
+
+    if (rem > 0) {
+      const newUids = new Set(newItems.map(x => x.uid));
+      state.Inventory.Items = state.Inventory.Items.filter(x => !newUids.has(x.uid));
+      return null;
+    }
+
+    mergePlan.forEach(p => { p.item.qty = (p.item.qty || 0) + p.add; });
+    return newItems[newItems.length - 1] || (mergePlan.length ? mergePlan[mergePlan.length - 1].item : null);
+  };
+
+  NS.consumeItem = function consumeItem(state, uid, n) {
+    const it = state.Inventory.Items.find(i => i.uid === uid);
+    if (!it) return false;
+    it.qty -= (n || 1);
+    if (it.qty <= 0) state.Inventory.Items = state.Inventory.Items.filter(i => i.uid !== uid);
+    return true;
+  };
+
+   
+  const DEDUCT_ORDER = ['组织或公司库', '安全屋储物', '载具货箱', '战术背包', '战术胸挂', '腰封腿包'];
+
+  function parseMatcher(idOrTag, opts) {
+    const o = opts || {};
+    let id = null, tag = null, tier = o.tier || null;
+    if (idOrTag && typeof idOrTag === 'object') {
+      id = idOrTag.id || null;
+      tag = idOrTag.tag || null;
+      tier = idOrTag.tier || tier;
+    } else if (typeof idOrTag === 'string') {
+      if (idOrTag.startsWith('tag:')) tag = idOrTag.slice(4);
+      else if (o.byTag || (!ITEM_DB[idOrTag] && !(o.aliases && o.aliases.length))) tag = idOrTag;
+      else id = idOrTag;
+    }
+    const idSet = id ? new Set([id].concat(o.aliases || [])) : null;
+    return {
+      id,
+      idSet,
+      tag,
+      tier,
+      requireFullDur: o.requireFullDur !== false,
+      requireAccessible: !!o.requireAccessible,
+      containers: Array.isArray(o.containers) && o.containers.length ? o.containers : DEDUCT_ORDER
+    };
+  }
+
+  function isCollectionEntryEligible(e, m) {
+    if (!e || !e.id || e.reservedBy) return false;
+    const qty = e.qty != null ? e.qty : 1;
+    if (qty <= 0) return false;
+    const def = ITEM_DB[e.id];
+    if (!def) return false;
+    if (m.idSet) {
+      if (!m.idSet.has(e.id)) return false;
+    } else if (m.tag) {
+      if (!Array.isArray(def.tags) || !def.tags.includes(m.tag)) return false;
+    } else {
+      return false;
+    }
+    if (m.tier && def.quality !== m.tier) return false;
+    const full = fullDur(def);
+    if (full && full > 0) {
+      const cap = e.durMax != null ? e.durMax : full;
+      if (e.dur == null || e.dur <= 0) return false;
+      if (m.requireFullDur && (e.dur < cap || cap < full)) return false;
+    }
+    return true;
+  }
+
+  function matchEligibleItems(state, idOrTag, opts) {
+    const m = parseMatcher(idOrTag, opts);
+    if (!state || !state.Inventory) return { list: [], matcher: m };
+    const matched = [];
+
+    const checkCollection = !!(
+      (m.idSet && Array.from(m.idSet).some(id => NS.isCollectionItem(id))) ||
+      (!m.idSet && m.tag)
+    );
+    if (checkCollection) {
+      (state.Inventory.Collection || []).forEach(e => {
+        if (!isCollectionEntryEligible(e, m)) return;
+        const def = ITEM_DB[e.id];
+        matched.push({
+          source: 'collection',
+          entry: e,
+          rank: m.containers.length + 1,
+          price: (def && def.price) || 0,
+          qty: e.qty != null ? e.qty : 1
+        });
+      });
+    }
+
+    const onlyCollectionIds = !!(m.idSet && Array.from(m.idSet).every(id => NS.isCollectionItem(id)));
+    if (!onlyCollectionIds) {
+      const allowed = new Set(m.containers);
+      const rankOf = c => {
+        const idx = m.containers.indexOf(c);
+        return idx >= 0 ? idx : 999;
+      };
+      (state.Inventory.Items || []).forEach(it => {
+        if (!it || !it.id || it.reservedBy) return;
+        if (!allowed.has(it.container)) return;
+        if (m.requireAccessible && !NS.containerAccessible(state, it.container)) return;
+        const def = ITEM_DB[it.id];
+        if (!def) return;
+        if (m.idSet) {
+          if (!m.idSet.has(it.id)) return;
+        } else if (m.tag) {
+          if (!Array.isArray(def.tags) || !def.tags.includes(m.tag)) return;
+        } else {
+          return;
+        }
+        if (m.tier && def.quality !== m.tier) return;
+        if (m.requireFullDur) {
+          if(it.broken)return;
+          const full = fullDur(def);
+          if (full) {
+            const cap = it.durMax != null ? it.durMax : full;
+            if (it.dur == null || it.dur < cap || ((def.cat === 'armor' || def.cat === 'helmet') && cap < full)) return;
+          }
+        }
+        if ((it.qty || 1) <= 0) return;
+        matched.push({
+          source: 'item',
+          entry: it,
+          rank: rankOf(it.container),
+          price: def.price || 0,
+          qty: it.qty || 1
+        });
+      });
+    }
+
+    matched.sort((a, b) => {
+      if (a.rank !== b.rank) return a.rank - b.rank;
+      if (a.price !== b.price) return a.price - b.price;
+      return a.qty - b.qty;
+    });
+    return { list: matched, matcher: m };
+  }
+
+  NS.countById = function countById(state, idOrTag, opts) {
+    const { list } = matchEligibleItems(state, idOrTag, opts);
+    return list.reduce((sum, x) => sum + x.qty, 0);
+  };
+
+  NS.consumeById = function consumeById(state, idOrTag, qty, opts) {
+    const need = Math.max(1, Math.floor(qty || 1));
+    const { list } = matchEligibleItems(state, idOrTag, opts);
+    const avail = list.reduce((sum, x) => sum + x.qty, 0);
+    if (avail < need) return { ok: false, consumed: [], total: 0, missing: need - avail };
+
+    let rem = need;
+    const consumed = [];
+    const removedItemUids = new Set();
+    let touchedCollection = false;
+
+    for (const x of list) {
+      if (rem <= 0) break;
+      const e = x.entry;
+      const have = x.source === 'collection' ? (e.qty != null ? e.qty : 1) : (e.qty || 1);
+      const take = Math.min(have, rem);
+      e.qty = have - take;
+      rem -= take;
+      if (x.source === 'collection') {
+        touchedCollection = true;
+        consumed.push({ id: e.id, uid: e.uid, container: 'Collection', qty: take });
+      } else {
+        consumed.push({ id: e.id, uid: e.uid, container: e.container, qty: take });
+        if (e.qty <= 0) removedItemUids.add(e.uid);
+      }
+    }
+    if (touchedCollection) {
+      state.Inventory.Collection = (state.Inventory.Collection || []).filter(e => e && (e.qty || 0) > 0);
+    }
+    if (removedItemUids.size) {
+      state.Inventory.Items = state.Inventory.Items.filter(it => !removedItemUids.has(it.uid));
+    }
+    return { ok: true, consumed, total: need };
+  };
+
+  
+
+  const LIMB_KEYS = ['head', 'thorax', 'stomach', 'leftArm', 'rightArm', 'leftLeg', 'rightLeg'];
+  const isBleeding = lb => lb && lb.status === '流血';
+  const needSurgery = lb => lb && (lb.status === '骨折' || lb.cur <= 0);
+  const healable = lb => lb && !needSurgery(lb) && lb.cur < lb.max;
+  function limbStatusAfter(lb) {
+    if (lb.status === '流血' || lb.status === '骨折') return lb.status;
+    const r = lb.max ? lb.cur / lb.max : 1;
+    return r >= 0.8 ? '正常' : r >= 0.45 ? '轻伤' : '重伤';
+  }
+  function healLimbs(limbs, points) {
+    let pool = points, used = 0;
+    LIMB_KEYS.map(k => limbs[k]).filter(healable).sort((a, b) => a.cur / a.max - b.cur / b.max).forEach(lb => {
+      if (pool <= 0) return;
+      const add = Math.min(lb.max - lb.cur, pool);
+      lb.cur += add; pool -= add; used += add;
+      lb.status = limbStatusAfter(lb);
+    });
+    return used;
+  }
+  function limbMissing(limbs) { return LIMB_KEYS.map(k => limbs[k]).filter(healable).reduce((a, lb) => a + (lb.max - lb.cur), 0); }
+  function stopBleed(P, limbs, keys) {
+    keys.forEach(k => { const lb = limbs[k]; lb.status = 'x'; lb.heavy = false; lb.status = limbStatusAfter(lb); });
+    const names = keys.map(k => limbs[k].name);
+    P.身体状况 = (P.身体状况 || []).filter(x => !(x && (keys.some(k => x.id === 'BLEED_' + k) || (/出血|流血/.test(x.名称 || '') && names.some(n => String(x.名称).includes(n))))));
+  }
+  function addStatus(P, entry) {
+    P.身体状况 = (P.身体状况 || []).filter(x => !(x && x.名称 === entry.名称));  
+    const normalized = Object.assign({ id: 'ST_' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36), 性质: '增益', 结束方式: '战斗拍' }, entry);
+    if (typeof normalized.剩余秒 === 'number' && normalized.剩余秒 > 0) {
+      normalized.结束方式 = '战斗秒';
+      delete normalized.剩余拍;
+    }
+    P.身体状况.push(normalized);
+  }
+  function spend(s, it, n) {
+    it.dur = Math.max(0, (it.dur || 0) - n);
+    if (it.dur <= 0) s.Inventory.Items = s.Inventory.Items.filter(i => i.uid !== it.uid);
+  }
+  const fmtLeft = (it, def) => (it.dur > 0 ? `剩余 ${it.dur}/${def.durMax}${def.durKind === 'uses' ? ' 次' : ' 点'}` : '已用尽');
+
+   
+  function applyLootUseEffect(s, it, def) {
+    const ue = def.useEffect;
+    if (!ue || typeof ue !== 'object') return { ok: false, msg: '该物品不能直接使用。' };
+    if (ue.unlockDoorTier || def.cat === 'keycard' || def.cat === 'key') {
+      return { ok: false, msg: `${def.name}为门禁凭据，需在对应加密门锁或设施处刷卡使用。` };
+    }
+    if (ue.shieldDirtyItems) {
+      return { ok: false, msg: `${def.name}随身携带即自动提供电磁屏蔽，无需消耗使用。` };
+    }
+    if (ue.unlockTerminalUi) {
+      return { ok: false, msg: `${def.name}为完整终端设备，可在终端维护页切换启用。` };
+    }
+    if (ue.fieldTool || ue.tacticalUtility || ue.gearMaintenance) {
+      return { ok: false, msg: `${def.name}为工坊/外勤专用工具，请在对应制造、改装或任务场景中使用。` };
+    }
+
+    const P = s.Player, L = P.生命与防护, limbs = L.部位健康, E = P.强化与负荷;
+    const now = (s.World && s.World.绝对时间 && s.World.绝对时间.累计分钟) || 0;
+    const hpMiss = () => Math.max(0, L.HP.最大 - L.HP.当前);
+    const out = [];
+
+    if (ue.stopAllBleed || ue.stopBleed || ue.stopLightBleed) {
+      const b = LIMB_KEYS.filter(k => isBleeding(limbs[k]) && (!ue.stopLightBleed || !limbs[k].heavy));
+      if (b.length) {
+        stopBleed(P, limbs, b);
+        out.push(`${b.map(k => limbs[k].name).join('、')}止血`);
+      }
+    }
+    if (ue.cureFracture || ue.repairLimb || ue.assistFractureSurgery) {
+      const broken = LIMB_KEYS.filter(k => needSurgery(limbs[k]));
+      if (broken.length) {
+        const retain = ue.fullRevive ? 1 : 0.75;
+        broken.forEach(k => {
+          const lb = limbs[k];
+          lb.cur = Math.max(lb.cur, Math.round(lb.max * retain));
+          lb.status = '轻伤';
+          lb.status = limbStatusAfter(lb);
+        });
+        out.push(`${broken.map(k => limbs[k].name).join('、')}创伤固定`);
+      }
+    }
+    if (ue.fullRevive || ue.healHp || ue.medicalSupport) {
+      const amt = ue.fullRevive ? L.HP.最大 : (ue.healHp || 35);
+      const g = Math.min(amt, hpMiss());
+      L.HP.当前 += g;
+      const lg = healLimbs(limbs, ue.fullRevive ? 500 : amt);
+      if (g > 0 || lg > 0) out.push(`生命 +${g}${lg > 0 ? `、部位 +${lg}` : ''}`);
+    }
+    if (ue.clearSpineHeat || ue.clearRejection) {
+      E.脊柱负荷 = 0; E.排异度 = 0;
+      P.身体状况 = (P.身体状况 || []).filter(x => !(x && /排异|过热|震颤/.test(x.名称 || '')));
+      out.push('脊柱负荷与排异度清零');
+    }
+    const debuffClears = [
+      [ue.clearShock || ue.preventShock || ue.preventFaint, /休克|晕厥/, '解除休克风险'],
+      [ue.clearConcussion, /脑震荡|耳鸣/, '缓解震荡'],
+      [ue.clearVenom || ue.clearAllergy, /中毒|毒|过敏/, '中和毒素/过敏'],
+      [ue.clearFatigue || ue.clearFatigueLight, /疲|脱力|困倦/, '驱散疲劳'],
+      [ue.clearBurn || ue.clearEmpArcPain, /灼伤|烧伤|电弧/, '舒缓灼伤'],
+      [ue.clearDustCough, /呛咳|微尘/, '缓解呛咳'],
+      [ue.clearCramp, /抽筋|痉挛/, '解除痉挛']
+    ];
+    debuffClears.forEach(([flag, rx, label]) => {
+      if (!flag) return;
+      P.身体状况 = (P.身体状况 || []).filter(x => !(x && rx.test(x.名称 || '')));
+      out.push(label);
+    });
+
+    const durMin = Number(ue.durationMin) || 15;
+    if (ue.carryBonusKg) {
+      addStatus(P, { 名称: def.name, 负重加成: ue.carryBonusKg, 无视负重: true, 结束方式: '计时', 到期分钟: now + durMin, 说明: `负重上限 +${ue.carryBonusKg}kg` });
+      out.push(`负重上限 +${ue.carryBonusKg}kg`);
+    }
+    if (ue.hotHpPerBeat) {
+      addStatus(P, { 名称: def.name, 剩余秒: 15, 剩余拍: 3, 每拍回复: ue.hotHpPerBeat, 说明: `持续再生，每轮交锋回复 ${ue.hotHpPerBeat} 生命` });
+      out.push(`持续再生 +${ue.hotHpPerBeat}/轮`);
+    }
+    if (ue.aimBonus || ue.mobilityBonus || ue.stealthBonus || ue.reflexBonus || ue.meleeBonus || ue.alertBonus || ue.thermalSuppress || ue.ignoreHeavyWound || ue.painkillerLight || ue.boostSyncCap) {
+      const bits = [];
+      if (ue.aimBonus) bits.push(`枪械 +${ue.aimBonus}`);
+      if (ue.mobilityBonus) bits.push(`机动 +${ue.mobilityBonus}`);
+      if (ue.stealthBonus) bits.push(`隐蔽 +${ue.stealthBonus}`);
+      if (ue.reflexBonus) bits.push(`反应 +${ue.reflexBonus}`);
+      if (ue.meleeBonus) bits.push(`近战 +${ue.meleeBonus}`);
+      if (ue.alertBonus) bits.push(`警觉 +${ue.alertBonus}`);
+      if (ue.thermalSuppress) bits.push('压制红外热特征');
+      if (ue.ignoreHeavyWound || ue.painkillerLight) bits.push('镇痛抗伤');
+      if (ue.boostSyncCap) bits.push('提升神经同步上限');
+      addStatus(P, { 名称: def.name, 结束方式: '计时', 到期分钟: now + durMin, 说明: bits.join('、') + (ue.afterEffect ? `；药效后：${ue.afterEffect}` : '') });
+      out.push(bits.join('、'));
+    }
+    if (def.cat === 'food' || ue.restoreEnergy || ue.restoreHydration || ue.moraleBoost || ue.restoreStamina) {
+      const eGain = Number(ue.restoreEnergy) || (def.cat === 'food' ? 25 : (ue.restoreStamina ? 15 : 0));
+      const hGain = Number(ue.restoreHydration) || 0;
+      if (eGain > 0) {
+        L.饱食度 = Math.min(100, (typeof L.饱食度 === 'number' ? L.饱食度 : 100) + eGain);
+        out.push(`饱食 +${eGain}`);
+      }
+      if (hGain > 0) {
+        L.口渴度 = Math.min(100, (typeof L.口渴度 === 'number' ? L.口渴度 : 100) + hGain);
+        out.push(`口渴 +${hGain}`);
+      }
+      if (ue.restoreEnergy || ue.moraleBoost || ue.restoreStamina) {
+        const g = Math.min(10, hpMiss());
+        if (g > 0) L.HP.当前 += g;
+        addStatus(P, { 名称: ue.moraleBoost ? '精力充沛' : '体能补给', 结束方式: '计时', 到期分钟: now + 60, 说明: ue.moraleBoost ? '士气与体能恢复' : '补充热量与体能' });
+        out.push(ue.moraleBoost ? '恢复体能与士气' : '补充体能');
+      }
+    }
+
+    if (def.cat === 'stim') {
+      P.近期注射记录 = (P.近期注射记录 || []).filter(t => now - t < 30).concat(now);
+      if (P.近期注射记录.length >= 3) addStatus(P, { 名称: '药物过载（心率失常）', 性质: '减益', 结束方式: '计时', 到期分钟: now + 60, 说明: '所有判定固定下调一档' });
+    }
+
+    if (fullDur(def)) spend(s, it, 1);
+    else NS.consumeItem(s, it.uid, 1);
+
+    const leftTxt = fullDur(def) ? `，${fmtLeft(it, def)}` : '';
+    return { ok: true, msg: `使用${def.name}：${out.join('，') || '效果已生效'}${leftTxt}。` };
+  }
+
+   
+  function applyUse(s, uid) {
+    const it = s.Inventory.Items.find(i => i.uid === uid);
+    if (!it) return { ok: false, msg: '物品不存在。' };
+    const def = ITEM_DB[it.id];
+    if (!def) return { ok: false, msg: '未知物品。' };
+    if (!NS.containerAccessible(s, it.container)) return { ok: false, msg: `当前位置无法存取${CLABEL(it.container)}。` };
+    const P = s.Player, L = P.生命与防护, limbs = L.部位健康, E = P.强化与负荷;
+    const inCombat = s.FieldState.行踪状态 === '交火中';
+    const hpMiss = () => Math.max(0, L.HP.最大 - L.HP.当前);
+
+    if (def.cat === 'med_hp') {
+      const need = Math.max(hpMiss(), limbMissing(limbs));
+      const light = def.stopsLightBleed ? LIMB_KEYS.filter(k => isBleeding(limbs[k]) && !limbs[k].heavy) : [];
+      if (need <= 0 && !light.length) return { ok: false, msg: '生命与各部位均已满，无需使用。' };
+      const pts = Math.min(def.healPerUse, it.dur, need);
+      const hpGain = Math.min(pts, hpMiss());
+      L.HP.当前 += hpGain;
+      const limbGain = healLimbs(limbs, pts);
+      if (light.length) stopBleed(P, limbs, light);
+      if (def.painBeats) addStatus(P, { 名称: '镇痛', 剩余秒: def.painBeats * 5, 剩余拍: def.painBeats, 说明: '忽略轻伤带来的行动下调' });
+      const cost = pts > 0 ? pts : Math.min(10, it.dur);
+      spend(s, it, cost);
+      const rest = Math.max(0, Math.max(hpMiss(), limbMissing(limbs)));
+      return { ok: true, msg: `使用${def.name}：生命 +${hpGain}，部位共回复 ${limbGain}${light.length ? `，${light.map(k => limbs[k].name).join('、')}止血` : ''}；耗用 ${cost} 点，${fmtLeft(it, def)}${rest ? `，距回满还差 ${rest}` : '，已回满'}。` };
+    }
+
+    if (def.cat === 'med_bleed') {
+      const all = LIMB_KEYS.filter(k => isBleeding(limbs[k]));
+      if (!all.length) return { ok: false, msg: '当前没有出血部位。' };
+      const ok = all.filter(k => def.heavy || !limbs[k].heavy).sort((a, b) => (limbs[b].heavy ? 1 : 0) - (limbs[a].heavy ? 1 : 0));
+      if (!ok.length) return { ok: false, msg: `${def.name}止不住大出血，需要止血带或止血凝胶。` };
+      const treat = ok.slice(0, it.dur);
+      stopBleed(P, limbs, treat);
+      if (def.antiInfection) P.身体状况 = (P.身体状况 || []).filter(x => !(x && /感染/.test(x.名称 || '')));
+      if (def.painBeats) addStatus(P, { 名称: '镇痛', 剩余秒: def.painBeats * 5, 剩余拍: def.painBeats, 说明: '忽略轻伤带来的行动下调' });
+      spend(s, it, treat.length);
+      const left = all.length - treat.length;
+      return { ok: true, msg: `使用${def.name}：${treat.map(k => limbs[k].name).join('、')}止血完成，耗用 ${treat.length} 次，${fmtLeft(it, def)}${left ? `；仍有 ${left} 处出血` : ''}。` };
+    }
+
+    if (def.cat === 'med_surg') {
+      if (inCombat) return { ok: false, msg: '手术包须脱离交火、在安全位置使用。' };
+      const targets = LIMB_KEYS.filter(k => needSurgery(limbs[k]) || (limbs[k].status === '重伤' && limbs[k].cur < limbs[k].max * def.retain))
+        .sort((a, b) => limbs[a].cur / limbs[a].max - limbs[b].cur / limbs[b].max).slice(0, def.limbsPerUse);
+      if (!targets.length) return { ok: false, msg: '没有骨折、坏死或重伤需要手术处理的部位。' };
+      let gain = 0;
+      targets.forEach(k => {
+        const lb = limbs[k], to = Math.max(lb.cur, Math.round(lb.max * def.retain));
+        gain += to - lb.cur; lb.cur = to;
+        if (lb.status === '骨折') lb.status = '轻伤';
+        lb.status = limbStatusAfter(lb);
+      });
+      const hpGain = Math.min(gain, hpMiss());
+      L.HP.当前 += hpGain;
+      spend(s, it, 1);
+      return { ok: true, msg: `使用${def.name}：${targets.map(k => limbs[k].name).join('、')}清创固定，恢复至 ${Math.round(def.retain * 100)}%（生命 +${hpGain}），${fmtLeft(it, def)}。` };
+    }
+
+    if (def.cat === 'med_pain') {
+      const now = (s.World && s.World.绝对时间 && s.World.绝对时间.累计分钟) || 0;
+      const durMin = Number(def.durMin) || 12;
+      const beats = Number(def.beats) || 6;
+      const dehyd = Number(def.dehydration) || 0;
+      addStatus(P, {
+        名称: '镇痛',
+        结束方式: '计时',
+        到期分钟: now + durMin,
+        剩余拍: beats,
+        忽略骨折: true,
+        说明: `忽略骨折与轻伤行动下调；口渴 -${dehyd}`
+      });
+      if (dehyd > 0) {
+        L.口渴度 = Math.max(0, Math.min(100, (typeof L.口渴度 === 'number' ? L.口渴度 : 100) - dehyd));
+      }
+      spend(s, it, 1);
+      return { ok: true, msg: `服用${def.name}：镇痛 ${durMin} 分钟 / ${beats} 拍（忽略骨折）${typeof L.口渴度 === 'number' && dehyd > 0 ? `，口渴 -${dehyd}` : ''}，${fmtLeft(it, def)}。` };
+    }
+
+    if (def.cat === 'stim' && def.fx) {
+      const fx = def.fx || {}, out = [];
+      const now = s.World.绝对时间.累计分钟;
+      const stimSec = (fx.duration_beats || 3) * 5;
+      if (fx.stop_bleed) {
+        const b = LIMB_KEYS.filter(k => isBleeding(limbs[k]));
+        if (b.length) { stopBleed(P, limbs, b); out.push(`${b.map(k => limbs[k].name).join('、')}止血`); }
+      }
+      if (fx.instant_hp) {
+        const g = Math.min(fx.instant_hp, hpMiss());
+        L.HP.当前 += g; healLimbs(limbs, fx.instant_hp);
+        out.push(`生命 +${g}`);
+      }
+      if (fx.hot_hp_per_beat) { addStatus(P, { 名称: 'RC66 再生', 剩余秒: stimSec, 剩余拍: fx.duration_beats, 每拍回复: fx.hot_hp_per_beat, 说明: `持续再生，每轮交锋回复 ${fx.hot_hp_per_beat} 生命` }); out.push(`${stimSec} 秒内持续回复 ${fx.hot_hp_per_beat}/轮`); }
+      if (fx.ignore_fracture) { addStatus(P, { 名称: '吗啡镇痛', 剩余秒: stimSec, 剩余拍: fx.duration_beats, 忽略骨折: true, 说明: '屏蔽骨折减速与受击晃动；水分消耗加快' }); out.push(`${stimSec} 秒屏蔽骨折与疼痛`); }
+      if (fx.reflex_bonus && !fx.physique_bonus) { addStatus(P, { 名称: '肾上腺素爆发', 剩余秒: stimSec, 剩余拍: fx.duration_beats, 无视负重: !!fx.ignore_weight, 说明: `枪感 +${fx.reflex_bonus}、操控 +${fx.ergo_bonus || 0}，解除负重惩罚；药效后短暂手抖` }); out.push(`${stimSec} 秒解除负重惩罚`); }
+      if (fx.carry_bonus_kg) { addStatus(P, { 名称: '肌力增效', 剩余秒: stimSec, 剩余拍: fx.duration_beats, 负重加成: fx.carry_bonus_kg, 承伤倍率: 1.08, 无视负重: true, 说明: `负重上限 +${fx.carry_bonus_kg}kg，无视重甲移速惩罚；承伤 +8%` }); out.push(`负重上限 +${fx.carry_bonus_kg}kg`); }
+      if (fx.clear_spine_heat) { E.脊柱负荷 = 0; E.排异度 = 0; P.身体状况 = (P.身体状况 || []).filter(x => !(x && /排异|过热|震颤/.test(x.名称 || ''))); out.push('脊柱负荷与排异度清零'); }
+      if (fx.anti_oneshot_floor_hp) { addStatus(P, { 名称: '强心保护', 剩余秒: stimSec, 剩余拍: fx.duration_beats, 保底生命: fx.anti_oneshot_floor_hp, 说明: `${stimSec} 秒内生命不低于 ${fx.anti_oneshot_floor_hp}（爆头除外）；药效后重度脱力` }); out.push(`${stimSec} 秒防休克`); }
+      if (fx.physique_bonus) {
+        addStatus(P, { 名称: '神经超频', 剩余秒: stimSec, 剩余拍: fx.duration_beats, 无视负重: true, 说明: `枪感 +${fx.reflex_bonus}、体魄 +${fx.physique_bonus}、免受击上扬` });
+        E.脊柱负荷 = Math.min(100, (+E.脊柱负荷 || 0) + 35);
+        out.push('脊柱负荷 +35');
+      }
+      P.近期注射记录 = (P.近期注射记录 || []).filter(t => now - t < 30).concat(now);
+      if (P.近期注射记录.length >= 3) addStatus(P, { 名称: '药物过载（心率失常）', 性质: '减益', 结束方式: '计时', 到期分钟: now + 60, 说明: '所有判定固定下调一档' });
+      spend(s, it, 1);
+      return { ok: true, msg: `注射${def.name}：${out.join('，') || '药效生效'}（30 分钟内第 ${P.近期注射记录.length} 支${P.近期注射记录.length >= 3 ? '，药物过载' : ''}）。` };
+    }
+
+    if (def.cat === 'repair_armor' || def.cat === 'repair_helm') {
+      const slotName = def.cat === 'repair_armor' ? '护甲' : '头盔';
+      const g = L[slotName];
+      const ad = g && g.id ? ITEM_DB[g.id] : null;
+      if (!ad) return { ok: false, msg: `没有穿戴${slotName}。` };
+      const missing = g.上限 - g.耐久;
+      if (missing <= 0) return { ok: false, msg: `${slotName}耐久已满（${g.耐久}/${g.上限}）。` };
+      const gap = ad.tierRank - def.kitRank;
+      if (gap > 2) return { ok: false, msg: `${def.name}等级过低，最多只能越 2 级强修。` };
+      if (g.上限 <= Math.ceil(ad.durability * 0.25)) return { ok: false, msg: `${ad.name}结构疲劳过度（上限 ${g.上限}/${ad.durability}），已无法修复，只能更换。` };
+      const R = NS.repairRule(ad, def);
+      const rMax = Math.max(1, Math.floor(missing / (1 + R.loss)));
+      const r = Math.min(rMax, Math.floor(it.dur / R.cost));
+      if (r < 1) return { ok: false, msg: `${def.name}修理点不足（剩余 ${it.dur}）。` };
+      const capLoss = Math.max(1, Math.round(r * R.loss));
+      const before = g.耐久;
+      g.上限 = Math.max(1, g.上限 - capLoss);
+      g.耐久 = Math.min(g.上限, g.耐久 + r);
+      const used = Math.ceil(r * R.cost);
+      spend(s, it, used);
+      return { ok: true, msg: `使用${def.name}修复${slotName}：耐久 ${before}→${g.耐久}/${g.上限}（上限 -${capLoss}${gap > 0 ? `，越 ${gap} 级强修` : gap < 0 ? '，高级套件低损修复' : ''}），耗用修理点 ${used}，${fmtLeft(it, def)}。` };
+    }
+
+    if (def.cat === 'voucher') {
+      s.Inventory.Items = s.Inventory.Items.filter(i => i.uid !== it.uid);
+      return redeemVoucher(s, it.id);
+    }
+
+    if (def.useEffect) return applyLootUseEffect(s, it, def);
+
+    if (SLOT_OF_CAT[def.cat]) return { ok: false, msg: `${def.name}请拖到装备栏换装。`, equip: true };
+    return { ok: false, msg: '该物品不能直接使用。' };
+  }
+
+  NS.canRedeemAtBase = function(s){
+    const node=String(s.FieldState?.所在节点||'');
+    if(!node||isLeavingNode(node)||s.FieldState.行踪状态==='交火中')return false;
+    if(NS.containerAccessible(s,'安全屋储物'))return true;
+    return /特勤处|军需处|军需站|补给站|组织据点|公司据点|后勤基地|驻防总部|军需仓库/.test(node);
+  };
+  NS.voucherContents = function(id){
+    const v=VOUCHERS[id];if(!v)return null;
+    const grade=id.slice(-1),gun={G:'AK-29M',B:'M4A4-49',P:'HK-437',Y:'SIG-49 Spear-C'}[grade];
+    const kit=['ARM_AEGIS_'+grade,'HELM_AEGIS_'+grade,'RIG_'+(grade==='Y'?'P4':grade+'1'),'BAG_'+grade+'1'];
+    const other=v.meds.concat(v.repair?['REP_ARM_'+v.repair,'REP_HELM_'+v.repair]:[],v.stim?[v.stim]:[]);
+    return {gun,kit,other,mags:v.mags};
+  };
+  function redeemVoucher(s,vid){
+    const spec=NS.voucherContents(vid);
+    if(!spec)return {ok:false,msg:'无法识别的配发券。'};
+    if(!NS.canRedeemAtBase(s))return {ok:false,msg:'装备配发券须前往安全屋或据点特勤处核销，野外无法直接兑换。'};
+    const rack=NS.containerAccessible(s,'安全屋储物')?'安全屋储物':NS.containerAccessible(s,'组织或公司库')?'组织或公司库':null;
+    const gun=NS.addWeapon(s,spec.gun);
+    if(!gun||gun.位置!=='持握'&&!rack)return {ok:false,msg:'请腾出武器栏或到安全屋领取，未消耗券。'};
+    if(gun.位置!=='持握')gun.位置=rack;
+    gun.magCur=0;
+    const items=[...spec.other.map(id=>[id,1]),['AMMO:'+gun.ammoId,gun.magMax*spec.mags],...spec.kit.map(id=>[id,1])];
+    const places={[gun.位置]:[gun.name]};
+    for(const [id,qty] of items){
+      if(!ITEM_DB[id])return {ok:false,msg:'套装物品不可用，未消耗券。'};
+      const where=NS.economy?.deliverAsset?NS.economy.deliverAsset(s,id,qty,{preferContainer:'战术背包',source:'voucher',remoteStash:false}):NS.addItem(s,id,qty,'战术背包',{allowStash:true});
+      if(!where||where.ok===false)return {ok:false,msg:'没有可用空间，未消耗券。'};
+      if(where.destinations?.length>1){
+        for(const d of where.destinations)(places[d.container] ||= []).push(ITEM_DB[id].name+' ×'+d.qty);
+        continue;
+      }
+      const key=where.overflow?'待领区':where.container;
+      (places[key] ||= []).push(ITEM_DB[id].name+(qty>1?' ×'+qty:''));
+    }
+    const info=Object.entries(places).map(([k,v])=>k+' · '+v.join('、')).join('；');
+    return {ok:true,msg:'已核销'+ITEM_DB[vid].name+'。'+info};
+  }
+
+   
+  NS.useCollection = function useCollection(id, draft) {
+    if(!draft&&NS.assets)return NS.assets.button({操作:'兑换',编号:id});
+    const s = clone(draft || NS.getState());
+    const C = s.Inventory.Collection || [];
+    const e = C.find(x => x.id === id);
+    if (!e || e.qty < 1) return { ok: false, msg: '凭证栏里没有这件凭证。' };
+    const def = ITEM_DB[id];
+    if (!def || def.cat !== 'voucher') return { ok: false, msg: '这件凭证不能直接使用。' };
+    e.qty -= 1;
+    s.Inventory.Collection = C.filter(x => x.qty > 0);
+    const r = redeemVoucher(s, id);
+    if (r.ok) { if(draft) Object.assign(draft,s); else NS.saveState(s, r.msg); }
+    return r;
+  };
+
+   
+  NS.spendCollectionUse = function spendCollectionUse(uidOrId, amount, draft) {
+    const s = draft || clone(NS.getState());
+    const C = s.Inventory.Collection || [];
+    const cost = Math.max(1, Math.floor(amount != null ? amount : 1));
+    let entry = C.find(e => e && e.uid && e.uid === uidOrId);
+    if (!entry) {
+      const byId = C.filter(e => e && e.id === uidOrId && (e.qty || 0) > 0);
+      if (byId.length) {
+        byId.sort((a, b) => (a.dur != null ? a.dur : Infinity) - (b.dur != null ? b.dur : Infinity));
+        entry = byId[0];
+      }
+    }
+    if (!entry) return { ok: false, depleted: false, remaining: 0, msg: '藏品栏中未找到对应门卡或凭证。' };
+    const def = ITEM_DB[entry.id];
+    const name = (def && def.name) || entry.id;
+    const full = fullDur(def);
+    if (full && full > 0) {
+      const durMax = entry.durMax || full;
+      const curDur = entry.dur != null ? entry.dur : durMax;
+      const nextDur = Math.max(0, curDur - cost);
+      entry.dur = nextDur;
+      const depleted = nextDur <= 0;
+      if (depleted) {
+        s.Inventory.Collection = C.filter(e => e !== entry);
+      }
+      const msg = depleted
+        ? `${name}已用尽并自动失效移除。`
+        : `使用${name}（消耗 ${cost} 次，剩余 ${nextDur}/${durMax} 次）。`;
+      if (!draft) NS.saveState(s, msg);
+      return { ok: true, depleted, remaining: nextDur, msg };
+    }
+    const curQty = entry.qty || 0;
+    if (curQty <= 0) return { ok: false, depleted: true, remaining: 0, msg: `${name}已耗尽。` };
+    const nextQty = Math.max(0, curQty - cost);
+    entry.qty = nextQty;
+    const depleted = nextQty <= 0;
+    if (depleted) {
+      s.Inventory.Collection = C.filter(e => e !== entry);
+    }
+    const msg = depleted
+      ? `${name}已消耗完毕并移除。`
+      : `消耗${name}×${cost}（剩余 ${nextQty}）。`;
+    if (!draft) NS.saveState(s, msg);
+    return { ok: true, depleted, remaining: nextQty, msg };
+  };
+
+   
+  NS.repairRule = function repairRule(gearDef, kitDef) {
+    const gap = gearDef.tierRank - kitDef.kitRank;
+    let loss = (gearDef.repairLoss + kitDef.baseLoss) / 2;
+    if (gap === 1) loss += 0.16; else if (gap >= 2) loss += 0.30;
+    else if (gap < 0) loss -= 0.02 * -gap;
+    loss = Math.max(0.02, +loss.toFixed(3));
+    const cost = gap > 0 ? 1 + 0.2 * gap : gap < 0 ? Math.max(0.7, 1 - 0.1 * -gap) : 1;
+    return { gap, loss, cost };
+  };
+
+  NS.applyTurnItem = applyUse;
+  NS.useItem = function useItem(uid) {
+    const s = JSON.parse(JSON.stringify(NS.getState()));
+    const r = applyUse(s, uid);
+    if (r.ok) NS.saveState(s, r.msg);
+    return r;
+  };
+
+   
+  NS.previewUse = function previewUse(uid) {
+    const s = NS.getState();
+    const it = s.Inventory.Items.find(i => i.uid === uid);
+    if (!it) return { ok: false, msg: '' };
+    const def = ITEM_DB[it.id] || {};
+    const r = applyUse(clone(s), uid);
+    const L = s.Player.生命与防护;
+    let hint = '';
+    if (def.cat === 'med_hp') {
+      const need = Math.max(L.HP.最大 - L.HP.当前, limbMissing(L.部位健康));
+      hint = need ? `回满需 ${need} 点，约 ${Math.ceil(need / def.healPerUse)} 次${need > it.dur ? `（本件仅剩 ${it.dur} 点，不够回满）` : ''}` : '生命已满';
+    } else if (def.cat === 'repair_armor' || def.cat === 'repair_helm') {
+      const g = L[def.cat === 'repair_armor' ? '护甲' : '头盔'], ad = g && g.id ? ITEM_DB[g.id] : null;
+      if (ad) {
+        const R = NS.repairRule(ad, def), miss = g.上限 - g.耐久;
+        const r1 = Math.floor(miss / (1 + R.loss));
+        hint = miss > 0 ? `修满约需 ${Math.ceil(r1 * R.cost)} 修理点（本件剩 ${it.dur}），每修 10 点上限约 -${(10 * R.loss).toFixed(1)}` : '耐久已满';
+      }
+    }
+    return Object.assign({ hint }, r);
+  };
+
+  NS.durabilityOf = function durabilityOf(it) {
+    const def = it && ITEM_DB[it.id];
+    if (!def) return null;
+    if (def.cat === 'armor' || def.cat === 'helmet') return { cur: it.dur, max: it.durMax, base: def.durability, kind: 'gear', unit: '' };
+    if (def.durMax) return { cur: it.dur, max: def.durMax, kind: def.durKind, unit: def.durKind === 'uses' ? '次' : '点' };
+    return null;
+  };
+
+   
+  const STIM_WORDS = [[/再生|RC66/i, 'STIM_REGEN_P'], [/吗啡|镇痛针/, 'STIM_PAIN_B'], [/强心|黄金十分钟/, 'STIM_TITAN_R'], [/超频/, 'STIM_OVERCLOCK_R'], [/抗排异|稳态/, 'STIM_ANTIREJ_Y'], [/负重|承重|肌力/, 'STIM_MULE_Y'], [/止血针|速凝/, 'STIM_HEMO_G'], [/肾上腺/, 'STIM_ADREN_P']];
+  NS.pickConsumable = function pickConsumable(s, cat, text) {
+    let pool = s.Inventory.Items.filter(i => CARRY.includes(i.container) && (ITEM_DB[i.id] || {}).cat === cat);
+    if (cat === 'stim' && text) { const hit = STIM_WORDS.find(([rx]) => rx.test(text)); if (hit && pool.some(i => i.id === hit[1])) pool = pool.filter(i => i.id === hit[1]); }
+    pool.sort((a, b) => (a.dur || 0) - (b.dur || 0));
+    return pool.find(i => applyUse(clone(s), i.uid).ok) || pool[0] || null;
+  };
+
+  
+
+  NS.repairOrBuildTerminal = function repairOrBuildTerminal(mode, s, opts) {
+    const o = opts || {};
+    const field = s.FieldState;
+    if (field?.行踪状态 !== '安全日常' || !NS.isAtWorkshopNode(field.所在节点))
+      return { ok: false, msg: '请先到工坊、电台铺或暗箱维修点（安全日常状态），再向店主下单。' };
+    const status = s.Player.信息终端.状态;
+    if (mode === 'repair' ? status !== '损坏' : !['oldtown','milspec'].includes(mode) || status !== '无')
+      return { ok: false, msg: '本次委托与当前终端状态不符，未扣费。' };
+    const T = s.Player.信息终端;
+    const fin = s.Player.财务与保障;
+    const chipOpts = { aliases: ['MAT_TERM_CHIP_B'], requireAccessible: true };
+    const accOpts = { requireAccessible: true };
+    const pushTerminalReceipt = text => {
+      s.RuntimeOps = s.RuntimeOps || {};
+      s.RuntimeOps.事件回执 = Array.isArray(s.RuntimeOps.事件回执) ? s.RuntimeOps.事件回执 : [];
+      s.RuntimeOps.事件回执.push({ tag: '终端', text: String(text), 已注入: false });
+      if (s.RuntimeOps.事件回执.length > 30) s.RuntimeOps.事件回执 = s.RuntimeOps.事件回执.slice(-30);
+    };
+
+    if (T.状态 === '损坏') {
+      const chipCnt = NS.countById(s, 'M114', chipOpts);
+      if (chipCnt < 1) {
+        if (o.allowShopSupply) {
+          const chipPrice = (ITEM_DB.MAT_TERM_CHIP_B && ITEM_DB.MAT_TERM_CHIP_B.price) || (ITEM_DB.M114 && ITEM_DB.M114.price) || 1450;
+          const total = 800 + chipPrice;
+          if ((fin.个人现金SDU || 0) >= total) {
+            fin.个人现金SDU -= total;
+            T.状态 = '完好'; T.入手途径 = '工坊包料修复';
+            const msg = `店主直接配齐加密基带通讯芯片并完成焊接维修，共扣除 ${total.toLocaleString()} SDU（含芯片 ${chipPrice.toLocaleString()} + 工费 800），信息终端已修复上线。`;
+            pushTerminalReceipt(msg);
+            return { ok: true, msg, cost: total, shopSupply: true };
+          }
+          const msg = `缺少加密基带通讯芯片（M114），若由工坊包料维修合计需 ${total.toLocaleString()} SDU（当前 ${Math.round(fin.个人现金SDU || 0)} SDU），或自带芯片 + 800 SDU 工费。`;
+          return { ok: false, msg };
+        }
+        const msg = '缺少材料：修复终端需要 1 枚加密基带通讯芯片（当前持有 0 枚），请先在战区搜寻或从商人/黑市购得后再试。';
+        return { ok: false, msg };
+      }
+      if (fin.个人现金SDU < 800) {
+        const msg = `现金不足：终端维修需 800 SDU（当前 ${Math.round(fin.个人现金SDU || 0)} SDU）。`;
+        return { ok: false, msg };
+      }
+      const spent=NS.consumeById(s, 'M114', 1, chipOpts);
+      if(!spent?.ok)return {ok:false,msg:'未能取用基带芯片，未扣工费。'};
+      fin.个人现金SDU -= 800;
+      T.状态 = '完好'; T.入手途径 = '修复损坏';
+      const msg = '已更换 1 枚加密基带通讯芯片并支付 800 SDU 维修费，信息终端修复完成、重新上线。';
+      pushTerminalReceipt(msg);
+      return { ok: true, msg, cost: 800 };
+    }
+
+    if (T.状态 === '无') {
+      const hasChip = NS.countById(s, 'M114', chipOpts) >= 1;
+      const hasOldtown = hasChip && NS.countById(s, 'MAT_TERM_CABLE_G', accOpts) >= 1 && NS.countById(s, 'MAT_TERM_CELL_G', accOpts) >= 1;
+      const hasMilSpec = hasChip && NS.countById(s, 'M112', accOpts) >= 1 && NS.countById(s, 'M113', accOpts) >= 1 && NS.countById(s, 'M115', accOpts) >= 1;
+
+      const wantMilSpec = mode === 'milspec' || (mode !== 'oldtown' && !hasOldtown && hasMilSpec);
+      if (wantMilSpec) {
+        if (!hasMilSpec) {
+          const msg = '缺少材料：军规装配终端需要微电路主板、OLED 屏幕、加密基带通讯芯片与固态电池各 1。';
+          return { ok: false, msg };
+        }
+        if (fin.个人现金SDU < 1800) {
+          const msg = `现金不足：军规终端装配需 1,800 SDU（当前 ${Math.round(fin.个人现金SDU || 0)} SDU）。`;
+          return { ok: false, msg };
+        }
+        NS.consumeById(s, 'M112', 1, accOpts);
+        NS.consumeById(s, 'M113', 1, accOpts);
+        NS.consumeById(s, 'M114', 1, chipOpts);
+        NS.consumeById(s, 'M115', 1, accOpts);
+        fin.个人现金SDU -= 1800;
+        Object.assign(T, { 状态: '完好', 型号: 'TERM_CORP', 入手途径: '材料制造' });
+        const msg = '已消耗军规四件套并支付 1,800 SDU，军规全件三防终端装配完成并上线。';
+        pushTerminalReceipt(msg);
+        return { ok: true, msg };
+      }
+
+      if (!hasOldtown) {
+        const msg = '缺少材料：拼装老城终端需要加密基带通讯芯片、屏蔽排线、高容量锂电芯各 1（或集齐军规四件套）。';
+        return { ok: false, msg };
+      }
+      if (fin.个人现金SDU < 800) {
+        const msg = `现金不足：工坊拼装费需 800 SDU（当前 ${Math.round(fin.个人现金SDU || 0)} SDU）。`;
+        return { ok: false, msg };
+      }
+      NS.consumeById(s, 'M114', 1, chipOpts);
+      NS.consumeById(s, 'MAT_TERM_CABLE_G', 1, accOpts);
+      NS.consumeById(s, 'MAT_TERM_CELL_G', 1, accOpts);
+      fin.个人现金SDU -= 800;
+      Object.assign(T, { 状态: '完好', 型号: 'TERM_OLDTOWN', 入手途径: '材料制造' });
+      const msg = '已消耗基带芯片、屏蔽排线、锂电芯各 1 并支付 800 SDU，老城组装型三防终端拼装上线。';
+      pushTerminalReceipt(msg);
+      return { ok: true, msg };
+    }
+    return { ok: true, msg: '信息终端当前状态完好。' };
+  };
+
+  
+
+  NS.limbSeverity = function limbSeverity(lb) {
+    if (!lb) return 'green';
+    const r = lb.max ? lb.cur / lb.max : 1;
+    if (lb.status === '流血' || lb.status === '骨折' || lb.status === '重伤' || lb.cur <= 0 || r < 0.45) return 'red';
+    if (lb.status === '轻伤' || r < 0.8) return 'yellow';
+    return 'green';
+  };
+
+  NS.weaponStats = function weaponStats(w) {
+    if (NS.gunsmith && NS.gunsmith.calcWeaponStats && w && w.family !== 'MELEE') {
+      const st = NS.gunsmith.calcWeaponStats(w);
+      if (st) return st;
+    }
+    return { vRec: 50, hRec: 50, ergo: 60, stab: 50, hip: 50, range: 50, weightKg: w && w.family === 'MELEE' ? 0.35 : 3, cells: 4, magMax: w ? w.magMax : 0, noise: 70 };
+  };
+
+  function activeStatus(s) {
+    const t = (s.World && s.World.绝对时间 && s.World.绝对时间.累计分钟) || 0;
+    return (s.Player.身体状况 || []).filter(x => x
+      && !(x.到期分钟 && t >= x.到期分钟)
+      && (typeof x.剩余秒 === 'number' ? x.剩余秒 > 0 : !(typeof x.剩余拍 === 'number' && x.剩余拍 <= 0)));
+  }
+  NS.activeStatus = activeStatus;
+
+  NS.project = function project(state) {
+    const s = state || NS.getState();
+    const P = s.Player, L = P.生命与防护 || {};
+    const eq = P.装备 || {};
+    const rig = eq.胸挂 ? RIGS[eq.胸挂] : null;
+    const bag = eq.背包 ? BAGS[eq.背包] : null;
+    const items = (s.Inventory && s.Inventory.Items) || [];
+    const weapons = (s.Inventory && s.Inventory.Weapons) || [];
+    const collection = (s.Inventory && s.Inventory.Collection) || [];
+    const used = c =>
+      items.filter(i => i.container === c).reduce((a, i) => a + (i.w || 1) * (i.h || 1), 0)
+      + weapons.filter(w => w && w.位置 === c && w.pouch).reduce((a, w) => {
+          const fp = (w.w && w.h) ? { w: w.w, h: w.h } : NS.weaponFootprint(w);
+          return a + (fp.w || 1) * (fp.h || 1);
+        }, 0);
+    const carried = items.filter(i => CARRY.includes(i.container));
+    const itemKg = carried.reduce((a, i) => a + ((ITEM_DB[i.id] || {}).kg || 0) * (i.qty || 1), 0);
+    const isCarriedWeapon = w => w && (w.位置 === '持握' || w.位置 === '战术背包' || w.位置 === '战术胸挂');
+    const gunKg = weapons.filter(isCarriedWeapon).reduce((a, w) => a + (NS.weaponStats(w).weightKg || 0), 0);
+    const helm = L.头盔 && HELMETS[L.头盔.id];
+    const arm = L.护甲 && ARMORS[L.护甲.id];
+    const gearKg = (helm ? helm.kg : 0) + (arm ? arm.kg : 0) + (rig ? rig.weightKg : 0) + (bag ? bag.weightKg : 0);
+    const st = activeStatus(s);
+    const build = (P && P.角色构建) || {};
+    const traits = Array.isArray(build.特长) ? build.特长 : [];
+    const augGear = build.强化装具 && typeof build.强化装具 === 'object' ? build.强化装具 : null;
+    let buildCarryBonus = 0;
+    if (traits.some(t => t && (t.id === 'tr_mule' || /负重驼骡|重负驼骡/.test(String(t.name || ''))))) {
+      buildCarryBonus += 8;
+    }
+    if (augGear && (augGear.id === 'aug_hydraulics' || augGear.id === 'aug_hydro_legs' || /液压承重腿架/.test(String(augGear.name || '')))) {
+      buildCarryBonus += 12;
+    }
+    const bonus = st.reduce((a, x) => a + (+x.负重加成 || 0), 0) + buildCarryBonus;
+    const total = +(itemKg + gunKg + gearKg).toFixed(1);
+    const agi = (P.六维能力 && Number(P.六维能力.战术机动)) || 10;
+    const max = +(30 + agi * 0.8 + bonus).toFixed(1);
+    const ratio = max > 0 ? total / max : 0;
+    const burden = ratio > 1 ? '超载驼骡' : ratio > 0.75 ? '重负涉险' : ratio > 0.45 ? '标准作战' : '轻装猎豹';
+
+    const priceOf = i => {
+      const d = ITEM_DB[i.id] || {};
+      const full = fullDur(d);
+      const base = d.price || 0;
+      if (d.perRound) return base * (i.qty || 0) / 30;
+      if (full && i.dur != null) return base * (0.25 + 0.75 * i.dur / (i.durMax || full));
+      if (i.broken) return Math.round(base * 0.35 * (i.qty || 1));
+      return base * (i.qty || 1);
+    };
+    const weaponValue = w => {
+      if (!w || w.family === 'MELEE') return 0;
+      if (w.sigCode && NS.CATALOG.SIG_WEAPONS[w.sigCode]) return NS.CATALOG.SIG_WEAPONS[w.sigCode].price || 50000;
+      if (w.platformId && NS.CATALOG.WEAPONS[w.platformId]) return NS.CATALOG.WEAPONS[w.platformId].price || 12000;
+      return 12000;
+    };
+    const collectionValue = collection.reduce((a, c) => {
+      if (!c || (c.qty || 0) <= 0) return a;
+      return a + priceOf(c);
+    }, 0);
+    const value = Math.round(
+      carried.reduce((a, i) => a + priceOf(i), 0)
+      + weapons.filter(w => isCarriedWeapon(w) && w.family !== 'MELEE').reduce((a, w) => a + weaponValue(w), 0)
+      + (helm ? helm.price * (0.25 + 0.75 * ((L.头盔.耐久 || 0) / (helm.durability || 1))) : 0)
+      + (arm ? arm.price * (0.25 + 0.75 * ((L.护甲.耐久 || 0) / (arm.durability || 1))) : 0)
+      + (rig && ITEM_DB[eq.胸挂] ? ITEM_DB[eq.胸挂].price : 0)
+      + (bag && ITEM_DB[eq.背包] ? ITEM_DB[eq.背包].price : 0)
+      + collectionValue
+    );
+
+    const trunkLay = NS.containerLayout(s, '载具货箱');
+    const safeLay = NS.containerLayout(s, '安全屋储物');
+    const orgLay = NS.containerLayout(s, '组织或公司库');
+
+    return {
+      totalKg: total, maxKg: max, burden, burdenRatio: ratio, carryBonus: bonus,
+      rigUsed: used('战术胸挂'), rigTotal: rig ? rig.total : 0,
+      pocketUsed: used('腰封腿包'), pocketTotal: POCKETS.total,
+      bagUsed: used('战术背包'), bagTotal: bag ? bag.total : 0,
+      trunkUsed: used('载具货箱'), trunkTotal: trunkLay ? trunkLay.total : 0,
+      safeUsed: used('安全屋储物'), safeTotal: safeLay ? safeLay.total : 0,
+      orgUsed: used('组织或公司库'), orgTotal: orgLay ? orgLay.total : 0,
+      gearValue: value,
+      terminalOpen: !!(P.信息终端 && P.信息终端.状态 === '完好')
+    };
+  };
+
+  
+
+  const LOOT_GRADE_TABLE = {
+    1: { grade: 1, label: '1级', color: '#8A949E', durationMs: 550 },
+    2: { grade: 2, label: '2级', color: '#34C38F', durationMs: 850 },
+    3: { grade: 3, label: '3级', color: '#4B8CE8', durationMs: 1350 },
+    4: { grade: 4, label: '4级', color: '#9D7AEA', durationMs: 2150 },
+    5: { grade: 5, label: '5级', color: '#D99B38', durationMs: 3100 },
+    6: { grade: 6, label: '6级', color: '#E05252', durationMs: 4200 }
+  };
+  const QUALITY_TO_GRADE = { '白': 1, '绿': 2, '蓝': 3, '紫': 4, '金': 5, '红': 6, '1': 1, '2': 2, '3': 3, '4': 4, '5': 5, '6': 6 };
+
+  function normalizeGradeNum(q, fallback) {
+    if (typeof q === 'number' && Number.isFinite(q)) return Math.max(1, Math.min(6, Math.round(q)));
+    const s = String(q || '').trim().replace(/级$/, '');
+    if (QUALITY_TO_GRADE[s]) return QUALITY_TO_GRADE[s];
+    const n = parseInt(s, 10);
+    if (Number.isFinite(n)) return Math.max(1, Math.min(6, n));
+    return fallback || 2;
+  }
+
+  function findItemIdByLookup(rawIdOrName) {
+    const key = String(rawIdOrName || '').trim();
+    if (!key) return null;
+    if (ITEM_DB[key]) return { kind: 'item', id: key, def: ITEM_DB[key] };
+    const upper = key.toUpperCase();
+    if (ITEM_DB[upper]) return { kind: 'item', id: upper, def: ITEM_DB[upper] };
+    if (ITEM_DB['AMMO:' + key]) return { kind: 'item', id: 'AMMO:' + key, def: ITEM_DB['AMMO:' + key] };
+    if (NS.CATALOG.WEAPONS && NS.CATALOG.WEAPONS[key]) return { kind: 'weapon', id: key, def: NS.CATALOG.WEAPONS[key] };
+    if (NS.CATALOG.SIG_WEAPONS && NS.CATALOG.SIG_WEAPONS[key]) return { kind: 'sig_weapon', id: key, def: NS.CATALOG.SIG_WEAPONS[key] };
+    const lower = key.toLowerCase();
+    const itemKeys = Object.keys(ITEM_DB);
+    for (let i = 0; i < itemKeys.length; i++) {
+      const k = itemKeys[i];
+      if (k.toLowerCase() === lower) return { kind: 'item', id: k, def: ITEM_DB[k] };
+    }
+    for (let i = 0; i < itemKeys.length; i++) {
+      const k = itemKeys[i];
+      const d = ITEM_DB[k];
+      if (d && d.name && String(d.name).trim() === key) return { kind: 'item', id: k, def: d };
+    }
+    const wKeys = Object.keys(NS.CATALOG.WEAPONS || {});
+    for (let i = 0; i < wKeys.length; i++) {
+      const k = wKeys[i];
+      const d = NS.CATALOG.WEAPONS[k];
+      if (k.toLowerCase() === lower || (d && d.name === key)) return { kind: 'weapon', id: k, def: d };
+    }
+    const swKeys = Object.keys(NS.CATALOG.SIG_WEAPONS || {});
+    for (let i = 0; i < swKeys.length; i++) {
+      const k = swKeys[i];
+      const d = NS.CATALOG.SIG_WEAPONS[k];
+      if (k.toLowerCase() === lower || (d && d.name === key)) return { kind: 'sig_weapon', id: k, def: d };
+    }
+    return null;
+  }
+
+  function parseLootSpec(raw) {
+    if (raw && typeof raw === 'object') {
+      return {
+        id: String(raw.id || raw.code || raw.itemId || '').trim(),
+        name: String(raw.name || '').trim(),
+        qty: Math.max(1, Math.floor(Number(raw.qty || raw.count) || 1)),
+        grade: raw.grade != null ? raw.grade : raw.quality,
+        price: Number.isFinite(Number(raw.price)) ? Math.max(0, Math.round(Number(raw.price))) : null,
+        w: Number.isFinite(Number(raw.w)) ? Math.max(1, Math.round(Number(raw.w))) : null,
+        h: Number.isFinite(Number(raw.h)) ? Math.max(1, Math.round(Number(raw.h))) : null,
+        note: String(raw.note || '').trim()
+      };
+    }
+    const txt = String(raw || '').trim();
+    if (!txt) return { id: '', name: '', qty: 1, grade: null, price: null, w: null, h: null, note: '' };
+    const m = txt.match(/^(.+?)\s*[xX×*]\s*(\d+)$/);
+    if (m) {
+      return { id: m[1].trim(), name: '', qty: Math.max(1, parseInt(m[2], 10) || 1), grade: null, price: null, w: null, h: null, note: '' };
+    }
+    return { id: txt, name: '', qty: 1, grade: null, price: null, w: null, h: null, note: '' };
+  }
+
+  function ensureLootBoxRegistry(s) {
+    s.RuntimeOps = s.RuntimeOps || {};
+    if (!s.RuntimeOps.已搜寻容器 || typeof s.RuntimeOps.已搜寻容器 !== 'object' || Array.isArray(s.RuntimeOps.已搜寻容器)) {
+      s.RuntimeOps.已搜寻容器 = {};
+    }
+    const keys = Object.keys(s.RuntimeOps.已搜寻容器);
+    if (keys.length > 64) {
+      keys.slice(0, keys.length - 64).forEach(k => { delete s.RuntimeOps.已搜寻容器[k]; });
+    }
+    return s.RuntimeOps.已搜寻容器;
+  }
+
+  NS.DEFAULT_ASSET_BASE = 'https://raw.githubusercontent.com/AsakuraLime/1/main/';
+  NS.ASSET_MIRRORS = [
+    'https://raw.githubusercontent.com/AsakuraLime/1/main/',
+    'https://cdn.jsdelivr.net/gh/AsakuraLime/1@main/'
+  ];
+
+  NS.lootBox = {
+    GRADE_TABLE: LOOT_GRADE_TABLE,
+    getSearchDurationMs(grade) {
+      const g = normalizeGradeNum(grade, 2);
+      return (LOOT_GRADE_TABLE[g] || LOOT_GRADE_TABLE[2]).durationMs;
+    },
+    resolveAssetUrl(rel) {
+      if (!rel) return '';
+      const str = String(rel).trim();
+      if (/^(https?:|data:|blob:|\/)/i.test(str)) return str;
+      let base = '';
+      try {
+        const cfg = NS.getSettings ? NS.getSettings() : null;
+        if (cfg && cfg.fx && typeof cfg.fx.assetBase === 'string' && cfg.fx.assetBase.trim()) {
+          base = cfg.fx.assetBase.trim();
+        } else if (hostWin && hostWin.localStorage) {
+          const lsVal = hostWin.localStorage.getItem('fe2049_asset_base_v1');
+          if (lsVal && lsVal.trim()) base = lsVal.trim();
+        }
+      } catch (_) {}
+       if (!base) base = NS.DEFAULT_ASSET_BASE;
+      if (base && !base.endsWith('/')) base += '/';
+      return base + str.replace(/^\.\//, '');
+    },
+    resolveItemMeta(rawSpec) {
+      const spec = parseLootSpec(rawSpec);
+      const hit = findItemIdByLookup(spec.id || spec.name);
+      if (hit && hit.kind === 'item') {
+        const d = hit.def;
+        const g = normalizeGradeNum(spec.grade != null ? spec.grade : d.quality, 2);
+        const gm = LOOT_GRADE_TABLE[g] || LOOT_GRADE_TABLE[2];
+        const isCol = NS.isCollectionItem(d);
+        const unitPrice = spec.price != null ? spec.price : (Number(d.price) || 0);
+        const totalPrice = d.perRound ? Math.round(unitPrice * spec.qty / 30) : Math.round(unitPrice * spec.qty);
+        return {
+          found: true,
+          kind: 'item',
+          id: hit.id,
+          name: spec.name || d.name || hit.id,
+          grade: gm.grade,
+          gradeLabel: gm.label,
+          color: gm.color,
+          durationMs: gm.durationMs,
+          qty: spec.qty,
+          unitPrice,
+          price: totalPrice,
+          w: d.w || 1,
+          h: d.h || 1,
+          kg: Number(d.kg) || 0,
+          img: d.img || '',
+          partId: d.partId || '',
+          platformId: '',
+          isWeapon: false,
+          isCollection: isCol,
+          storageLabel: isCol ? '藏品栏' : `${d.w || 1}×${d.h || 1}`,
+          cat: d.cat || 'loot',
+          note: spec.note || ''
+        };
+      }
+      if (hit && (hit.kind === 'weapon' || hit.kind === 'sig_weapon')) {
+        const d = hit.def || {};
+        const defGrade = hit.kind === 'sig_weapon' ? 6 : (Number(d.price) >= 35000 ? 5 : Number(d.price) >= 18000 ? 4 : 3);
+        const g = normalizeGradeNum(spec.grade != null ? spec.grade : defGrade, defGrade);
+        const gm = LOOT_GRADE_TABLE[g] || LOOT_GRADE_TABLE[4];
+        const fp = NS.weaponFootprint(hit.id);
+        const price = spec.price != null ? spec.price : (Number(d.price) || (hit.kind === 'sig_weapon' ? 50000 : 12000));
+        return {
+          found: true,
+          kind: hit.kind,
+          id: hit.id,
+          name: spec.name || d.name || hit.id,
+          grade: gm.grade,
+          gradeLabel: gm.label,
+          color: gm.color,
+          durationMs: gm.durationMs,
+          qty: 1,
+          unitPrice: price,
+          price,
+          w: fp.w,
+          h: fp.h,
+          kg: Number(d.weightKg) || 3.2,
+          img: hit.kind === 'sig_weapon' ? (d.img || '') : '',
+          partId: '',
+          platformId: hit.kind === 'weapon' ? hit.id : (d.platformId || ''),
+          isWeapon: true,
+          isCollection: false,
+          storageLabel: `${fp.w}×${fp.h}`,
+          cat: 'weapon',
+          note: spec.note || ''
+        };
+      }
+      const g = normalizeGradeNum(spec.grade, 2);
+      const gm = LOOT_GRADE_TABLE[g] || LOOT_GRADE_TABLE[2];
+      const w = spec.w || 1;
+      const h = spec.h || 1;
+      const price = spec.price != null ? spec.price : 0;
+      return {
+        found: false,
+        kind: 'unknown',
+        id: spec.id,
+        name: spec.name || spec.id || '未知物资',
+        grade: gm.grade,
+        gradeLabel: gm.label,
+        color: gm.color,
+        durationMs: gm.durationMs,
+        qty: spec.qty,
+        unitPrice: price,
+        price: Math.round(price * spec.qty),
+        w,
+        h,
+        kg: 0,
+        img: '',
+        partId: '',
+        platformId: '',
+        isWeapon: false,
+        isCollection: false,
+        storageLabel: `${w}×${h}`,
+        cat: 'unknown',
+        note: spec.note || ''
+      };
+    },
+    packContainerGrid(rawItems, colsOpt, rowsOpt) {
+      const list = (Array.isArray(rawItems) ? rawItems : []).map((raw, idx) => ({
+        idx,
+        raw,
+        meta: NS.lootBox.resolveItemMeta(raw)
+      }));
+      const maxItemW = list.reduce((m, it) => Math.max(m, it.meta.w || 1), 1);
+      const maxItemH = list.reduce((m, it) => Math.max(m, it.meta.h || 1), 1);
+      const totalCells = list.reduce((sum, it) => sum + (it.meta.w || 1) * (it.meta.h || 1), 0);
+      let cols = Number(colsOpt) > 0 ? Math.max(maxItemW, Math.min(8, Math.round(Number(colsOpt)))) : Math.max(4, maxItemW, Math.min(6, Math.ceil(Math.sqrt(totalCells * 1.65))));
+      let rows = Number(rowsOpt) > 0 ? Math.max(maxItemH, Math.min(10, Math.round(Number(rowsOpt)))) : Math.max(4, maxItemH, Math.ceil((totalCells + 4) / cols));
+
+      function tryPack(C, R) {
+        const occ = Array.from({ length: R }, () => Array(C).fill(false));
+        const placed = [];
+        const sorted = list.slice().sort((a, b) => (b.meta.w * b.meta.h) - (a.meta.w * a.meta.h) || a.idx - b.idx);
+        for (let i = 0; i < sorted.length; i++) {
+          const item = sorted[i];
+          const orientations = item.meta.w === item.meta.h
+            ? [[item.meta.w, item.meta.h, false]]
+            : [[item.meta.w, item.meta.h, false], [item.meta.h, item.meta.w, true]];
+          let spot = null;
+          for (let o = 0; o < orientations.length && !spot; o++) {
+            const [iw, ih, rot] = orientations[o];
+            for (let y = 0; y <= R - ih && !spot; y++) {
+              for (let x = 0; x <= C - iw && !spot; x++) {
+                let free = true;
+                for (let dy = 0; dy < ih && free; dy++) {
+                  for (let dx = 0; dx < iw && free; dx++) {
+                    if (occ[y + dy][x + dx]) free = false;
+                  }
+                }
+                if (free) {
+                  for (let dy = 0; dy < ih; dy++) {
+                    for (let dx = 0; dx < iw; dx++) occ[y + dy][x + dx] = true;
+                  }
+                  spot = { idx: item.idx, raw: item.raw, meta: item.meta, x, y, w: iw, h: ih, rot };
+                }
+              }
+            }
+          }
+          if (!spot) return null;
+          placed.push(spot);
+        }
+        placed.sort((a, b) => a.y - b.y || a.x - b.x);
+        return { cols: C, rows: R, items: placed };
+      }
+
+      let packed = tryPack(cols, rows);
+      while (!packed && rows < 12) {
+        rows += 1;
+        packed = tryPack(cols, rows);
+      }
+      if (!packed) {
+        cols = Math.max(cols, 7);
+        while (!packed && rows < 16) {
+          rows += 1;
+          packed = tryPack(cols, rows);
+        }
+      }
+      return packed || { cols, rows, items: [] };
+    },
+    getBoxState(boxId) {
+      const key = String(boxId || '').trim();
+      if (!key) return { revealed: [], claimed: [], claimedInfo: {}, deposited: [] };
+      const s = NS.getState();
+      const reg = (s && s.RuntimeOps && s.RuntimeOps.已搜寻容器) || {};
+      const rec = reg[key];
+      if (!rec || typeof rec !== 'object') return { revealed: [], claimed: [], claimedInfo: {}, deposited: [] };
+      return {
+        revealed: Array.isArray(rec.revealed) ? rec.revealed.slice() : [],
+        claimed: Array.isArray(rec.claimed) ? rec.claimed.slice() : [],
+        claimedInfo: rec.claimedInfo && typeof rec.claimedInfo === 'object' ? Object.assign({}, rec.claimedInfo) : {},
+        deposited: Array.isArray(rec.deposited) ? rec.deposited.map(d => Object.assign({}, d)) : []
+      };
+    },
+    pendingLootNote(stateOpt) {
+      const s = stateOpt || NS.getState();
+      const list = (s && s.RuntimeOps && Array.isArray(s.RuntimeOps.搜寻记录)) ? s.RuntimeOps.搜寻记录 : [];
+      const fresh = list.filter(r => r && !r.已注入);
+      if (!fresh.length) return '';
+      const grouped = {};
+      fresh.forEach(r => {
+        const key = r.boxTitle || r.boxId || '容器';
+        if (!grouped[key]) grouped[key] = { 拾取: [], 放回容器: [], 丢弃: [] };
+        const bucket = grouped[key][r.action] || grouped[key].拾取;
+        bucket.push(r.qty > 1 ? `${r.name}×${r.qty}` : r.name);
+      });
+      return Object.keys(grouped).map(title => {
+        const g = grouped[title];
+        const parts = [];
+        if (g.拾取.length) parts.push(`拾取 ${g.拾取.join('、')}`);
+        if (g.放回容器.length) parts.push(`放入容器 ${g.放回容器.join('、')}`);
+        if (g.丢弃.length) parts.push(`丢弃 ${g.丢弃.join('、')}`);
+        return `${title}：${parts.join('；')}`;
+      }).join(' | ');
+    },
+    markLootInjected(stateOpt) {
+      const s = stateOpt || NS.getState();
+      const list = (s && s.RuntimeOps && Array.isArray(s.RuntimeOps.搜寻记录)) ? s.RuntimeOps.搜寻记录 : [];
+      list.forEach(r => { if (r) r.已注入 = true; });
+    },
+    markRevealed(boxId, slotIdx) {
+      const key = String(boxId || '').trim();
+      const idx = Number(slotIdx);
+      if (!key || !Number.isInteger(idx) || idx < 0) return { ok: false };
+      const s = NS.getState();
+      const reg = ensureLootBoxRegistry(s);
+      if (!reg[key] || typeof reg[key] !== 'object') reg[key] = { revealed: [], claimed: [], claimedInfo: {}, deposited: [] };
+      if (!Array.isArray(reg[key].revealed)) reg[key].revealed = [];
+      if (!reg[key].revealed.includes(idx)) {
+        reg[key].revealed.push(idx);
+        NS.saveState(s);
+      }
+      return { ok: true, state: NS.lootBox.getBoxState(key) };
+    },
+    findPouchDropSpot(s, container, pouchId, x, y, baseW, baseH, preferRot, ignoreUid) {
+      return tryPlaceAt(s, ignoreUid || null, container, pouchId, x, y, baseW, baseH, !!preferRot);
+    },
+    moveCarrySmart(uid, container, pouchId, x, y, preferRot) {
+      const s = NS.getState();
+      if (!NS.containerAccessible(s, container)) return { ok: false, msg: `${container}当前不可存取。` };
+      const it = (s.Inventory && s.Inventory.Items || []).find(i => i.uid === uid);
+      if (!it) return { ok: false, msg: '未找到该物品。' };
+      const def = ITEM_DB[it.id] || { w: it.w || 1, h: it.h || 1, name: it.id };
+      const spot = NS.lootBox.findPouchDropSpot(s, container, pouchId, x, y, def.w || 1, def.h || 1, preferRot != null ? !!preferRot : !!it.rot, it.uid);
+      if (!spot) return { ok: false, msg: `目标格位放不下 ${def.name || it.id}。` };
+      it.container = container;
+      it.pouch = spot.pouch;
+      it.x = spot.x;
+      it.y = spot.y;
+      it.w = spot.w;
+      it.h = spot.h;
+      it.rot = spot.rot;
+      NS.saveState(s);
+      return { ok: true, item: it };
+    },
+    rotateCarryItem(uid) {
+      const s = NS.getState();
+      const it = (s.Inventory && s.Inventory.Items || []).find(i => i.uid === uid);
+      if (!it) return { ok: false, msg: '未找到该物品。' };
+      const def = ITEM_DB[it.id] || { w: it.w || 1, h: it.h || 1, name: it.id };
+      if ((def.w || 1) === (def.h || 1)) return { ok: false, msg: '正方形物品无需旋转。' };
+      const nextRot = !it.rot;
+      const nw = nextRot ? (def.h || 1) : (def.w || 1);
+      const nh = nextRot ? (def.w || 1) : (def.h || 1);
+      const lay = NS.containerLayout(s, it.container);
+      const p = lay && lay.pouches && lay.pouches.find(pp => pp.id === it.pouch);
+      if (!p || nw > p.w || nh > p.h) return { ok: false, msg: '当前口袋放不下旋转后的尺寸。' };
+      const cx = Math.max(0, Math.min(it.x || 0, p.w - nw));
+      const cy = Math.max(0, Math.min(it.y || 0, p.h - nh));
+      if (NS.canPlace(s, it.uid, it.container, it.pouch, cx, cy, nw, nh)) {
+        it.x = cx; it.y = cy; it.w = nw; it.h = nh; it.rot = nextRot;
+        NS.saveState(s);
+        return { ok: true, msg: `已旋转 ${def.name || it.id}（${nw}×${nh}）` };
+      }
+      for (let yy = 0; yy <= p.h - nh; yy++) {
+        for (let xx = 0; xx <= p.w - nw; xx++) {
+          if (NS.canPlace(s, it.uid, it.container, it.pouch, xx, yy, nw, nh)) {
+            it.x = xx; it.y = yy; it.w = nw; it.h = nh; it.rot = nextRot;
+            NS.saveState(s);
+            return { ok: true, msg: `已旋转 ${def.name || it.id}（${nw}×${nh}）` };
+          }
+        }
+      }
+      return { ok: false, msg: '空间不足，无法旋转。' };
+    },
+    dropCarryItem(boxId, uid, boxTitle) {
+      const s = NS.getState();
+      const it = (s.Inventory && s.Inventory.Items || []).find(i => i.uid === uid);
+      if (!it) return { ok: false, msg: '未找到该物品。' };
+      if (it.reservedBy) return { ok: false, msg: '该物品已被委托或挂单锁定，无法丢弃。' };
+      const def = ITEM_DB[it.id] || { name: it.id };
+      s.Inventory.Items = s.Inventory.Items.filter(i => i.uid !== uid);
+      s.RuntimeOps = s.RuntimeOps || {};
+      if (!Array.isArray(s.RuntimeOps.搜寻记录)) s.RuntimeOps.搜寻记录 = [];
+      s.RuntimeOps.搜寻记录.push({ boxId: boxId || '', boxTitle: boxTitle || '现场', action: '丢弃', name: def.name || it.id, qty: it.qty || 1, container: it.container, 已注入: false });
+      if (s.RuntimeOps.搜寻记录.length > 24) s.RuntimeOps.搜寻记录 = s.RuntimeOps.搜寻记录.slice(-24);
+      const msg = `已丢弃 ${def.name || it.id}`;
+      NS.saveState(s, msg);
+      return { ok: true, msg };
+    },
+    depositItem(boxId, uid, x, y, preferRot, cols, rows, occupiedBoxes, boxTitle) {
+      const key = String(boxId || '').trim();
+      if (!key) return { ok: false, msg: '无效容器。' };
+      const s = NS.getState();
+      const it = (s.Inventory && s.Inventory.Items || []).find(i => i.uid === uid);
+      if (!it) return { ok: false, msg: '未找到该携行物品。' };
+      if (it.reservedBy) return { ok: false, msg: '该物品已被委托或挂单锁定，无法放入容器。' };
+      const def = ITEM_DB[it.id] || { name: it.id, w: it.w || 1, h: it.h || 1 };
+      const C = Math.max(1, Number(cols) || 5);
+      const R = Math.max(1, Number(rows) || 4);
+      const occ = Array.from({ length: R }, () => Array(C).fill(false));
+      (Array.isArray(occupiedBoxes) ? occupiedBoxes : []).forEach(b => {
+        for (let dy = 0; dy < (b.h || 1); dy++) {
+          for (let dx = 0; dx < (b.w || 1); dx++) {
+            const yy = (b.y || 0) + dy, xx = (b.x || 0) + dx;
+            if (yy >= 0 && yy < R && xx >= 0 && xx < C) occ[yy][xx] = true;
+          }
+        }
+      });
+      const baseW = def.w || 1, baseH = def.h || 1;
+      const tries = baseW === baseH
+        ? [[baseW, baseH, false]]
+        : (preferRot ? [[baseH, baseW, true], [baseW, baseH, false]] : [[baseW, baseH, false], [baseH, baseW, true]]);
+      let spot = null;
+      const canFit = (xx, yy, iw, ih) => {
+        if (xx < 0 || yy < 0 || xx + iw > C || yy + ih > R) return false;
+        for (let dy = 0; dy < ih; dy++) {
+          for (let dx = 0; dx < iw; dx++) if (occ[yy + dy][xx + dx]) return false;
+        }
+        return true;
+      };
+      for (let t = 0; t < tries.length && !spot; t++) {
+        const [iw, ih, rot] = tries[t];
+        const cx = Math.max(0, Math.min(Number(x) || 0, C - iw));
+        const cy = Math.max(0, Math.min(Number(y) || 0, R - ih));
+        if (canFit(cx, cy, iw, ih)) spot = { x: cx, y: cy, w: iw, h: ih, rot };
+      }
+      if (!spot) return { ok: false, msg: `容器该位置放不下 ${def.name || it.id}。` };
+
+      s.Inventory.Items = s.Inventory.Items.filter(i => i.uid !== uid);
+      const reg = ensureLootBoxRegistry(s);
+      if (!reg[key] || typeof reg[key] !== 'object') reg[key] = { revealed: [], claimed: [], claimedInfo: {}, deposited: [] };
+      if (!Array.isArray(reg[key].deposited)) reg[key].deposited = [];
+      const depEntry = {
+        depId: 'DEP_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5),
+        id: it.id,
+        qty: it.qty || 1,
+        dur: it.dur != null ? it.dur : null,
+        durMax: it.durMax != null ? it.durMax : null,
+        x: spot.x,
+        y: spot.y,
+        w: spot.w,
+        h: spot.h,
+        rot: spot.rot
+      };
+      reg[key].deposited.push(depEntry);
+      if (!Array.isArray(s.RuntimeOps.搜寻记录)) s.RuntimeOps.搜寻记录 = [];
+      s.RuntimeOps.搜寻记录.push({ boxId: key, boxTitle: boxTitle || key, action: '放回容器', name: def.name || it.id, qty: it.qty || 1, container: '容器', 已注入: false });
+      if (s.RuntimeOps.搜寻记录.length > 24) s.RuntimeOps.搜寻记录 = s.RuntimeOps.搜寻记录.slice(-24);
+      const msg = `已将 ${def.name || it.id} 放入容器`;
+      NS.saveState(s, msg);
+      return { ok: true, deposited: depEntry, msg };
+    },
+    takeDeposited(boxId, depId, targetOpt) {
+      const key = String(boxId || '').trim();
+      const s = NS.getState();
+      const reg = ensureLootBoxRegistry(s);
+      const rec = reg[key];
+      if (!rec || !Array.isArray(rec.deposited)) return { ok: false, msg: '容器内未找到该物品。' };
+      const idx = rec.deposited.findIndex(d => d && d.depId === depId);
+      if (idx < 0) return { ok: false, msg: '容器内未找到该物品。' };
+      const dep = rec.deposited[idx];
+      const def = ITEM_DB[dep.id];
+      if (!def) return { ok: false, msg: '物品定义缺失。' };
+      const extra = {};
+      if (dep.dur != null) extra.dur = dep.dur;
+      if (dep.durMax != null) extra.durMax = dep.durMax;
+
+      let placedContainer = '';
+      if (targetOpt && targetOpt.container && targetOpt.pouch != null && targetOpt.x != null && targetOpt.y != null) {
+        if (!NS.containerAccessible(s, targetOpt.container)) return { ok: false, full: true, msg: `${targetOpt.container}当前不可存取。` };
+        const spot = NS.lootBox.findPouchDropSpot(s, targetOpt.container, targetOpt.pouch, targetOpt.x, targetOpt.y, def.w || 1, def.h || 1, !!targetOpt.rot, null);
+        if (!spot) return { ok: false, full: true, msg: `目标格位放不下 ${def.name}。` };
+        const it = makeItem(dep.id, targetOpt.container, dep.qty || 1, Object.assign(extra, spot));
+        s.Inventory.Items.push(it);
+        placedContainer = targetOpt.container;
+      } else {
+        const added = NS.addItem(s, dep.id, dep.qty || 1, (targetOpt && targetOpt.container) || '战术背包', extra);
+        if (!added) return { ok: false, full: true, msg: `携行空间不足（需 ${def.w}×${def.h}）。` };
+        placedContainer = added.container || '战术背包';
+      }
+      rec.deposited.splice(idx, 1);
+      if (!Array.isArray(s.RuntimeOps.搜寻记录)) s.RuntimeOps.搜寻记录 = [];
+      s.RuntimeOps.搜寻记录.push({ boxId: key, boxTitle: (targetOpt && targetOpt.boxTitle) || key, action: '拾取', name: def.name, qty: dep.qty || 1, container: placedContainer, 已注入: false });
+      if (s.RuntimeOps.搜寻记录.length > 24) s.RuntimeOps.搜寻记录 = s.RuntimeOps.搜寻记录.slice(-24);
+      const msg = `取回 ${def.name} → ${placedContainer}`;
+      NS.saveState(s, msg);
+      return { ok: true, container: placedContainer, msg };
+    },
+    claimItem(boxId, slotIdx, rawSpec, targetOpt) {
+      const key = String(boxId || '').trim();
+      const idx = Number(slotIdx);
+      if (!key || !Number.isInteger(idx) || idx < 0) return { ok: false, msg: '无效的容器或槽位参数。' };
+      const s = NS.getState();
+      const reg = ensureLootBoxRegistry(s);
+      if (!reg[key] || typeof reg[key] !== 'object') reg[key] = { revealed: [], claimed: [], claimedInfo: {}, deposited: [] };
+      if (!Array.isArray(reg[key].revealed)) reg[key].revealed = [];
+      if (!Array.isArray(reg[key].claimed)) reg[key].claimed = [];
+      if (!reg[key].claimedInfo || typeof reg[key].claimedInfo !== 'object') reg[key].claimedInfo = {};
+
+      if (reg[key].claimed.includes(idx)) {
+        return { ok: false, alreadyClaimed: true, msg: '该格物资已拾取过，无法重复领取。' };
+      }
+
+      const meta = NS.lootBox.resolveItemMeta(rawSpec);
+      if (!meta.found) {
+        return { ok: false, unknownItem: true, msg: `物资库未收录「${meta.name}」，无法入包。` };
+      }
+
+      let placedContainer = '';
+      if (meta.isWeapon) {
+        const addedW = NS.addWeapon(s, meta.id);
+        if (!addedW) {
+          return { ok: false, full: true, msg: `无法收入武器「${meta.name}」。` };
+        }
+        if (addedW.位置 !== '持握' && !NS.containerAccessible(s, addedW.位置)) {
+          const stowed = typeof NS.stowWeaponToContainer === 'function'
+            ? NS.stowWeaponToContainer(s, addedW.wId, '战术背包')
+            : null;
+          if (!stowed || !stowed.ok) {
+            NS.removeWeapon(s, addedW.wId);
+            return { ok: false, full: true, msg: `携行武器位与背包空间不足，无法收入「${meta.name}」。` };
+          }
+          placedContainer = '战术背包';
+        } else {
+          placedContainer = addedW.位置 === '持握' ? `持握·${addedW.槽位}` : addedW.位置;
+        }
+      } else if (targetOpt && targetOpt.container && !meta.isCollection && targetOpt.pouch != null && targetOpt.x != null && targetOpt.y != null) {
+        const def = ITEM_DB[meta.id];
+        if (!NS.containerAccessible(s, targetOpt.container)) {
+          return { ok: false, full: true, msg: `${targetOpt.container}当前不可存取。` };
+        }
+        const spot = NS.lootBox.findPouchDropSpot(s, targetOpt.container, targetOpt.pouch, targetOpt.x, targetOpt.y, def.w || 1, def.h || 1, !!targetOpt.rot, null);
+        if (!spot) {
+          return { ok: false, full: true, msg: `目标格位放不下 ${meta.name}（${def.w}×${def.h}）。` };
+        }
+        const it = makeItem(meta.id, targetOpt.container, meta.qty, spot);
+        s.Inventory.Items.push(it);
+        placedContainer = targetOpt.container;
+      } else {
+        const preferCont = (targetOpt && targetOpt.container) || '战术背包';
+        const added = NS.addItem(s, meta.id, meta.qty, preferCont);
+        if (!added) {
+          return {
+            ok: false,
+            full: true,
+            msg: `携行空间不足（${meta.name} 需 ${meta.w}×${meta.h} 格）。`
+          };
+        }
+        placedContainer = meta.isCollection ? '藏品栏' : (added.container || preferCont);
+      }
+
+      if (!reg[key].revealed.includes(idx)) reg[key].revealed.push(idx);
+      reg[key].claimed.push(idx);
+      reg[key].claimedInfo[idx] = { container: placedContainer, name: meta.name, qty: meta.qty, id: meta.id };
+      if (!Array.isArray(s.RuntimeOps.搜寻记录)) s.RuntimeOps.搜寻记录 = [];
+      s.RuntimeOps.搜寻记录.push({ boxId: key, boxTitle: (targetOpt && targetOpt.boxTitle) || key, action: '拾取', name: meta.name, qty: meta.qty, container: placedContainer, 已注入: false });
+      if (s.RuntimeOps.搜寻记录.length > 24) s.RuntimeOps.搜寻记录 = s.RuntimeOps.搜寻记录.slice(-24);
+      const qtyTxt = meta.qty > 1 ? ` ×${meta.qty}` : '';
+      const receipt = `拾取 ${meta.name}${qtyTxt}（${meta.gradeLabel}）→ ${placedContainer}`;
+      NS.saveState(s, receipt);
+      return { ok: true, container: placedContainer, name: meta.name, qty: meta.qty, id: meta.id, msg: receipt };
+    },
+    claimAllRevealed(boxId, rawSpecs) {
+      const list = Array.isArray(rawSpecs) ? rawSpecs : [];
+      const st = NS.lootBox.getBoxState(boxId);
+      let claimedCount = 0;
+      let failedCount = 0;
+      const results = [];
+      for (let i = 0; i < list.length; i++) {
+        if (!st.revealed.includes(i) || st.claimed.includes(i)) continue;
+        const r = NS.lootBox.claimItem(boxId, i, list[i]);
+        results.push({ slotIdx: i, ...r });
+        if (r.ok) claimedCount += 1;
+        else failedCount += 1;
+      }
+      return { ok: claimedCount > 0 || failedCount === 0, claimedCount, failedCount, results };
+    }
+  };
+
+
+  NS.maybeSeedFloor0Mvu?.();
+  if (hostWin.dispatchEvent && hostWin.Event) hostWin.dispatchEvent(new hostWin.Event('fe2049:data-ready'));
+})();
+
+;
+(function () {
+  const hostWin = (function () {
+    try { if (window.parent && window.parent.document) return window.parent; } catch (_) {}
+    return window;
+  })();
+  const NS = (hostWin.FRONTLINE_2049 = hostWin.FRONTLINE_2049 || {});
+
+  
+
+
+  const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
+   
+  function same(a, b) {
+    if (a === b) return true;
+    if (typeof a !== typeof b || a === null || b === null || typeof a !== 'object') return false;
+    if (Array.isArray(a) !== Array.isArray(b)) return false;
+    if (Array.isArray(a)) return a.length === b.length && a.every((x, i) => same(x, b[i]));
+    const ka = Object.keys(a).filter(k => a[k] !== undefined), kb = Object.keys(b).filter(k => b[k] !== undefined);
+    return ka.length === kb.length && ka.every(k => Object.prototype.hasOwnProperty.call(b, k) && same(a[k], b[k]));
+  }
+  const latestMessageId = () => NS.latestMessageId();
+  const currentChatKey = () => NS.currentChatKey();
+  const isAssistantMessage = id => NS.isAssistantMessage(id);
+  const ready = s => NS.prepareGame ? NS.prepareGame(s) : s;
+  const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  const text = (v, max) => typeof v === 'string' && v.trim() !== '' && v.length <= (max || 512);
+  const safeKey = v => text(v, 64) && !/[.\[\]<>]/.test(v) && !['__proto__', 'prototype', 'constructor'].includes(v);
+
+  const getAt = (o, path) => path.reduce((x, k) => (x == null ? undefined : x[k]), o);
+  function setAt(o, path, v) {
+    let x = o;
+    for (let i = 0; i < path.length - 1; i++) {
+      if (!isObj(x[path[i]]) && !Array.isArray(x[path[i]])) x[path[i]] = {};
+      x = x[path[i]];
+    }
+    if (v === undefined) delete x[path[path.length - 1]];
+    else x[path[path.length - 1]] = v;
+  }
+
+  const ROOTS = ['World', 'FieldState', 'Career', 'Player', 'Inventory', 'Social', 'Squad', 'PMC', 'BlackSite', 'Economy', 'RuntimeOps'];
+   
+  const SCRIPT_OWNED = [
+    'World.难度', 'World.热点事件', 'World.传闻队列', 'World.搜刮衰减字典', 'World.内网缓存', 'World.异动账本',
+    'FieldState.战斗进度', 'FieldState.战斗累计秒',
+    'Player.身份', 'Player.角色构建', 'Player.倒地裁定', 'Player.六维能力', 'Player.气运', 'Player.装备',
+    'Player.强化与负荷', 'Player.信息终端', 'Player.临时作战修正', 'Player.近期注射记录',
+    'Player.生命与防护.头盔', 'Player.生命与防护.护甲', 'Player.生命与防护.HP.最大',
+    'Player.财务与保障.个人现金SDU', 'Player.财务与保障.商业信用', 'Player.财务与保障.街头恶名',
+    'Economy','BlackSite','RuntimeOps',
+    'Social.动态势力'
+  ].map(p => p.split('.'));
+  const TRACKING = ['安全日常', '隐蔽渗透', '行踪暴露', '被追踪', '交火中'];
+  const LIMB_STATUS = ['正常', '轻伤', '重伤', '流血', '骨折'];
+  const DISTANCE = ['车旁', '同节点远离', '异地'];
+
+  function pushReceipt(s, msg) {
+    const q = (s.RuntimeOps ||= {}).最近回执队列 ||= [];
+    q.unshift(msg);
+    if (q.length > 12) q.length = 12;
+  }
+
+   
+  const minutesOf = t => Date.UTC(t.年, t.月 - 1, t.日, t.时, t.分) / 60000;
+  const validClock = t => isObj(t) && ['年', '月', '日', '时', '分'].every(k => Number.isFinite(Number(t[k])));
+  function fromMinutes(m, total) {
+    const d = new Date(m * 60000);
+    return { 年: d.getUTCFullYear(), 月: d.getUTCMonth() + 1, 日: d.getUTCDate(), 时: d.getUTCHours(), 分: d.getUTCMinutes(), 累计分钟: total };
+  }
+  function settleClock(next, prev, audit) {
+    const pt = prev.World?.绝对时间, nt = next.World?.绝对时间;
+    if (!validClock(pt)) return;
+    if (!Number(pt.年)) return;  
+    const base = Number(pt.累计分钟) || 0;
+    if (!validClock(nt)) { next.World.绝对时间 = clone(pt); audit.blocked.push('World.绝对时间'); return; }
+    const ints = Object.fromEntries(['年', '月', '日', '时', '分'].map(k => [k, Math.trunc(Number(nt[k]))]));
+    const sameDate = ints.年 === pt.年 && ints.月 === pt.月 && ints.日 === pt.日;
+    let diff = minutesOf(ints) - minutesOf(pt);
+     
+    if(diff===0 && Number.isSafeInteger(nt.累计分钟)&&nt.累计分钟>base)diff=nt.累计分钟-base;
+    if (diff < 0 && sameDate && diff > -1440) diff += 1440;
+    if (diff < 0) {
+      next.World.绝对时间 = clone(pt);
+      audit.blocked.push('World.绝对时间');
+      audit.notes.push('时间倒退未采纳');
+      return;
+    }
+    next.World.绝对时间 = Object.assign({}, nt, fromMinutes(minutesOf(pt) + diff, base + diff));
+    audit.elapsedMin = diff;
+    const nowMin = next.World.绝对时间.累计分钟;
+    if (Number.isFinite(nowMin) && Array.isArray(next.Player?.身体状况)) {
+      next.Player.身体状况 = next.Player.身体状况.filter(
+        x => !(x && x.结束方式 === '计时' && Number.isFinite(x.到期分钟) && nowMin >= x.到期分钟)
+      );
+    }
+  }
+
+   
+  const clamp0100 = v => Math.max(0, Math.min(100, Math.round(Number(v))));
+  function clampVitals(out, nl, pl) {
+    for (const k of ['饱食度', '口渴度']) {
+      const nv = nl && nl[k];
+      const pv = pl && pl[k];
+      if (nv !== undefined && nv !== null && nv !== '' && Number.isFinite(Number(nv))) {
+        out[k] = clamp0100(nv);
+      } else if (pv !== undefined && pv !== null && pv !== '' && Number.isFinite(Number(pv))) {
+        out[k] = clamp0100(pv);
+      } else {
+        out[k] = 100;
+      }
+    }
+  }
+  function stripVitals(o) {
+    if (!isObj(o)) return o;
+    const c = clone(o);
+    delete c.饱食度;
+    delete c.口渴度;
+    return c;
+  }
+  function settleHealth(next, prev, combat, audit) {
+    const pl = prev.Player.生命与防护, nl = next.Player.生命与防护;
+    if (!isObj(pl)) {
+      if (isObj(nl)) clampVitals(nl, nl, null);
+      return;
+    }
+    if (combat || !isObj(nl)) {
+      const outCombat = clone(pl);
+      clampVitals(outCombat, nl, pl);
+      if (!isObj(nl) || !same(stripVitals(nl), stripVitals(pl))) audit.blocked.push('Player.生命与防护');
+      next.Player.生命与防护 = outCombat;
+      return;
+    }
+    const out = clone(pl);
+    clampVitals(out, nl, pl);
+    const hpMax = Number(pl.HP?.最大) || 0;
+    const hp = Number(nl.HP?.当前);
+    if (Number.isFinite(hp) && out.HP) out.HP.当前 = Math.max(0, Math.min(hpMax || hp, Math.round(hp)));
+    for (const [k, part] of Object.entries(out.部位健康 || {})) {
+      const np = nl.部位健康?.[k];
+      if (!isObj(np) || !isObj(part)) continue;
+      const cur = Number(np.cur);
+      if (Number.isFinite(cur)) part.cur = Math.max(0, Math.min(Number(part.max) || cur, Math.round(cur)));
+      if (LIMB_STATUS.includes(np.status)) part.status = np.status;
+    }
+    if (!same(out, nl)) audit.notes.push('生命数值按上限修正');
+    next.Player.生命与防护 = out;
+     
+    const prevIncap = prev.Player?.倒地裁定;
+    if (prevIncap && prevIncap.分支 !== '真实死亡' && (out.HP?.当前 || 0) > 0 &&
+        next.FieldState?.行踪状态 !== '重伤倒地' && next.FieldState?.行踪状态 !== '阵亡') {
+      next.Player.倒地裁定 = null;
+      const idx = audit.blocked.indexOf('Player.倒地裁定');
+      if (idx >= 0) audit.blocked.splice(idx, 1);
+      pushReceipt(next, '已完成救治并脱离倒地状态，行动能力恢复。');
+    }
+  }
+
+  const statusKey = x => (x && (x.id || x.名称)) || '';
+  function narrativeStatus(x) {
+    if (!isObj(x) || !text(x.名称, 40)) return null;
+    return { 名称: x.名称, 说明: text(x.说明, 200) ? x.说明 : '', 来源: '叙事' };
+  }
+  function settleStatuses(next, prev, combat, audit) {
+    const before = Array.isArray(prev.Player.身体状况) ? prev.Player.身体状况 : [];
+    const after = Array.isArray(next.Player.身体状况) ? next.Player.身体状况 : [];
+    const afterKeys = new Set(after.map(statusKey));
+    const beforeKeys = new Set(before.map(statusKey));
+     
+    const kept = before.filter(x => afterKeys.has(statusKey(x)) || (combat && x?.来源 !== '叙事'));
+    const added = after.filter(x => !beforeKeys.has(statusKey(x))).map(narrativeStatus).filter(Boolean)
+      .filter(x => !kept.some(y => y?.名称 === x.名称));
+    const out = clone(kept).concat(added);
+    if (combat && kept.length + added.length !== after.length) audit.blocked.push('Player.身体状况');
+    const nowMin = Number(next.World?.绝对时间?.累计分钟);
+    next.Player.身体状况 = Number.isFinite(nowMin)
+      ? out.filter(x => !(x && x.结束方式 === '计时' && Number.isFinite(x.到期分钟) && nowMin >= x.到期分钟))
+      : out;
+     
+    const limbs = next.Player.生命与防护?.部位健康;
+    if (!isObj(limbs) || combat) return;
+    const prevLimbs = prev.Player.生命与防护?.部位健康 || {};
+    for (const [zone, part] of Object.entries(limbs)) {
+      if (!isObj(part)) continue;
+      const id = 'BLEED_' + zone;
+      const hadEntry = before.some(x => x?.id === id), hasEntry = out.some(x => x?.id === id);
+      if (part.status !== '流血' && prevLimbs[zone]?.status === '流血') {
+        next.Player.身体状况 = next.Player.身体状况.filter(x => x?.id !== id);
+      } else if (hadEntry && !hasEntry && part.status === '流血') {
+        part.status = part.cur >= part.max ? '正常' : '轻伤';
+      }
+    }
+  }
+
+   
+  function settleField(next, prev, combat, audit) {
+    const pf = prev.FieldState || {}, nf = next.FieldState || (next.FieldState = {});
+    for (const k of ['所在大区', '所在节点', '秩序层级']) {
+      if (nf[k] !== pf[k] && !text(nf[k], 64)) { nf[k] = pf[k]; audit.blocked.push('FieldState.' + k); }
+    }
+    if (nf.行踪状态 !== pf.行踪状态 && !TRACKING.includes(nf.行踪状态)) {
+      nf.行踪状态 = pf.行踪状态; audit.blocked.push('FieldState.行踪状态');
+    }
+    const sec = Number(nf.本回合耗时秒);
+    nf.本回合耗时秒 = Number.isFinite(sec) && sec >= 0 ? Math.min(86400, sec) : 0;
+    const pe = isObj(pf.战斗信息) ? pf.战斗信息 : {}, ne = isObj(nf.战斗信息) ? nf.战斗信息 : {};
+    const out = {};
+    for (const [name, v] of Object.entries(pe)) {
+       
+      if (!combat && pf.所在节点!==nf.所在节点 && same(v,ne[name])) continue;
+      if (combat || name in ne) {
+        out[name]=clone(v);
+        if(!combat && ne[name]) {
+          if(['未察觉','警觉','交火'].includes(ne[name].警觉))out[name].警觉=ne[name].警觉;
+          if(Number.isFinite(ne[name].距离米)&&ne[name].距离米>=0)out[name].距离米=ne[name].距离米;
+        }
+      }
+    }
+    for (const [name, v] of Object.entries(ne)) {
+      if (name in pe || !safeKey(name) || !isObj(v)) continue;
+      const entry = {};
+      for (const k of ['类型', '定位', '警觉']) if (text(v[k], 64)) entry[k] = v[k];
+      if (typeof v.掩体 === 'boolean') entry.掩体 = v.掩体;
+      if (Number.isInteger(v.人数) && v.人数 > 0) entry.人数 = v.人数;
+      if (Number.isFinite(v.距离米) && v.距离米 >= 0) entry.距离米 = v.距离米;
+      if (entry.类型) out[name] = entry;
+    }
+    if (!same(out, ne) && Object.keys(ne).some(k => k in pe && !same(ne[k], pe[k]))) audit.blocked.push('FieldState.战斗信息');
+    nf.战斗信息 = out;
+  }
+
+  function clearBlocked(audit, key) {
+    if (!audit || !Array.isArray(audit.blocked)) return;
+    let i;
+    while ((i = audit.blocked.indexOf(key)) >= 0) audit.blocked.splice(i, 1);
+  }
+
+  function addDaysYmd(t, days) {
+    const dt = validClock(t) ? new Date(Date.UTC(Number(t.年), Number(t.月) - 1, Number(t.日) + days)) : new Date(Date.UTC(2049, 3, 21));
+    const p2 = n => String(n).padStart(2, '0');
+    return `${dt.getUTCFullYear()}-${p2(dt.getUTCMonth() + 1)}-${p2(dt.getUTCDate())}`;
+  }
+
+  function settleTracking(next, prev, wantTrack) {
+    const pf = prev.FieldState?.追踪前置;
+    if (!isObj(wantTrack)) { if (isObj(pf)) next.FieldState.追踪前置 = clone(pf); return; }
+    const base = isObj(pf) ? pf : { 已触犯核心或势力行动: false, 对方已获线索: [], 追踪方: [] };
+    const hit = typeof wantTrack.已触犯核心或势力行动 === 'boolean' ? wantTrack.已触犯核心或势力行动 : !!base.已触犯核心或势力行动;
+    const clues = Array.isArray(wantTrack.对方已获线索)
+      ? wantTrack.对方已获线索.filter(x => text(x, 120)).slice(0, 8)
+      : (Array.isArray(base.对方已获线索) ? clone(base.对方已获线索) : []);
+    const hunters = Array.isArray(wantTrack.追踪方)
+      ? wantTrack.追踪方.filter(x => text(x, 64) || (isObj(x) && text(x.势力名, 64))).slice(0, 6)
+      : (Array.isArray(base.追踪方) ? clone(base.追踪方) : []);
+    next.FieldState.追踪前置 = { 已触犯核心或势力行动: hit, 对方已获线索: clone(clues), 追踪方: clone(hunters) };
+  }
+
+  function settleTerminal(next, prev, wantTerm, cashBudget, combat, audit) {
+    const prevTerm = prev.Player?.信息终端;
+    const message=hostWin.SillyTavern?.getContext?.()?.chat?.[audit.id-1];
+    if (message?.is_user && declineWork(message.mes)) return;
+    if (!NS.isAtWorkshopNode?.(next.FieldState?.所在节点) || combat || !isObj(wantTerm) || !isObj(prevTerm)) return;
+    if (prevTerm.状态 === '完好' || wantTerm.状态 !== '完好') return;
+    if (typeof NS.repairOrBuildTerminal !== 'function') return;
+    const modes = prevTerm.状态 === '损坏'
+      ? ['repair']
+      : (/CORP|军规/i.test(String(wantTerm.型号 || '')) ? ['milspec', 'oldtown'] : ['oldtown', 'milspec']);
+    let res = NS.repairOrBuildTerminal(modes[0], next, { allowShopSupply: true });
+    if (!res?.ok && modes[1]) {
+      const alt = NS.repairOrBuildTerminal(modes[1], next, { allowShopSupply: true });
+      if (alt?.ok) res = alt;
+    }
+    if (res?.ok) {
+      clearBlocked(audit, 'Player.信息终端');
+      if (cashBudget && Number(res.cost) > 0) {
+        cashBudget.used += Number(res.cost);
+        if (cashBudget.spent > 0) clearBlocked(audit, 'Player.财务与保障.个人现金SDU');
+      }
+    }
+    if(res?.msg)record(next,res,{op:'工坊服务',turn:audit.id,source:'对话'});
+  }
+
+  function settleSafehouse(next, prev, wantSafe, cashBudget, combat, audit) {
+    const prevSafe = prev.Player?.财务与保障?.安全屋;
+    next.Player.财务与保障 ||= {};
+    if (combat || !isObj(wantSafe)) { next.Player.财务与保障.安全屋 = clone(prevSafe); return; }
+    if (same(wantSafe, prevSafe)) { next.Player.财务与保障.安全屋 = clone(prevSafe); return; }
+    const tierRaw = typeof wantSafe.档位 === 'string' ? wantSafe.档位.trim() : '';
+    const nodeRaw = typeof wantSafe.节点ID === 'string' ? wantSafe.节点ID.trim() : '';
+    if (tierRaw === '无' || (!tierRaw && !nodeRaw)) {
+      next.Player.财务与保障.安全屋 = { 档位: '无', 节点ID: '' };
+      record(next,{ok:true,msg:'当前安全屋已退租或迁出。'},{turn:audit.id,op:'租房',source:'对话'});
+      return;
+    }
+    const curNode = String(next.FieldState?.所在节点 || '').trim();
+    const resolvedCode = (NS.resolveNodeCode && (NS.resolveNodeCode(nodeRaw) || NS.resolveNodeCode(tierRaw) || NS.resolveNodeCode(curNode))) || '';
+    const finalNodeId = (nodeRaw.slice(0, 64) || resolvedCode || curNode.slice(0, 64) || 'L30');
+    const finalTier = (tierRaw.slice(0, 64) || curNode.replace(/^[LJ]\d{2}[\s\-·]*/i, '').trim().slice(0, 64) || finalNodeId);
+    const fin = next.Player.财务与保障;
+    const remSpent = Math.max(0, (cashBudget?.spent || 0) - (cashBudget?.used || 0));
+    if (remSpent > 0 && (fin.个人现金SDU || 0) >= remSpent) {
+      fin.个人现金SDU -= remSpent;
+      cashBudget.used += remSpent;
+      clearBlocked(audit, 'Player.财务与保障.个人现金SDU');
+    }
+    else { fin.安全屋=clone(prevSafe); record(next,{ok:false,msg:'安全屋未登记：缺少有效租金扣款'},{turn:audit.id,op:'租房',source:'对话'});return; }
+    fin.安全屋 = { 档位: finalTier, 节点ID: finalNodeId };
+    record(next,{ok:true,msg:`安全屋已登记为「${finalTier}」（${finalNodeId}），储物柜与改枪藏身处权限已解锁。`},{turn:audit.id,op:'租房',source:'对话'});
+  }
+
+  function insurancePrice(tier,s){
+    if(s.Career?.编内档案?.雇主代缴保单&&/雇主/.test(tier))return 0;
+    return /白金|告死|强捞/.test(tier)?8500:/高级|银盾/.test(tier)?4800:2400;
+  }
+  function settleInsurance(next, prev, wantIns, cashBudget, combat, audit, hasOtherSpend) {
+    const prevIns = prev.Player?.财务与保障?.白十字保单;
+    next.Player.财务与保障 ||= {};
+    if (combat || !isObj(wantIns)) { next.Player.财务与保障.白十字保单 = clone(prevIns); return; }
+    if (same(wantIns, prevIns)) { next.Player.财务与保障.白十字保单 = clone(prevIns); return; }
+    const fin = next.Player.财务与保障;
+    if (wantIns.生效中 === false) {
+      fin.白十字保单 = {
+        档位: text(wantIns.档位, 48) ? wantIns.档位.trim() : (prevIns?.档位 || '无'),
+        生效中: false,
+        到期日: typeof wantIns.到期日 === 'string' && wantIns.到期日.length <= 20 ? wantIns.到期日 : ''
+      };
+      return;
+    }
+    if (wantIns.生效中 !== true) { fin.白十字保单 = clone(prevIns); return; }
+    const tier = text(wantIns.档位, 48) ? wantIns.档位.trim() : '基础后送档';
+    const remSpent = Math.max(0, (cashBudget?.spent || 0) - (cashBudget?.used || 0));
+    const charge=insurancePrice(tier,prev);
+    if (charge > 0 && (fin.个人现金SDU || 0) < charge) {
+      fin.白十字保单 = clone(prevIns);
+      record(next,{ok:false,msg:`现金不足，无法办理白十字保单「${tier}」（需 ${charge} SDU，当前 ${Math.round(fin.个人现金SDU || 0)} SDU）。`},{turn:audit.id,op:'投保',source:'对话'});
+      return;
+    }
+    if (charge > 0) {
+      fin.个人现金SDU -= charge;
+      cashBudget.used += charge;
+      if (remSpent > 0) clearBlocked(audit, 'Player.财务与保障.个人现金SDU');
+    }
+    const exp = (typeof wantIns.到期日 === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(wantIns.到期日))
+      ? wantIns.到期日
+      : addDaysYmd(next.World?.绝对时间, 7);
+    fin.白十字保单 = { 档位: tier, 生效中: true, 到期日: exp };
+    record(next,{ok:true,msg:`白十字保单「${tier}」已生效（至 ${exp}${charge > 0 ? `，扣款 ${charge} SDU` : ''}）。`},{turn:audit.id,op:'投保',source:'对话'});
+  }
+
+  function settleVehicle(next, prev, wantVeh, cashBudget, combat, audit) {
+    const pv = prev.Player.财务与保障?.载具;
+    if (!isObj(pv)) return;
+    const out = clone(pv);
+    const nv = isObj(wantVeh) ? wantVeh : null;
+    if (!combat && nv && typeof nv.型号 === 'string' && nv.型号.trim() !== String(pv.型号 || '').trim()) {
+      const m = nv.型号.trim();
+      if (m === '无' || m === '') {
+        out.型号 = '无';
+        out.当前停放节点 = '';
+        out.人物在旁 = false;
+        out.距离态 = '异地';
+        if (typeof nv.停放备注 === 'string' && nv.停放备注.length <= 120) out.停放备注 = nv.停放备注;
+        next.Player.财务与保障 ||= {};
+        next.Player.财务与保障.载具 = out;
+        record(next,{ok:true,msg:'载具已注销或移除。'},{turn:audit.id,op:'购车',source:'对话'});
+        return;
+      } else if (m.length <= 48) {
+        const fin = next.Player.财务与保障;
+        const remSpent = Math.max(0, (cashBudget?.spent || 0) - (cashBudget?.used || 0));
+        if (remSpent > 0 && (fin.个人现金SDU || 0) >= remSpent) {
+          fin.个人现金SDU -= remSpent;
+          cashBudget.used += remSpent;
+          clearBlocked(audit, 'Player.财务与保障.个人现金SDU');
+        }
+        else { next.Player.财务与保障.载具=clone(pv);record(next,{ok:false,msg:'载具未登记：缺少有效购置扣款'},{turn:audit.id,op:'购车',source:'对话'});return; }
+        out.型号 = m;
+        const prevNoVeh = !pv.型号 || pv.型号 === '无';
+        const rawNode = String(next.FieldState?.所在节点 || '');
+        const parkedChanged = typeof nv.当前停放节点 === 'string' && nv.当前停放节点.trim() && nv.当前停放节点.trim() !== String(pv.当前停放节点 || '').trim();
+        const parked = parkedChanged
+          ? nv.当前停放节点.trim().slice(0, 64)
+          : ((NS.resolveNodeCode && NS.resolveNodeCode(rawNode)) || rawNode.slice(0, 64));
+        out.当前停放节点 = parked;
+        if (prevNoVeh) {
+          out.人物在旁 = nv.人物在旁 !== pv.人物在旁 && typeof nv.人物在旁 === 'boolean' ? nv.人物在旁 : true;
+          out.距离态 = nv.距离态 !== pv.距离态 && DISTANCE.includes(nv.距离态) ? nv.距离态 : (out.人物在旁 ? '车旁' : '同节点远离');
+        } else {
+          out.人物在旁 = typeof nv.人物在旁 === 'boolean' ? nv.人物在旁 : true;
+          out.距离态 = DISTANCE.includes(nv.距离态) ? nv.距离态 : (out.人物在旁 ? '车旁' : '同节点远离');
+        }
+        if (typeof nv.停放备注 === 'string' && nv.停放备注.length <= 120) out.停放备注 = nv.停放备注;
+        next.Player.财务与保障 ||= {};
+        next.Player.财务与保障.载具 = out;
+        record(next,{ok:true,msg:`已启用新载具「${m}」，停放于 ${parked || '当前地点'}。`},{turn:audit.id,op:'购车',source:'对话'});
+        return;
+      }
+    }
+    if (pv.型号 && pv.型号 !== '无' && nv) {
+      for (const k of ['当前停放节点', '停放备注']) if (typeof nv[k] === 'string' && nv[k].length <= 120) out[k] = nv[k];
+      if (typeof nv.人物在旁 === 'boolean') out.人物在旁 = nv.人物在旁;
+      if (DISTANCE.includes(nv.距离态)) out.距离态 = nv.距离态;
+    }
+    next.Player.财务与保障 ||= {};
+    next.Player.财务与保障.载具 = out;
+  }
+
+  function settleContacts(next, prev, audit) {
+    const before = Array.isArray(prev.Social?.通讯录) ? prev.Social.通讯录 : null;
+    if (!before) return;
+    const after = Array.isArray(next.Social?.通讯录) ? next.Social.通讯录 : [];
+    const byId = new Map(after.filter(isObj).map(c => [c.id, c]));
+    const out = before.map((c, i) => {
+      const x = clone(c), n = (c && byId.get(c.id)) || (after[i]?.id === c?.id ? after[i] : null);
+      if (n) for (const k of ['relation', 'note']) if (typeof n[k] === 'string' && n[k].length <= 400) x[k] = n[k];
+      return x;
+    });
+    for (const c of after) {
+      if (!isObj(c) || before.some(x => x?.id === c.id)) continue;
+      if (!safeKey(c.id) || !text(c.name, 64) || out.some(x => x?.id === c.id)) continue;
+      out.push(Object.fromEntries(['id', 'name', 'faction', 'relation', 'note'].map(k => [k, text(c[k], 400) ? c[k] : ''])));
+    }
+    if (after.length < before.length) audit.blocked.push('Social.通讯录');
+    next.Social ||= {};
+    next.Social.通讯录 = out;
+  }
+
+   
+  function settleReputation(next, prev, audit) {
+    const pRep = isObj(prev.Social?.势力声望) ? prev.Social.势力声望 : {};
+    const nRep = next.Social?.势力声望;
+    if (!isObj(nRep)) {
+      next.Social ||= {};
+      next.Social.势力声望 = clone(pRep);
+      return;
+    }
+    const out = clone(pRep);
+    let clamped = false;
+    for (const [k, v] of Object.entries(nRep)) {
+      if (!safeKey(k)) { clamped = true; continue; }
+      const n = Number(v);
+      if (v !== '' && v !== null && v !== undefined && Number.isFinite(n)) {
+        const c = Math.max(-100, Math.min(100, Math.round(n)));
+        if (c !== v) clamped = true;
+        out[k] = c;
+      }
+    }
+    next.Social ||= {};
+    next.Social.势力声望 = out;
+    if (clamped && audit) audit.notes.push('势力声望按 -100..100 修正');
+  }
+
+   
+  const MAX_BOARD_ENTRIES = 30;
+  const BOARD_STR_FIELDS = {
+    id: 64, contractId: 64, title: 100, issuer: 64, faction: 64, factionId: 64,
+    status: 32, type: 32, kind: 16, templateId: 64, location: 80, node: 64, region: 64,
+    risk: 32, danger: 32, desc: 400, summary: 240, rewardNotes: 80, source: 64,
+    deadline: 64, progress: 120, note: 240, current: 120, paidTo: 32, linkedEventId: 64,
+    updatedAt: 64, createdAt: 64
+  };
+  const BOARD_NUM_FIELDS = [
+    'reward', 'rewardSdu', 'escrowSdu', 'deadlineAt', 'deadlineMin', 'dueHours',
+    'repGain', 'repLoss', 'minRep', 'stage', 'total',
+    'tier', 'meritDelta', 'acceptedAt', 'completedAt', 'abandonedAt', 'paidSdu'
+  ];
+  const BOARD_NUM_CLAMPS = {
+    rewardSdu: [0, 80000],
+    repGain: [0, 25],
+    repLoss: [0, 25],
+    dueHours: [2, 168],
+    tier: [1, 3],
+    meritDelta: [0, 500]
+  };
+  function sanitizeBoardGoals(list) {
+    if (!Array.isArray(list)) return undefined;
+    return list.slice(0, 12).map(g => {
+      if (typeof g === 'string') return g.trim().slice(0, 100);
+      if (!isObj(g)) return null;
+      const o = {};
+      for (const k of ['id', 'name', 'label', 'tag', 'note', 'status', 'tier']) {
+        if (typeof g[k] === 'string' && g[k].trim()) o[k] = g[k].trim().slice(0, 100);
+      }
+      for (const k of ['qty', 'count', 'need', 'target']) {
+        const v = Number(g[k]);
+        if (Number.isFinite(v) && v >= 0) o[k] = Math.round(v);
+      }
+      if (typeof g.done === 'boolean') o.done = g.done;
+      return Object.keys(o).length ? o : null;
+    }).filter(Boolean);
+  }
+  function sanitizeBoardEntry(raw, idx) {
+    if (!isObj(raw)) return null;
+    const rawId = typeof raw.id === 'string' ? raw.id.trim() : (typeof raw.contractId === 'string' ? raw.contractId.trim() : '');
+    const rawTitle = typeof raw.title === 'string' ? raw.title.trim() : '';
+    if (!rawId && !rawTitle) return null;
+    const out = {};
+    for (const [k, maxLen] of Object.entries(BOARD_STR_FIELDS)) {
+      if (typeof raw[k] === 'string') {
+        const s = raw[k].trim();
+        if (s) out[k] = s.slice(0, maxLen);
+      }
+    }
+    if (!out.id) out.id = rawId ? rawId.slice(0, 64) : `BD_${idx + 1}`;
+    if (out.id && !safeKey(out.id)) out.id = out.id.replace(/[.\[\]<>]/g, '_').slice(0, 64) || `BD_${idx + 1}`;
+    if (!out.status) out.status = 'open';
+    for (const k of BOARD_NUM_FIELDS) {
+      if (raw[k] !== undefined && raw[k] !== null && raw[k] !== '') {
+        const v = Number(raw[k]);
+        if (Number.isFinite(v)) {
+          const r = Math.round(v);
+          const lim = BOARD_NUM_CLAMPS[k];
+          out[k] = lim ? Math.max(lim[0], Math.min(lim[1], r)) : Math.max(0, r);
+        }
+      }
+    }
+    if (typeof raw.isRush === 'boolean') out.isRush = raw.isRush;
+    if (typeof raw.eventBoosted === 'boolean') out.eventBoosted = raw.eventBoosted;
+    for (const k of ['goals', 'needs', 'requirements']) {
+      const cleaned = sanitizeBoardGoals(raw[k]);
+      if (cleaned && cleaned.length) out[k] = cleaned;
+    }
+    if (Array.isArray(raw.tags)) {
+      out.tags = raw.tags.filter(t => typeof t === 'string' && t.trim()).map(t => t.trim().slice(0, 24)).slice(0, 8);
+    }
+    return out;
+  }
+  function settleCommissionBoard(next, prev, wantBoard, wantBoardTime, wantBoardSrc, audit) {
+    const pEco = isObj(prev.Economy) ? prev.Economy : {};
+    const hadBoardChange = !same(wantBoard, pEco.委托板) ||
+      !same(wantBoardTime, pEco.委托板刷新时间) ||
+      !same(wantBoardSrc, pEco.委托板更新来源);
+    if (!hadBoardChange) return false;
+    next.Economy ||= {};
+    let accepted = false;
+    if (Array.isArray(wantBoard)) {
+      const prevActiveIds = new Set();
+      if (Array.isArray(pEco.contracts)) {
+        for (const c of pEco.contracts) {
+          if (c && c.status === 'active') {
+            if (typeof c.id === 'string' && c.id) prevActiveIds.add(c.id);
+            if (typeof c.contractId === 'string' && c.contractId) prevActiveIds.add(c.contractId);
+            if (typeof c.templateId === 'string' && c.templateId) prevActiveIds.add(c.templateId);
+          }
+        }
+      }
+      const seen = new Set();
+      const cleaned = [];
+      for (let i = 0; i < wantBoard.length && cleaned.length < MAX_BOARD_ENTRIES; i++) {
+        const e = sanitizeBoardEntry(wantBoard[i], i);
+        if (!e || seen.has(e.id)) continue;
+        if (e.status === 'active' && !prevActiveIds.has(e.id) && !(e.contractId && prevActiveIds.has(e.contractId))) {
+          e.status = 'open';
+          if (audit) audit.notes.push(`委托 ${e.id} 无对应托管合同，状态已降级为 open`);
+        }
+        seen.add(e.id);
+        cleaned.push(e);
+      }
+      next.Economy.委托板 = cleaned;
+      accepted = true;
+      if (wantBoard.length > MAX_BOARD_ENTRIES && audit) audit.notes.push(`Economy.委托板 已截断至 ${MAX_BOARD_ENTRIES} 条`);
+    } else if (wantBoard !== undefined && wantBoard !== null && !same(wantBoard, pEco.委托板)) {
+      if (audit) audit.notes.push('Economy.委托板 结构异常，已保留原值');
+    }
+    if (wantBoardTime !== undefined && wantBoardTime !== null) {
+      if (typeof wantBoardTime === 'string' && wantBoardTime.trim() && wantBoardTime.length <= 64) {
+        next.Economy.委托板刷新时间 = wantBoardTime.trim();
+        accepted = true;
+      } else if (Number.isFinite(Number(wantBoardTime)) && Number(wantBoardTime) >= 0) {
+        next.Economy.委托板刷新时间 = Math.round(Number(wantBoardTime));
+        accepted = true;
+      }
+    }
+    if (typeof wantBoardSrc === 'string' && wantBoardSrc.trim() && wantBoardSrc.length <= 64) {
+      next.Economy.委托板更新来源 = wantBoardSrc.trim();
+      accepted = true;
+    }
+    return accepted;
+  }
+
+   
+  function settleCareer(next, prev, id, audit) {
+    const want = { Career: clone(next.Career), PMC: clone(next.PMC) };
+    next.Career = clone(prev.Career);
+    next.PMC = clone(prev.PMC);
+    if (same(want.Career, prev.Career) && same(want.PMC, prev.PMC)) return;
+     
+    let meritChanged = false;
+    let meritOnly = false;
+    const prevMerit = prev.Career?.编内档案?.功绩;
+    const wantMerit = want.Career?.编内档案?.功绩;
+    if (want.Career?.编内档案 && prev.Career?.编内档案 && wantMerit !== prevMerit) {
+      const mNum = Number(wantMerit);
+      if (wantMerit !== '' && wantMerit !== null && wantMerit !== undefined && Number.isFinite(mNum) && mNum >= 0 && Number.isSafeInteger(Math.round(mNum))) {
+        next.Career.编内档案.功绩 = Math.round(mNum);
+        meritChanged = true;
+        if (Math.round(mNum) !== mNum && audit) audit.notes.push('功绩已按非负整数修正');
+        const strippedWant = clone(want.Career);
+        const strippedPrev = clone(prev.Career);
+        delete strippedWant.编内档案.功绩;
+        delete strippedPrev.编内档案.功绩;
+        meritOnly = same(strippedWant, strippedPrev) && same(want.PMC, prev.PMC);
+      }
+    }
+    if (meritOnly) return;
+    if (!NS.economy?.dispatch || !next.Career || !next.PMC) { audit.blocked.push('Career'); return; }
+    const mode = want.Career?.当前态, current = prev.Career?.当前态;
+    const arc = want.Career?.编内档案 || {}, oldArc = prev.Career?.编内档案 || {};
+    let type, payload = {};
+    if (mode === '编内干员' && current !== mode && text(arc.组织ID, 64)) {
+      type = 'join_org'; payload.orgId = arc.组织ID;
+    } else if (mode === '独身单兵' && current === '编内干员' && !arc.组织ID) {
+      type = 'resign_org';
+    } else if (mode === '编内干员' && current === mode && arc.职级 && arc.职级 !== oldArc.职级 &&
+               arc.职级 === NS.economy.getOrgStatus?.(next)?.nextRankInfo?.code) {
+      type = 'promote_org';
+    } else if (mode === '自建PMC' && !prev.PMC?.已注册 && want.PMC?.已注册 === true &&
+               text(want.PMC.名称, 64) && text(want.PMC.牌照号, 64)) {
+      type = 'register_pmc'; payload.name = want.PMC.名称;
+    }
+    if (!type) { if (!meritChanged) audit.blocked.push('Career'); return; }
+    const result = NS.economy.dispatch('story:' + id + ':' + type, type, payload, next);
+    if (result?.ok && type === 'register_pmc') next.PMC.牌照号 = want.PMC.牌照号;
+    if (!result?.ok && result?.msg) pushReceipt(next, result.msg);
+  }
+
+   
+  const turnInfo = new WeakMap();
+   
+  const locationKey = s => String(NS.resolveNodeCode?.(s.FieldState.所在节点) || s.FieldState.所在节点 || '').trim();
+  const short = v => typeof v==='string' && v.trim().length<=100 ? v.trim() : '';
+  const finance=s=>s.Player.财务与保障;
+  const money=s=>finance(s).个人现金SDU;
+  const drafts=new WeakSet();
+  const activeJob=j=>['active','ready','accepted'].includes(j.status);
+  const normalize=v=>String(v||'').normalize('NFKC').replace(/[\s，。！？、·「」“”【】]/g,'').toLowerCase();
+  function journal(s){
+    const r=s.RuntimeOps ||= {};
+    const log=r.往来 ||= {};
+    for(const field of ['委托','寄存','开门','账单'])if(!Array.isArray(log[field]))log[field]=[];
+    return log;
+  }
+   
+  function jobs(s){
+    const now=Number(s.World.绝对时间.累计分钟)||0;
+    const supply=(s.Economy?.contracts||[]).filter(activeJob).map(j=>{
+      const goals=(j.needs||[]).map(q=>{
+        const {total}=NS.economy.contractStock(s,q);
+        return {name:q.label||q.id||q.tag,count:total,need:q.qty,done:total>=q.qty};
+      });
+      const ready=goals.every(g=>g.done);
+      return {id:j.contractId,type:'公板',issuer:j.issuer,title:j.title,stage:1,total:1,
+        status:ready?'待交付':'筹备中',current:ready?'提交物资，领取托管款':'集齐委托物资',goals,
+        reward:j.escrowSdu,minutes:Math.max(0,j.deadlineAt-now),ready};
+    });
+    const story=(s.RuntimeOps?.往来?.委托||[]).filter(activeJob).map(j=>({
+      id:j.id,type:'剧情',issuer:j.issuer,title:j.title,stage:j.stage||1,total:j.total||1,
+      current:j.current||j.title,status:j.status==='accepted'?'待领款':j.status==='ready'?'待验收':'进行中',
+      goals:j.goals||[],reward:j.reward,minutes:j.deadlineAt!=null?Math.max(0,j.deadlineAt-now):null,
+      ready:j.status==='accepted',location:j.location||'',risk:j.risk||''
+    }));
+    return supply.concat(story);
+  }
+  function progress(job,q){
+    if(q.总阶段!=null){
+      if(!Number.isSafeInteger(q.总阶段)||q.总阶段<1||q.总阶段>100)throw Error('请核对委托阶段数');
+      job.total=q.总阶段;
+    }
+    const stage=q.当前阶段??job.stage??1;
+    if(!Number.isInteger(stage)||stage<(job.stage||1)||stage>(job.total||1)||stage>(job.stage||1)+1)throw Error('阶段未按顺序推进');
+    if(stage!==job.stage&&job.stage){job.goals=[];job.current='';}
+    job.stage=stage;
+    job.current=short(q.当前目标)||job.current||job.title;
+    job.location=short(q.地点)||job.location||'';
+    job.risk=short(q.危险等级)||job.risk||'';
+    if(q.任务目标){
+      const list=Array.isArray(q.任务目标)?q.任务目标.map(x=>[x?.名称||x?.目标||x,x]):Object.entries(q.任务目标);
+      if(list.length>24)throw Error('请按当前阶段拆分目标');
+      job.goals=list.map(([name,x])=>({name:short(name),done:(x?.状态||x)==='已完成',note:short(x?.说明)})).filter(g=>g.name);
+    }
+  }
+  function contract(s,q,turn,book){
+    const id=short(q.编号),op=q.操作,job=book.委托.find(j=>j.id===id);
+    const now=s.World.绝对时间.累计分钟;
+    const templates=(Array.isArray(s.Economy?.委托板)?s.Economy.委托板:[]).filter(t=>t&&t.status==='open');
+    const template=templates.find(t=>normalize(t.id)===normalize(id)||normalize(t.contractId)===normalize(id)||normalize(t.templateId)===normalize(id)||normalize(t.title)===normalize(id)||normalize(q.目标)===normalize(t.title));
+    const live=s.Economy.contracts.find(c=>c.contractId===id);
+    if(op==='接取'||op==='接单'&&template){
+      if(!template)throw Error('未找到对应公板委托');
+      return NS.economy.acceptContract(s,template.id);
+    }
+    if(live||op==='交付'&&!job){
+      if(!live||live.status!=='active')throw Error(live?.status==='expired'?'委托已过期，物资未扣':'未找到未结款的公板委托');
+      if(op==='放弃')return NS.economy.abandonContract(s,id);
+      if(op!=='交付')throw Error('公板必须按合同号交付实物，不能凭文字结款');
+      return NS.economy.submitContract(s,id,{actionId:'submit:'+id});
+    }
+    if(!id||/^CTR_/i.test(id)||template)throw Error('请核对委托类型和编号');
+    if(op==='接单'){
+      if(job||!short(q.委托方)||!short(q.目标)||!Number.isSafeInteger(q.报酬)||q.报酬<=0)throw Error('已登记或缺少委托方、目标及约定报酬');
+      if(book.委托.some(j=>activeJob(j)&&normalize(j.issuer)===normalize(q.委托方)&&normalize(j.title)===normalize(q.目标)))throw Error('该任务已经登记');
+      const entry={id,issuer:short(q.委托方),title:short(q.目标),reward:q.报酬,accepted:turn,status:'active',total:1};
+      if(q.期限分钟!=null){
+        if(!Number.isSafeInteger(q.期限分钟)||q.期限分钟<=0)throw Error('委托期限应为正整数分钟');
+        entry.deadlineAt=now+q.期限分钟;
+      }
+      progress(entry,q);book.委托.push(entry);
+      return {ok:true,msg:'接下 '+entry.title+'，约定 '+entry.reward+' SDU'};
+    }
+    if(!job||!activeJob(job))throw Error('委托不存在、已结束或已结款');
+    if(job.deadlineAt!=null&&now>=job.deadlineAt&&job.status!=='accepted')throw Error('委托已到期，不能补交');
+    if(op==='放弃'){
+      if(job.status==='accepted')throw Error('已验收，请领取报酬');
+      job.status='abandoned';return {ok:true,msg:'已放弃 '+job.title};
+    }
+    if(op==='推进'||op==='完成'||op==='交付'){
+      if(job.status==='accepted')throw Error('已验收，不可退回');
+      progress(job,q);
+      job.status=op==='推进'?'active':'ready';
+      return {ok:true,msg:job.title+' · '+(job.status==='ready'?'已提交，等待验收':job.current)};
+    }
+    if(job.status!=='accepted'){
+      const proof=short(q.验收);
+      const no=/未|不|无效|没|拒|失败|退回|取消|否决|待验|暂缓|尚|伪造|假装|拒付|驳回|无法|不足|缺少|有误|错误|争议|[?？]/.test(proof);
+      if(no||!proof||q.已验收===false||!(/签收|验收(?:已)?通过|已验收|验收合格|确认收货|核验通过|完成验收|验收成功|确认完成|确认交付|已收讫/.test(proof)||q.已验收===true))throw Error('需要委托方明确验收通过，未支付');
+      if((job.stage||1)<(job.total||1)||job.goals?.some(g=>!g.done))throw Error('委托还有目标未完成');
+      job.status='accepted';job.proof=proof;
+      if(op==='验收')return {ok:true,msg:job.title+' 已验收，待领 '+job.reward+' SDU'};
+    }
+    if(op!=='结款'||!Number.isSafeInteger(job.reward)||job.reward<=0)throw Error('请确认待领报酬');
+    finance(s).个人现金SDU+=job.reward;
+    Object.assign(job,{status:'paid',paidAt:now});
+    return {ok:true,msg:job.title+' 已验收，个人现金 +'+job.reward+' SDU，余额 '+money(s)};
+  }
+  const doorSites={M029:'白帆|L70',M030:'星海|白塔',M031:'莱茵|L13',M032:'潜艇|洞库|L46',M033:'盾构.?12|同位素',M034:'盾构.?07|指挥掩体',M035:'内卫军|地下指挥部',M036:'白十字|L05',M037:'海妖宫|赌船|L37',M038:'瓦尔迪|酒庄',M047:'黑曜石|母港|L09',M048:'瓦尔哈拉|风洞',M049:'天穹|频谱',M050:'埃癸斯|织造厂',M051:'白鲸湾|L20',M052:'暗拍仓|L35',M053:'清算行|天平座',M054:'石化|L49',M055:'铁门|大坝|L52',M056:'巨人之眼|雷达站',M057:'输油堡垒',M058:'长生泉|L71',M116:'天鹅绒|游艇',M117:'圣索菲亚|歌剧院',M118:'外包大厅|L19',M119:'折翼|备勤基地',M120:'弹壳|爵士酒吧|L22',M121:'黑铁|L26',M122:'浮船坞|L33',M123:'鬼市|L38',M124:'干船坞|L47',M125:'冶金',M126:'白桦|矿业镇',M127:'北方重工|山地转运',M128:'第一医院|市立医院',M129:'签单行|L73',M130:'十里铺|维修库',M131:'黑血谷|土炼镇|L75',M132:'玫瑰山庄',M133:'蔚蓝|疗养院'};
+  function doorAllowed(s,id){return !!doorSites[id]&&new RegExp(doorSites[id]).test(locationKey(s)+' '+s.FieldState.所在节点);}
+  function business(s,q,turn){
+    const op=q.操作,key=short(q.编号),loc=locationKey(s);
+    const book=journal(s),fin=finance(s),inv=s.Inventory,now=s.World.绝对时间.累计分钟;
+    const ok=msg=>({ok:true,msg});
+    if(s.FieldState.行踪状态==='交火中'&&op!=='开门')throw Error('交火尚未结束，暂不能办理');
+    if(['接取','接单','推进','完成','验收','结款','放弃','交付'].includes(op))return contract(s,q,turn,book);
+    if(op==='领取')return NS.economy.claimPickup(s,key,'战术背包');
+    if(op==='后勤')return NS.economy.startLogisticsService(s,key,{useVoucher:q.使用服务券===true});
+    if(['军需直购','易货','批发'].includes(op)&&q.数量!=null&&(!Number.isSafeInteger(q.数量)||q.数量<1))throw Error('数量必须为正整数');
+    if(op==='军需直购')return NS.economy.buyOrgDirect(s,q.部门,key,q.数量||1);
+    if(op==='易货')return NS.economy.execOrgBarter(s,q.部门,key,q.数量||1);
+    if(op==='批发')return NS.economy.pmcPlaceWholesale(s,key,q.数量||1);
+    if(op==='划转')return NS.economy.pmcTransferCash(s,key,q.金额);
+    if(op==='租房'||op==='购车'||op==='投保'){
+      const tier=short(q.档位)||short(q.型号)||key;
+      if(!tier)throw Error('缺少档位或型号');
+      const amount=op==='投保'?insurancePrice(tier,s):q.金额;
+      if(!Number.isSafeInteger(amount)||amount<0||(!amount&&op!=='投保')||amount>money(s))throw Error('缺少单项成交价或资金不足');
+      if(op==='租房')fin.安全屋={档位:tier,节点ID:short(q.节点ID)||loc};
+      if(op==='购车')fin.载具={...fin.载具,型号:tier,当前停放节点:loc,人物在旁:true,距离态:'车旁',停放备注:short(q.停放备注)||''};
+      if(op==='投保')fin.白十字保单={档位:tier,生效中:true,到期日:addDaysYmd(s.World.绝对时间,7)};
+      fin.个人现金SDU-=amount;
+      return ok(tier+' 已办理，支付 '+amount+' SDU');
+    }
+    if(op==='购买'||op==='出售') {
+      const tr=NS.rx?.trade;
+      if(!tr||!short(q.商人)||!key||!Object.hasOwn(tr.KINDS,q.类别)||![1,2,3].includes(q.档次)) throw Error('需填写对应柜台、种类、档次和货号');
+      const vk=tr.key(q.商人,q.类别,q.档次);
+      if(tr.info(vk).kind==='水星'&&!NS.isAtMercuryBranch(s))throw Error('请到水星柜台办理，远程订单请使用终端交易所');
+      if(op==='出售')return tr.sell(vk,key,{draft:s,mid:turn,qty:q.数量});
+      const n=q.数量??1;
+      if(!Number.isInteger(n)||n<1||n>100) throw Error('购买数量应为 1 至 100 份');
+      let result;
+      const start=money(s);
+      for(let i=0;i<n;i++){
+        result=tr.buy(vk,key,{draft:s,mid:turn});
+        if(!result?.ok)return result;
+      }
+      return ok(n===1?result.msg:'已购买 '+key+' ×'+n+' 份，支出 '+(start-money(s))+' SDU，余额 '+money(s)+' SDU。'+result.msg.split('，').filter(x=>/放入|放进|上手/.test(x)).join('、'));
+    }
+    if(op==='换装终端') {
+      const unit=NS.findAccessibleTerminals(s).find(x=>x.id===key&&x.id!=='M111');
+      if(!unit)throw Error('没有可取用的完好同型号终端，未换装。');
+      return NS.equipItem(unit.uid,s);
+    }
+    if(op==='兑换')return NS.useCollection(key,s);
+    if(op==='开门') {
+      const d=NS.itemDef(key),door=short(q.门);
+      if(!loc.trim()||!door||!['key','keycard'].includes(d?.cat)||door!==d.name) throw Error('请核对门禁和对应钥匙或门卡的全名');
+      if(!doorAllowed(s,key))throw Error('钥匙或门卡与当前位置不符');
+      if(book.开门.some(a=>a.loc===loc&&a.key===key)) throw Error('此处已经解锁，未重复消耗');
+      const res=NS.spendCollectionUse(key,1,s);
+      if(res.ok)book.开门.push({key,loc,door,now});
+      return res;
+    }
+    if(op==='寄存'||op==='取回') {
+      if(!loc||!key) throw Error('需指定地点和武器编号');
+      const held=book.寄存.find(x=>x.weapon.wId===key);
+      if(op==='寄存'){
+        const w=inv.Weapons.find(w=>w.wId===key&&w.位置==='持握');
+        if(!/保管|寄存|特区|交易所|总院|医院|安检|大堂|总堂|暗拍|登船|赌船|港口|工坊|公寓|安全屋|据点|酒吧|银湾|会所|门岗|武器库/.test([s.FieldState.所在节点,s.FieldState.所在大区].join(' '))&&!['L01','L05','L26','L30','L35','L37'].includes(loc))throw Error('此处没有武器保管服务');
+        if(!w||held||w.reservedBy||w.family==='MELEE'||w.槽位==='近战')throw Error('只能寄存当前携带且未锁定的武器');
+        book.寄存.push({loc,地点:s.FieldState.所在节点,now,weapon:w});
+        inv.Weapons.splice(inv.Weapons.indexOf(w),1);
+        return ok(w.name+' 已寄存于 '+s.FieldState.所在节点+'，凭据 '+key);
+      }
+      if(!held||held.loc!==loc)throw Error('请到原寄存处领取');
+      if(inv.Weapons.some(w=>w.wId===key||w.位置==='持握'&&w.槽位===held.weapon.槽位))throw Error('原槽位已占用，请先腾出位置。装备仍在寄存处');
+      inv.Weapons.push(held.weapon);
+      book.寄存.splice(book.寄存.indexOf(held),1);
+      return ok('已取回 '+held.weapon.name+'，原有配件和装填保留');
+    }
+    if(op==='收支'||op==='获赠'){
+      if(!key||!short(q.事由)||book.账单.some(x=>x.key===key))throw Error('缺少事由或该笔已经入账');
+      if(op==='收支'){
+        if(!Number.isSafeInteger(q.金额)||!q.金额||fin.个人现金SDU+q.金额<0||/委托|合同|交付|买|卖|购|售|交易|结款|赏金|报酬|保险|保单|房租|核销/.test(q.事由))throw Error('请核对余额，交易和委托走对应操作');
+        fin.个人现金SDU+=q.金额;
+      }else{
+        if(!Number.isInteger(q.数量)||q.数量<1||q.数量>100||!NS.itemDef(q.物品)||!NS.addItem(s,q.物品,q.数量,'战术背包'))throw Error('物品或数量不符，或随身空间不足');
+      }
+      book.账单.push({key,now,事由:q.事由,金额:q.金额,物品:q.物品,数量:q.数量});
+      return ok(q.事由+' 已登记，余额 '+fin.个人现金SDU+' SDU');
+    }
+    throw Error('未知的办理事项');
+  }
+  function record(s,result,details={}){
+    const rows=(s.RuntimeOps.办理记录 ||= []);
+    const msg=(result.ok?'':'未完成：')+(result.msg||result.receipt?.msg||'办理未完成');
+    const row={...details,turn:details.turn??NS.latestMessageId?.()??-1,ok:!!result.ok,msg,
+      at:s.World.绝对时间.累计分钟,balance:money(s)};
+    if(row.sig&&rows.some(x=>x.sig===row.sig))return;
+    rows.unshift(row);rows.splice(80);
+    if(s.RuntimeOps.最近回执队列?.[0]!==msg)pushReceipt(s,msg);
+  }
+  function transact(s,q,turn,options={}){
+    const draft=clone(s);
+    drafts.add(draft);
+    let res;
+    try{
+      if(!isObj(q))throw Error('缺少办理内容');
+      const end=draft.FieldState,origin=options.origin;
+      const pickup=q.操作==='取回'&&origin&&journal(draft).寄存.some(x=>x.weapon.wId===q.编号&&x.loc===locationKey({FieldState:origin}));
+      if((pickup||options.atOrigin)&&origin&&end.行踪状态!=='交火中')draft.FieldState=clone(origin);
+      res=business(draft,q,turn);
+      if(!res?.ok)throw Error(res?.msg||'办理失败');
+      if(!Number.isSafeInteger(money(draft))||money(draft)<0)throw Error('现金数值异常');
+      const delta=money(draft)-money(s);
+      if(pickup||options.atOrigin)draft.FieldState=end;
+      if(!options.preview)record(draft,res,{turn,sig:options.sig,op:q.操作,key:q.编号,vendor:q.商人,qty:res.qty??q.数量??1,delta,source:options.source||'操作'});
+      Object.assign(s,draft);
+    }catch(e){res={ok:false,msg:e.message};}
+    finally{drafts.delete(draft);}
+    return res;
+  }
+  NS.runBusiness=transact;
+  NS.assets={jobs,record,doorAllowed,isDraft:s=>drafts.has(s),
+    button(q){
+      const s=clone(NS.getState()),turn=NS.latestMessageId?.()??-1;
+      const result=transact(s,q,turn,{source:'按钮'});
+      if(!result.ok)record(s,result,{turn,op:q.操作,key:q.编号,source:'按钮'});
+      NS.saveState(s);return result;
+    },
+    latest(s){return s.RuntimeOps?.办理记录?.[0]?.msg||''}
+  };
+  function lastCounter(chat,index,s){
+    for(let i=index-1;i>=Math.max(0,index-6);--i){
+      if(chat[i]?.is_user)continue;
+      const vars=chat[i]?.variables;
+      const field=(vars?.[chat[i].swipe_id??0]??vars)?.stat_data?.FieldState;
+      if(field?.所在节点&&locationKey({FieldState:field})!==locationKey(s))break;
+      const tags=[...String(chat[i]?.mes||'').replace(/<(?:think|build)>[\s\S]*?<\/(?:think|build)>/gi,'').matchAll(/<Trade\s+([^>]+)>/gi)];
+      if(!tags.length)continue;
+      const a=Object.fromEntries([...tags.at(-1)[1].matchAll(/(vendor|kind|tier)\s*=\s*["']([^"']+)["']/gi)].map(m=>[m[1].toLowerCase(),m[2]]));
+      if(a.vendor)return NS.rx.trade.info(NS.rx.trade.key(a.vendor,a.kind,a.tier));
+    }
+  }
+  function selectOne(text,rows){
+    const s=normalize(text);
+    const ids=rows.filter(x=>x.id&&s.includes(normalize(x.id)));
+    const names=rows.filter(x=>x.name&&s.includes(normalize(x.name)));
+    const choices=ids.length?ids:names;
+    return choices.length===1?choices[0]:null;
+  }
+  function terminalId(text){
+    const sku=text.match(/\b(?:TERM_[A-Z]+|M046)\b/i)?.[0];
+    if(sku)return sku.toUpperCase();
+    if(/加密战术|战术信息终端/.test(text))return 'M046';
+    if(/军规|天穹|T-?9\b/i.test(text))return 'TERM_CORP';
+    if(/老城(?:信息)?终端/.test(text))return 'TERM_OLDTOWN';
+  }
+  function planBusiness(s,chat,index){
+    const m=chat?.[index],tr=NS.rx?.trade;
+    if(!m?.is_user||!tr)return null;
+    const text=String(m.mes||'').trim();
+    if(!/买|购|卖|出售|价|换上|换装|换用|装上|装备|兑换|核销|寄存|取回|领回|交付|接取|提交|领款|领取|终端|开机|付款|转账|交易/.test(text))return null;
+    const atBranch=NS.isAtMercuryBranch(s);
+    let counter=lastCounter(chat,index,s);
+    if(atBranch&&(!counter||counter.kind==='水星'||/水星/.test(text)))counter=counter?.kind==='水星'?counter:tr.info(tr.key(s.FieldState.所在节点,'水星',2));
+    const terminal=/终端|TERM_[A-Z]+|M046|T-?9\b/i.test(text);
+    const requests=[],deny=new Set(),exclusive=new Set();
+    const items=counter?tr.shelf(counter.key,s).items:[];
+    const held=s.Inventory.Weapons.filter(w=>w.位置==='持握'&&w.family!=='MELEE');
+    const cols=s.Inventory.Collection.filter(x=>NS.itemDef(x.id)?.cat==='voucher').map(x=>({id:x.id,name:NS.itemDef(x.id).name}));
+    const tasks=jobs(s);
+    const spec={requests,deny,exclusive,terminal:false,items,counter,explicit:false,vk:counter?.key,rows:items};
+    let lastTerminal;
+    const chunks=text.split(/[，。！；\n]|然后|接着|随后|再(?=买|卖|取回|寄存|核销|兑换|交付)/).map(x=>x.trim()).filter(Boolean);
+    for(const clause of chunks){
+      const refuse=/不买|别买|不换|不卖|不要|别换|不(?:想|打算)?(?:购|交付|核销|兑换|寄存|取回)|取消|并未|拒绝|禁止|只问|只看|不付款/.test(clause);
+      const query=refuse||/[?？]|询价|问价|多少[钱元]|有没有|有货吗|看看|暂缓|先不|稍后|再说|打听|问问|如果|假如|要是|能否|能不能|打算|想买|考虑|准备|计划|能买|不想买|不会买|没买|没有买|不打算买|曾经|刚才|之前|已经买|刚买了|昨天|听说|假设|回忆|他买|她买|帮我问|推荐|[他她](?:也|直接|决定|立刻|马上)?(?:买|购|换|装)|[“”「」"]/.test(clause);
+      if(query){
+        if(/买|购|价|问|看|有货/.test(clause))deny.add('购买');
+        if(/卖|出售|估价/.test(clause))deny.add('出售');
+        for(const op of ['兑换','寄存','取回','交付','换装终端'])if(clause.includes(op)||op==='兑换'&&/核销/.test(clause))deny.add(op);
+        continue;
+      }
+      const term=/终端|TERM_|M046|T-?9\b/i.test(clause);
+      const buy=/(?:^|我|直接|决定|当场|立刻|马上|现在|现钞|现金|付款|付钱|请|给我|柜台|店里|处|花\d+元)(?:买下|购买|买入|购入|购置|买)(?!的|了|过|来的)/.test(clause);
+      const swap=/(?:换上|换装|装备上?|装上|换用)(?:[^，。！？]{0,18}(?:终端|TERM_\w+|M046|T-?9)|[它这那新一台]*$)|(?:终端|TERM_\w+|M046|T-?9).{0,10}(?:开机接入|换上|换装|装备上?|装上|换用)/i.test(clause);
+      if(term)lastTerminal=terminalId(clause);
+      if(buy&&counter&&!/或者|还是|分别|两台|多台|几台/.test(clause)){
+        const sku=term?lastTerminal:null;
+        const row=sku?{id:sku}:selectOne(clause,items);
+        const qty=clause.match(/(\d+|一|二|两|三|四|五|六|七|八|九|十)\s*(?:件|份|台|盒|个|瓶|包|把|支|套)/)?.[1];
+        const n=qty?(Number(qty)||'零一二三四五六七八九十'.indexOf(qty.replace('两','二'))):1;
+        if(row&&n>0&&!/\d+\s*发/.test(clause)){
+          requests.push({操作:'购买',商人:counter.vendor,类别:counter.kind,档次:counter.tier,编号:row.id,数量:n});
+          if(sku)spec.terminal=true;
+        }else if(term&&!sku)deny.add('购买');
+      }
+      if(swap&&lastTerminal&&(!buy||requests.some(q=>q.编号===lastTerminal))){
+        requests.push({操作:'换装终端',编号:lastTerminal});spec.terminal=true;
+      }
+      if(/卖掉|卖给|出售|卖出/.test(clause)&&counter){
+        const row=selectOne(clause,tr.sellList(counter.key,s).map(x=>({...x,id:x.uid})));
+        const amount=clause.match(/(\d+|[一二两三四五六七八九十])\s*(发|件|份|个|瓶|包|支|把|盒)/);
+        if(row&&!/部分|一些|几发|一半/.test(clause)){
+          const qty=amount?(Number.isFinite(+amount[1])?+amount[1]:'零一二三四五六七八九十'.indexOf(amount[1].replace('两','二')))*(row.ammo&&amount[2]==='盒'?30:1):row.qty;
+          requests.push({操作:'出售',编号:row.uid,商人:counter.vendor,类别:counter.kind,档次:counter.tier,数量:qty});
+        }
+      }
+      if(/核销|兑换/.test(clause)&&/券|VOUCHER/i.test(clause)&&!/后勤/.test(clause)){
+        const row=selectOne(clause,cols)||cols.find(x=>clause.includes(x.name.slice(0,2)))||(cols.length===1&&!/标准|基础|高级|精英/.test(clause)?cols[0]:null);
+        if(row)requests.push({操作:'兑换',编号:row.id});
+      }
+      for(const op of ['寄存','取回']){
+        if(!(op==='寄存'?/寄存|存枪/.test(clause)&&!/取回|领回/.test(clause):/取回|领回/.test(clause)))continue;
+        const ws=op==='寄存'?held:(s.RuntimeOps?.往来?.寄存||[]).filter(x=>x.loc===locationKey(s)).map(x=>x.weapon);
+        const list=ws.filter(w=>[w.wId,w.platformId,w.name,w.槽位].some(k=>k&&clause.includes(k)));
+        const all=/全部|所有|全套/.test(clause);
+        const target=all?ws:list.length?list:ws.length===1&&/武器|配枪|枪械|存枪|寄存的枪|手枪|把枪|枪寄存/.test(clause)?ws:[];
+        for(const w of target)requests.push({操作:op,编号:w.wId});
+      }
+      if(/交付|提交物资|领取报酬|领款/.test(clause)){
+        const task=selectOne(clause,tasks.map(x=>({...x,name:x.title})))||(tasks.length===1&&/当前委托|该委托/.test(clause)?tasks[0]:null);
+        if(task&&(task.type==='公板'||task.ready))requests.push({操作:task.type==='公板'?'交付':'结款',编号:task.id});
+      }
+      if(/接取/.test(clause)&&NS.economy){
+        const tpl=selectOne(clause,NS.economy.getAvailableContracts(clone(s)).map(x=>({id:x.id,name:x.title})));
+        if(tpl)requests.push({操作:'接取',编号:tpl.id});
+      }
+    }
+    for(const q of requests){
+      deny.delete(q.操作);spec.explicit=true;
+      if(chunks.length===1||spec.terminal&&q.操作==='购买'&&chunks.filter(c=>/买|购/.test(c)).length===1)exclusive.add(q.操作);
+    }
+    if(!requests.length&&/^(?:只问|只看)|询价|多少钱|不买|不卖/.test(text))for(const op of ['购买','出售','收支'])deny.add(op);
+    if(!requests.length&&!deny.size&&!counter&&!terminal)return null;
+    return spec;
+  }
+  function businessBrief(s,plan,turn){
+    const lines=[],copy=clone(s),results=[];
+    for(const q of plan.requests){
+      const r=transact(copy,q,turn,{preview:true});
+      results.push((r.ok?'':'未完成：')+r.msg);
+      if(!r.ok&&q.操作==='购买'&&plan.terminal)break;
+    }
+    if(plan.counter&&plan.items.length)lines.push('[现场柜台] '+plan.counter.key+' '+plan.items.map(x=>x.id+'='+x.name+' ×'+x.unit+' '+x.price+'SDU 余'+x.stock).join('；'));
+    if(results.length||plan.deny.size)lines.push('[本轮办理预演] '+(results.join('；')||'本轮未成交')+'。预计余额 '+money(copy)+' SDU。按顺序叙述，失败项不交割，勿重复提交已列事项。仍输出 UpdateVariable。');
+    if(plan.terminal)lines.push('[终端] '+copy.Player.信息终端.型号+' '+copy.Player.信息终端.状态+'；买入库存不等于换装，旧机保留原状态。');
+    return lines;
+  }
+  Object.assign(NS.assets,{plan:planBusiness,brief:businessBrief});
+  NS.terminalOrder=planBusiness;
+  NS.terminalBrief=businessBrief;
+  function processBusiness(s,turn,order,origin){
+    const raw=Array.isArray(s.FieldState.办理事项)?s.FieldState.办理事项:[];
+    s.FieldState.办理事项=[];
+    const plan=order?.requests||[];
+    const owned=new Set(plan.map(q=>q.操作));
+     
+    const extra=raw.filter(q=>{
+      if(!q?.操作)return false;
+      if(order?.deny?.has(q.操作))return false;
+      if(order?.terminal&&['换装终端','购买'].includes(q.操作)&&NS.itemDef(q.编号)?.cat==='terminal')return false;
+      if(owned.has(q.操作)&&plan.some(p=>p.操作===q.操作&&p.编号===q.编号))return false;
+      if(order?.exclusive?.has(q.操作))return false;
+      if(!order?.explicit&&s.RuntimeOps.办理记录?.some(row=>row.source==='按钮'&&row.ok&&row.turn>=turn-2&&row.key===q.编号&&row.op===q.操作))return false;
+      return true;
+    });
+    const seen=new Set();
+    let failedBuy=false;
+    for(const [i,q] of plan.concat(extra).entries()){
+      const sig=JSON.stringify([turn,q.操作,short(q.编号),q.操作==='推进'?q.当前阶段??q.当前目标:'']);
+      if(seen.has(sig)||s.RuntimeOps.办理记录?.some(x=>x.sig===sig))continue;
+      seen.add(sig);
+      if(failedBuy&&q.操作==='换装终端')continue;
+      const result=transact(s,q,turn,{sig,origin,atOrigin:i<plan.length,source:'对话'});
+      failedBuy=q.操作==='购买'&&!result.ok;
+      if(!result.ok)record(s,result,{turn,sig,op:q.操作,key:q.编号,source:'对话'});
+    }
+    for(const j of s.RuntimeOps?.往来?.委托||[])if(activeJob(j)&&j.status!=='accepted'&&j.deadlineAt!=null&&s.World.绝对时间.累计分钟>=j.deadlineAt){
+      j.status='expired';record(s,{ok:false,msg:j.title+' 已过期'},{turn,key:j.id,op:'到期'});
+    }
+  }
+  function guardModelWrites(variables, before, id) {
+    const next = variables?.stat_data, prev = before?.stat_data;
+    if(next&&prev?.Inventory&&!isObj(next.Inventory)) next.Inventory=clone(prev.Inventory);
+    if (!next?.Player || !prev?.Player || !prev.Inventory) return null;
+    const audit = { id, blocked: [], notes: [], elapsedMin: 0 };
+    const pc = Number.isInteger(id) ? matchingCommit(id,true) : NS._pendingCombatCommit;
+    const combat = pc?.forcedTrackingState==='交火中' || (NS.isEngaged?.(prev) ?? prev.FieldState?.行踪状态 === '交火中');
+    const wantTerm = clone(next.Player?.信息终端);
+    const wantSafe = clone(next.Player?.财务与保障?.安全屋);
+    const wantIns = clone(next.Player?.财务与保障?.白十字保单);
+    const wantVeh = clone(next.Player?.财务与保障?.载具);
+    const wantTrack = clone(next.FieldState?.追踪前置);
+    const wantEcoRaw = isObj(next.Economy) ? next.Economy : null;
+    const wantBoard = wantEcoRaw && Object.prototype.hasOwnProperty.call(wantEcoRaw, '委托板') ? clone(wantEcoRaw.委托板) : undefined;
+    const wantBoardTime = wantEcoRaw && Object.prototype.hasOwnProperty.call(wantEcoRaw, '委托板刷新时间') ? clone(wantEcoRaw.委托板刷新时间) : undefined;
+    const wantBoardSrc = wantEcoRaw && Object.prototype.hasOwnProperty.call(wantEcoRaw, '委托板更新来源') ? clone(wantEcoRaw.委托板更新来源) : undefined;
+    const ecoOnlyBoardChanged = (() => {
+      if (!wantEcoRaw || !isObj(prev.Economy)) return false;
+      const stripBoard = o => { const c = clone(o); delete c.委托板; delete c.委托板刷新时间; delete c.委托板更新来源; return c; };
+      return same(stripBoard(wantEcoRaw), stripBoard(prev.Economy));
+    })();
+    const prevCash = Number(prev.Player?.财务与保障?.个人现金SDU);
+    const wantCash = Number(next.Player?.财务与保障?.个人现金SDU);
+    const cashBudget = {
+      prevCash,
+      spent: (Number.isFinite(prevCash) && Number.isFinite(wantCash) && wantCash < prevCash)
+        ? Math.min(prevCash, Math.round(prevCash - wantCash))
+        : 0,
+      used: 0
+    };
+    for (const k of Object.keys(next)) {
+      if (!ROOTS.includes(k) && k !== '$internal' && !(k in prev)) { delete next[k]; audit.blocked.push(k); }
+    }
+    for (const path of SCRIPT_OWNED) {
+      const was = getAt(prev, path), now = getAt(next, path); 
+      if (!same(was, now)) { setAt(next, path, clone(was)); audit.blocked.push(path.join('.')); }
+    }
+    if (settleCommissionBoard(next, prev, wantBoard, wantBoardTime, wantBoardSrc, audit) && ecoOnlyBoardChanged) {
+      clearBlocked(audit, 'Economy');
+    }
+    for (const r of ['World', 'FieldState', 'Social']) if (!isObj(next[r]) && isObj(prev[r])) next[r] = clone(prev[r]);
+    if (text(next.World?.天气, 32) === false && next.World) next.World.天气 = prev.World?.天气 ?? '';
+    settleClock(next, prev, audit);
+    settleField(next, prev, combat, audit);
+    if (next.FieldState.行踪状态==='交火中' && !Object.values(next.FieldState.战斗信息||{}).some(e=>e&&e.警觉!=='未察觉'&&e.人数!==0&&(e.生命?.当前??1)>0))next.FieldState.行踪状态=Object.keys(next.FieldState.战斗信息||{}).length?'隐蔽渗透':'安全日常';
+    if (!Array.isArray(next.Squad?.成员) || next.Squad.成员.some(m=>!m || /火花/.test(m.name||m.姓名||''))) next.Squad=clone(prev.Squad);
+     
+     
+    const CARRY_CONTAINERS = ['战术胸挂', '腰封腿包', '战术背包'];
+    const DEFAULT_AMMO_PULL_ORDER = ['战术胸挂', '腰封腿包', '战术背包', '载具货箱', '安全屋储物', '组织或公司库'];
+    const normCal = c => String(c || '').replace(/\s+/g, '').replace(/mm$/i, '').toLowerCase();
+    const pendingWeaponReloads = [];
+    for(const k of ['Items','Weapons','Collection']){
+      const rows=next.Inventory?.[k], prior=prev.Inventory[k]||[];
+      const ident=k==='Weapons'?'wId':'uid';
+      if(same(rows,prior))continue;
+      if(k==='Weapons' && !combat && !pc && Array.isArray(rows) && rows.length===prior.length){
+        const ammoDb = (NS.CATALOG && NS.CATALOG.AMMO_DB) || {};
+        const hasAmmoDb = Object.keys(ammoDb).length > 0;
+        const okWeapons = rows.every((it,i)=>{
+          const old=prior[i];
+          if(!it||!old||it[ident]!==old[ident]||it.id!==old.id)return false;
+          if(same(it,old))return true;
+          const restSame = same({...it,magCur:old.magCur,ammoId:old.ammoId},{...old,magCur:old.magCur,ammoId:old.ammoId});
+          if(!restSame)return false;
+          const magMax = Number(old.magMax) || 0;
+          const mc = Number(it.magCur);
+          if(!Number.isFinite(mc) || mc < 0 || (magMax > 0 && mc > magMax))return false;
+          const nextAmmo = it.ammoId !== undefined ? it.ammoId : old.ammoId;
+          const prevMag = Number(old.magCur) || 0;
+          const wantMag = Math.round(mc);
+          if(nextAmmo !== old.ammoId || wantMag > prevMag){
+            if(typeof nextAmmo !== 'string' || !nextAmmo || !hasAmmoDb || !Object.prototype.hasOwnProperty.call(ammoDb, nextAmmo))return false;
+            if(normCal(ammoDb[nextAmmo].cal) !== normCal(old.caliber))return false;
+          }
+          it.magCur = wantMag;
+          if(nextAmmo !== undefined) it.ammoId = nextAmmo;
+          if(nextAmmo !== old.ammoId || wantMag > prevMag){
+            pendingWeaponReloads.push({ idx: i, it, old, prevMag, wantMag, nextAmmo });
+          }
+          return true;
+        });
+        if(okWeapons)continue;
+        pendingWeaponReloads.length = 0;
+      }
+      const valid=Array.isArray(rows)&&rows.length===prior.length&&rows.every((it,i)=>{
+        const old=prior[i];
+        if(!it||!old||it[ident]!==old[ident]||it.id!==old.id)return false;
+        if(k!=='Items'||pc||next.FieldState.办理事项?.length)return same(it,old);
+        return same({...it,qty:old.qty,dur:old.dur},{...old,qty:old.qty,dur:old.dur})&&
+          Number.isInteger(it.qty)&&it.qty>0&&it.qty<=old.qty&&(it.dur===old.dur||Number.isFinite(it.dur)&&it.dur>=0&&it.dur<=old.dur);
+      });
+      if(!valid){next.Inventory[k]=clone(prior);audit.blocked.push('Inventory.'+k)}
+    }
+    if(pendingWeaponReloads.length && Array.isArray(next.Inventory?.Items)){
+      const prevItems = Array.isArray(prev.Inventory?.Items) ? prev.Inventory.Items : [];
+      const pullOrder = Array.isArray(NS.AMMO_PULL_ORDER) && NS.AMMO_PULL_ORDER.length ? NS.AMMO_PULL_ORDER : DEFAULT_AMMO_PULL_ORDER;
+      const canAccess = c => CARRY_CONTAINERS.includes(c) || (typeof NS.containerAccessible === 'function' && !!NS.containerAccessible(next, c));
+      const qtyOf = (list, itemId) => list
+        .filter(i => i && i.id === itemId && !i.reservedBy && pullOrder.includes(i.container) && canAccess(i.container) && (Number(i.qty) || 0) > 0)
+        .reduce((a, i) => a + (Number(i.qty) || 0), 0);
+      const alreadyUsedLeft = new Map();
+      const getAlreadyUsed = itemId => {
+        if(!alreadyUsedLeft.has(itemId)){
+          alreadyUsedLeft.set(itemId, Math.max(0, qtyOf(prevItems, itemId) - qtyOf(next.Inventory.Items, itemId)));
+        }
+        return alreadyUsedLeft.get(itemId);
+      };
+      const returnOldAmmo = (ammoId, count) => {
+        if(!ammoId || count <= 0) return true;
+        const itemId = 'AMMO:' + ammoId;
+        if(typeof NS.addItem === 'function'){
+          return !!NS.addItem(next, itemId, count, '战术胸挂', { allowStash: true });
+        }
+        const stack = next.Inventory.Items.find(i => i && i.id === itemId && !i.reservedBy && pullOrder.includes(i.container) && canAccess(i.container));
+        if(stack){ stack.qty = (Number(stack.qty) || 0) + count; return true; }
+        next.Inventory.Items.push({ uid: 'RET_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), id: itemId, container: '战术胸挂', qty: count });
+        return true;
+      };
+      const deductAmmo = (itemId, count) => {
+        let rem = count;
+        for(const cont of pullOrder){
+          if(rem <= 0) break;
+          if(!canAccess(cont)) continue;
+          const stacks = next.Inventory.Items
+            .filter(i => i && i.id === itemId && !i.reservedBy && i.container === cont && (Number(i.qty) || 0) > 0)
+            .sort((a, b) => (Number(a.qty) || 0) - (Number(b.qty) || 0));
+          for(const st of stacks){
+            if(rem <= 0) break;
+            const take = Math.min(rem, Number(st.qty) || 0);
+            if(typeof NS.consumeItem === 'function') NS.consumeItem(next, st.uid, take);
+            else { st.qty -= take; if(st.qty <= 0) next.Inventory.Items = next.Inventory.Items.filter(x => x !== st); }
+            rem -= take;
+          }
+        }
+        return count - rem;
+      };
+      for(const req of pendingWeaponReloads){
+        const { it, old, prevMag, wantMag, nextAmmo } = req;
+        const switching = nextAmmo !== old.ammoId;
+        const need = switching ? wantMag : Math.max(0, wantMag - prevMag);
+        const itemId = 'AMMO:' + nextAmmo;
+        const availNow = qtyOf(next.Inventory.Items, itemId);
+        const availModelUsed = getAlreadyUsed(itemId);
+        const availTotal = availNow + availModelUsed;
+        if(switching && prevMag > 0 && need > 0 && availTotal <= 0){
+          it.ammoId = old.ammoId;
+          it.magCur = prevMag;
+          if(audit) audit.notes.push(`可用 ${nextAmmo} 弹药不足，已取消换弹`);
+          continue;
+        }
+        if(switching && prevMag > 0){
+          const returned = returnOldAmmo(old.ammoId, prevMag);
+          if(!returned){
+            it.ammoId = old.ammoId;
+            it.magCur = prevMag;
+            if(audit) audit.notes.push(`随身与可用仓库空间不足，无法退回原弹药，已取消换弹`);
+            continue;
+          }
+        }
+        if(need <= 0){
+          it.ammoId = nextAmmo;
+          it.magCur = switching ? 0 : wantMag;
+          continue;
+        }
+        const canLoad = Math.min(need, availTotal);
+        const usedFromAlready = Math.min(canLoad, availModelUsed);
+        if(usedFromAlready > 0) alreadyUsedLeft.set(itemId, availModelUsed - usedFromAlready);
+        const toDeduct = canLoad - usedFromAlready;
+        const actuallyDeducted = toDeduct > 0 ? deductAmmo(itemId, toDeduct) : 0;
+        const actualLoaded = usedFromAlready + actuallyDeducted;
+        if(actualLoaded <= 0 && switching){
+          it.ammoId = old.ammoId;
+          it.magCur = prevMag;
+          if(audit) audit.notes.push(`可用 ${nextAmmo} 弹药不足，已取消换弹`);
+          continue;
+        }
+        it.ammoId = nextAmmo;
+        it.magCur = switching ? actualLoaded : (prevMag + actualLoaded);
+        if(actualLoaded < need && audit) audit.notes.push(`可用弹药不足，仅装入 ${actualLoaded} 发`);
+      }
+    }
+    settleTracking(next, prev, wantTrack);
+    settleHealth(next, prev, combat, audit);
+    settleStatuses(next, prev, combat, audit);
+    const safeChanged = isObj(wantSafe) && !same(wantSafe, prev.Player?.财务与保障?.安全屋);
+    const vehChanged = isObj(wantVeh) && typeof wantVeh.型号 === 'string' &&
+      wantVeh.型号.trim() !== String(prev.Player?.财务与保障?.载具?.型号 || '').trim();
+    const order=planBusiness(prev,hostWin.SillyTavern?.getContext?.()?.chat,id-1);
+    const cmds=Array.isArray(next.FieldState.办理事项)?next.FieldState.办理事项:[];
+    const explicit=op=>cmds.some(x=>x?.操作===op);
+    if(!order?.terminal)settleTerminal(next, prev, wantTerm, cashBudget, combat, audit);
+     
+    if(!explicit('投保'))settleInsurance(next, prev, wantIns, cashBudget, combat, audit, safeChanged || vehChanged);
+    else next.Player.财务与保障.白十字保单=clone(prev.Player.财务与保障.白十字保单);
+    if((safeChanged||vehChanged)&&cashBudget.spent>0){
+      const other=clone(next);
+      const before=money(other);
+      for(const q of [...(order?.requests||[]),...cmds.filter(q=>q&&!order?.requests.some(p=>p.操作===q.操作&&p.编号===q.编号))]){
+        if(['购买','收支','军需直购','易货','批发','后勤'].includes(q.操作))transact(other,q,id,{preview:true});
+      }
+      cashBudget.used+=Math.max(0,before-money(other));
+      if(safeChanged&&vehChanged&&!explicit('租房')&&!explicit('购车')){
+        cashBudget.used=cashBudget.spent;
+        record(next,{ok:false,msg:'租房和购车请逐项列明金额，未按总价重复扣款'},{turn:id});
+      }
+    }
+    if(!explicit('租房'))settleSafehouse(next, prev, wantSafe, cashBudget, combat, audit);
+    else finance(next).安全屋=clone(finance(prev).安全屋);
+    if(!explicit('购车'))settleVehicle(next, prev, wantVeh, cashBudget, combat, audit);
+    else finance(next).载具=clone(finance(prev).载具);
+    settleContacts(next, prev, audit);
+    settleReputation(next, prev, audit);
+    if (!pc) settleCareer(next, prev, id, audit);
+    else { next.Career = clone(prev.Career); next.PMC = clone(prev.PMC); }
+    turnInfo.set(variables, { prevMin: Number(prev.World?.绝对时间?.累计分钟) || 0, id, order,origin:clone(prev.FieldState) });
+    if(!order?.requests.length && !next.FieldState.办理事项?.length && audit.blocked.some(k=>k.startsWith('Inventory.')||k.endsWith('.个人现金SDU'))){
+      const msg='未办理：缺少可核对的交易、交付或收支记录，钱物尚未变更。';
+      pushReceipt(next,msg);
+      const log=(next.RuntimeOps.办理记录 ||= []);
+      log.unshift({msg,ok:false});log.splice(40);
+    }
+    NS._lastTurnAudit = audit;
+    return audit;
+  }
+
+   
+  function applyCombat(s, pc) {
+    if (pc.playerLife) s.Player.生命与防护 = clone(pc.playerLife);
+    if (pc.playerIncap !== undefined) s.Player.倒地裁定 = pc.playerIncap ? clone(pc.playerIncap) : null;
+    if (Array.isArray(pc.playerStatuses)) {
+      const commitIds = new Set(pc.playerStatuses.map(x => x && x.id).filter(Boolean));
+      const commitNames = new Set(pc.playerStatuses.map(x => x && x.名称).filter(Boolean));
+      const extraNarrative = (Array.isArray(s.Player.身体状况) ? s.Player.身体状况 : []).filter(x => x && !commitIds.has(x.id) && !commitNames.has(x.名称) && x.来源 !== '战斗引擎');
+      s.Player.身体状况 = clone(pc.playerStatuses).concat(extraNarrative);
+    }
+    if (Array.isArray(pc.playerTempMods)) s.Player.临时作战修正 = clone(pc.playerTempMods);
+    if (Array.isArray(pc.weapons)) s.Inventory.Weapons = clone(pc.weapons);
+    if (Array.isArray(pc.items)) s.Inventory.Items = clone(pc.items);
+    if (pc.skills) {
+      s.Player.角色构建 = s.Player.角色构建 || {};
+      if (pc.skills.special) s.Player.角色构建.特殊技能 = clone(pc.skills.special);
+      if (pc.skills.augment) s.Player.角色构建.强化装具 = clone(pc.skills.augment);
+    }
+    if (pc.endedCombat) {
+      s.FieldState.战斗信息 = {};
+    } else {
+      const aiEnemies = (s.FieldState && s.FieldState.战斗信息 && typeof s.FieldState.战斗信息 === 'object') ? clone(s.FieldState.战斗信息) : {};
+      const killed = new Set(Array.isArray(pc.killedEnemies) ? pc.killedEnemies : []);
+      killed.forEach(k => { delete aiEnemies[k]; });
+      const committedEnemies = (pc.combatInfo && typeof pc.combatInfo === 'object') ? clone(pc.combatInfo) : {};
+      s.FieldState.战斗信息 = Object.assign(aiEnemies, committedEnemies);
+    }
+    if (pc.combatProgress) s.FieldState.战斗进度 = clone(pc.combatProgress);
+    if (typeof pc.combatTotalSec === 'number') s.FieldState.战斗累计秒 = pc.combatTotalSec;
+    if (['阵亡', '重伤倒地', '脱离交火', '交火中'].includes(pc.forcedTrackingState)) {
+      s.FieldState.行踪状态 = pc.forcedTrackingState;
+    }
+    s.RuntimeOps = s.RuntimeOps || {};
+    if (pc.recon) s.RuntimeOps.侦察触发 = clone(pc.recon);
+    if (pc.lock) s.RuntimeOps.结算锁 = clone(pc.lock);
+  }
+
+  function matchingCommit(id, assistant) {
+    const pc = NS._pendingCombatCommit;
+    if (!pc || !pc.key || pc.lock?.key !== pc.key || (pc.chat && pc.chat !== currentChatKey())) return null;
+    if (!Number.isInteger(id)) return null;
+    const src = Number(pc.msgId);
+    if (!Number.isInteger(src) || id !== src + (assistant ? 1 : 0)) return null;
+    const get = NS.hostApi('getChatMessages');
+    if (get && NS.combat?.keyForMessage) {
+      const list = get(src);
+      const m = Array.isArray(list) ? list[0] : list;
+      if (!m || (m.role !== 'user' && !m.is_user) || NS.combat.keyForMessage(src, m.message ?? m.mes) !== pc.key) return null;
+    }
+    return pc;
+  }
+
+  
+
+  function finishTurn(s, pc, info, latest) {
+    let dirty = false;
+    if (pc) { applyCombat(s, pc); dirty = true; }
+    const turnSec = Number(s.FieldState?.本回合耗时秒) || 0;
+    const nowMin = Number(s.World?.绝对时间?.累计分钟) || 0;
+    const deltaMin = info ? Math.max(0, nowMin - info.prevMin) : 0;
+    const elapsed = Math.max(deltaMin * 60, turnSec);
+    const extra = elapsed - (Number(pc?.elapsedSec) || 0);
+    if (extra > 0) { NS.advanceCombatSeconds(s, extra); dirty = true; }
+    if (s.FieldState && s.FieldState.本回合耗时秒) { s.FieldState.本回合耗时秒 = 0; dirty = true; }
+    if (latest && s.Economy && NS.economy && typeof NS.economy.syncClock === 'function' &&
+        nowMin > (Number(s.Economy.lastProcessedAt) || 0)) {
+      try {
+        const lastAt = s.Economy.lastProcessedAt;
+        const syncRes = NS.economy.syncClock(s, { save: false });
+        if ((syncRes && syncRes.events && syncRes.events.length > 0) || s.Economy.lastProcessedAt !== lastAt) dirty = true;
+      } catch (_) {}
+    }
+    return dirty;
+  }
+
+  let _syncingClock = false, _syncEpoch = 0;
+  function refreshFromHost(opts) {
+    if (opts.clearCache) NS.resetChatCache();
+    if (opts.resetPending) { _syncEpoch++; NS.invalidateWrites(); consumeTurn(); }
+    NS.publish(NS.readFloor('latest'));
+  }
+  function consumeTurn() {
+    NS._pendingCombatCommit = null;
+  }
+
+  function declineWork(input) {
+    return /(?:不想|不要|不用|无需|不必|别|暂缓|取消|先不|暂不|不打算|不准备|拒绝|没打算|没有(?:打算|要求)|不再|不让|不需要|不).{0,8}(?:修|拼装|装配)|多少钱|报价|询价|问价|费用|怎么修|能不能修|可以修吗|修好了吗|假如|如果|只问|[?？]/.test(input||'');
+  }
+  NS.workshopIntent = function(input) {
+    const msg=String(input||'').trim();
+    if(!msg.includes('终端') || declineWork(msg)) return null;
+    for(const line of msg.split(/[。！；;\n]/)){
+      if(!line.includes('终端'))continue;
+      const action=line.replace(/维修点|维修店|维修站|维修费|维修记录|修理店|修理铺|修复教程|维修工坊/g,'');
+      if(/(?:拼装|组装|装配|打造|制作).{0,18}终端|终端.{0,18}(?:拼装|组装|装配)/.test(line))return /军规/.test(line)?'milspec':'oldtown';
+      if(/(?:维修|修理|修复|修好|修一下|修一修|修补|送修|检修|修).{0,12}终端|终端.{0,22}(?:维修|修理|修复|修好|修一下|修一修|修补|送修|检修|帮我修|拿去修|给我修|修了吧)/.test(action))return 'repair';
+    }
+    return null;
+  };
+  NS.previewWorkshop = function (mode, id, msgText) {
+    const s = clone(NS.getState());
+    const result = NS.repairOrBuildTerminal(mode, s, { allowShopSupply: true });
+    NS._shopOrder = { mode, id: Number(id), text: msgText, chat: currentChatKey(), field: clone(s.FieldState), preOk: !!result.ok };
+    const atShop = NS.isAtWorkshopNode ? NS.isAtWorkshopNode(s.FieldState?.所在节点) : /(工坊|电台铺)/.test(s.FieldState?.所在节点 || '');
+    return (result.ok || atShop) ? result.msg : '';
+  };
+  function applyWorkshop(s, id) {
+    const order = NS._shopOrder;
+    if (!order || id !== order.id + 1 || order.chat !== currentChatKey()) return;
+    const msg = hostWin.SillyTavern?.getContext?.()?.chat?.[order.id];
+    if (!msg?.is_user || msg.mes.trim() !== order.text || s.Player.信息终端.状态 === '完好') return;
+     
+    let result = NS.repairOrBuildTerminal(order.mode, s, { allowShopSupply: true });
+    if (!result.ok && !(NS.isAtWorkshopNode ? NS.isAtWorkshopNode(s.FieldState?.所在节点) : false) &&
+        order.field && (NS.isAtWorkshopNode ? NS.isAtWorkshopNode(order.field.所在节点) : false)) {
+      const field = s.FieldState;
+      s.FieldState = order.field;
+      try { result = NS.repairOrBuildTerminal(order.mode, s, { allowShopSupply: true }); } finally { s.FieldState = field; }
+    }
+    record(s,result,{op:'工坊服务',turn:id,source:'对话'});
+  }
+
+  const processed = new WeakMap();
+  function updateProfile(profile, id, assistant) {
+    if (!profile?.stat_data?.Player || !profile.stat_data.Inventory) return;
+    if (processed.has(profile)) return;
+    const info = turnInfo.get(profile);
+    const latest = id === latestMessageId();
+    if (info ? info.id !== id : !latest) return;
+    const pc = latest ? matchingCommit(id, assistant) : null;
+    if (!assistant && !pc) return;
+    if (assistant && latest && !pc && NS._pendingCombatCommit && !info) return;
+    const s = ready(clone(profile.stat_data));
+    if (assistant) {
+      if (latest) applyWorkshop(s, id);
+      finishTurn(s, pc, info, latest);
+      processBusiness(s,id,info?.order,info?.origin);
+    } else applyCombat(s, pc);
+    profile.stat_data = s;
+    processed.set(profile, id);
+    if (!assistant || !latest) return;
+    consumeTurn();
+    const epoch = _syncEpoch, chat = currentChatKey();
+    setTimeout(() => {
+      if (_syncEpoch === epoch && chat === currentChatKey() && id === latestMessageId()) refreshFromHost({});
+    }, 0);
+  }
+
+  function beforeMessageUpdate(event) {
+    const id = event?.message_id ?? turnInfo.get(event?.variables)?.id;
+    if (!Number.isInteger(id) || !isAssistantMessage(id)) return;
+    const raw = hostWin.SillyTavern?.getContext?.()?.chat?.[id];
+    if (id === latestMessageId() && raw && event.swipe_id != null && Number(event.swipe_id) !== Number(raw.swipe_id ?? 0)) return;
+    updateProfile(event.variables, id, true);
+  }
+
+   
+  function dropPlayerCommands(_variables, list) {
+    if (!Array.isArray(list) || !list.length) return;
+    const id = latestMessageId();
+    if (Number.isInteger(id) && !isAssistantMessage(id)) list.splice(0, list.length);
+  }
+
+  function onUpdateEnded(variables, previous, hasBeforeEvent) {
+    const id = latestMessageId();
+    const assistant = isAssistantMessage(id);
+    if (variables?.stat_data && previous?.stat_data && assistant) guardModelWrites(variables, previous, id);
+    if (variables?.stat_data) {
+      if (!hasBeforeEvent || !assistant) updateProfile(variables, id, assistant);
+      return;
+    }
+    if (hasBeforeEvent || _syncingClock) return;
+     
+    const s = NS.getState();
+    if (!s) return;
+    const pc = Number.isInteger(id) ? matchingCommit(id, assistant) : NS._pendingCombatCommit;
+    const prevFloor = Number.isInteger(id) && id > 0 ? NS.readFloor(id - 1) : null;
+    const prevMin = Number(prevFloor?.World?.绝对时间?.累计分钟);
+    const info = { prevMin: Number.isFinite(prevMin) && prevFloor !== null ? prevMin : Number(s.Economy?.lastProcessedAt) || 0 };
+    if (finishTurn(s, pc, info, true)) {
+      _syncingClock = true;
+      try { NS.saveState(s); } finally { NS.flushSave().finally(() => { _syncingClock = false; }); }
+    }
+    consumeTurn();
+    NS.publish(s);
+  }
+
+   
+  NS.mvuTurn = { guardModelWrites, finishTurn, processBusiness, applyCombat, settleHealth, settleReputation, settleCommissionBoard, SCRIPT_OWNED: SCRIPT_OWNED.map(p => p.join('.')) };
+
+  const mount = () => {
+    const eventOn = NS.hostApi('eventOn');
+    const eventOff = NS.hostApi('eventRemoveListener') || NS.hostApi('eventOff');
+    if (Array.isArray(NS._mvuEventUnsubs)) NS._mvuEventUnsubs.forEach(fn => { try { fn(); } catch (_) {} });
+    NS._mvuEventUnsubs = [];
+    const bindEv = (evName, fn) => {
+      if (!evName || !eventOn) return;
+      try {
+        eventOn(evName, fn);
+        if (eventOff) NS._mvuEventUnsubs.push(() => eventOff(evName, fn));
+      } catch (_) {}
+    };
+    if (eventOn) {
+      const M = NS.getMvu();
+      const before = M?.events?.BEFORE_MESSAGE_UPDATE;
+      bindEv(M?.events?.COMMAND_PARSED || 'mag_command_parsed', dropPlayerCommands);
+      bindEv(M?.events?.VARIABLE_UPDATE_ENDED || 'mag_variable_update_ended',
+        (variables, previous) => onUpdateEnded(variables, previous, !!before));
+      if (before) bindEv(before, beforeMessageUpdate);
+      const te = NS.hostObj('tavern_events');
+      if (te) {
+        bindEv(te.CHAT_CHANGED, () => {
+          try { hostWin.__FE2049_LAST_OPENING_RECEIPT__ = null; } catch (_) {}
+          refreshFromHost({ clearCache: true, resetPending: true });
+        });
+        bindEv(te.MESSAGE_SWIPED, () => { NS.maybeSeedFloor0Mvu?.(); refreshFromHost({ resetPending: true }); });
+        bindEv(te.MESSAGE_DELETED, () => refreshFromHost({ resetPending: true }));
+      }
+    }
+    return NS._mvuSchemaStatus;
+  };
+
+  function startTurnEvents(){
+    mount();
+    if (!NS.getMvu()?.events) {
+      const wait = NS.hostApi('waitGlobalInitialized');
+      if(wait) Promise.resolve(wait('Mvu')).then(()=>{mount();NS.maybeSeedFloor0Mvu?.();}).catch(console.warn);
+      else NS.hostApi('eventOn')?.('global_Mvu_initialized',mount);
+    }
+  }
+  if (NS.hostApi) startTurnEvents();
+  else hostWin.addEventListener?.('fe2049:access-ready', startTurnEvents, { once: true });
+})();
+
+}
+}
+export const bundle="fe2049_core.js";
