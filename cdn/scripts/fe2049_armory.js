@@ -974,7 +974,7 @@ __feDone["fe2049_armory.js"]=__feRun;
     const benchDiscount = benchLv >= 3 ? 0.18 : benchLv >= 2 ? 0.10 : 0;
     const orgSt = getOrgInfo(s);
     const isPmc = !!(s && s.PMC && s.PMC.已注册);
-    const curRegion = String((s && s.FieldState && s.FieldState.所在大区) || '').split(' ')[0];
+    const curRegion = (NS.resolveRegionCode && NS.resolveRegionCode(s && s.FieldState && s.FieldState.所在大区)) || String((s && s.FieldState && s.FieldState.所在大区) || '').split(' ')[0];
     const atOrgBase = !!(orgSt && orgSt.unlocked && orgSt.org && (o.atOrgBase || (orgSt.org.region && curRegion === orgSt.org.region)));
     let orgDiscount = 0, hasArmorySpecialty = false;
     if (orgSt && orgSt.unlocked && orgSt.org) {
@@ -994,7 +994,9 @@ __feDone["fe2049_armory.js"]=__feRun;
     const node = (NS.resolveNodeCode ? NS.resolveNodeCode(rawNode) : '') || rawNode.split(' ')[0];
     const fin = (s.Player && s.Player.财务与保障) || {};
     const trunk = NS.containerAccessible ? NS.containerAccessible(s, '载具货箱') : !!(fin.载具 && fin.载具.当前停放节点 === node);
-    const ws = !(NS.isLeavingNode && NS.isLeavingNode(rawNode)) ? WORKSHOPS[node] : null;
+    const ws = !(NS.isLeavingNode && NS.isLeavingNode(rawNode))
+      ? (WORKSHOPS[node] || (NS.isAtWorkshopNode && NS.isAtWorkshopNode(rawNode) && /(?:军械|改枪|枪匠|黑铁|工坊|维修)/.test(rawNode) ? { npc: rawNode.replace(/^[LJ]\d{2}[\s\-·]*/i, '').trim() || '维修工坊', title: '战术改装工位', discount: 1 } : null))
+      : null;
     const mod = getArmoryModifiers(s);
     const isSafehouse = NS.matchesSafehouse
       ? NS.matchesSafehouse(s, rawNode)
@@ -1334,8 +1336,7 @@ __feDone["fe2049_armory.js"]=__feRun;
   function editable(s, w) { return w.位置 === '持握' || NS.containerAccessible(s, w.位置); }
 
   function injectStyles() {
-    const old = doc.getElementById('fe2049-gunsmith-styles');
-    if (old) old.remove();
+    if (doc.getElementById('fe2049-gunsmith-styles')) return;
     const st = doc.createElement('style');
     st.id = 'fe2049-gunsmith-styles';
     st.textContent = `
@@ -1517,7 +1518,7 @@ ${tag ? `<text class="s" x="${(it.bx + bw - fs * .5).toFixed(1)}" y="${(it.by + 
       const renderOpt = ({ p, src }) => {
         const t = p.tier || 1;
         return `<button class="gs-opt ${ui.draft[sl] === p.id ? 'sel' : ''}" data-gs-pick="${p.id}" ${canEdit ? '' : 'disabled'}>
-<span class="ic">${NS.weaponArt && p.vis && !['none', 'integral'].includes(p.vis.k) ? NS.weaponArt.partIcon(p.id) : '<span style="font:10px var(--fe-mono);color:var(--fe-muted)">—</span>'}</span>
+<span class="ic">${NS.weaponArt && p.vis && !['none', 'integral'].includes(p.vis.k) ? NS.weaponArt.partIcon(p.id, { compact: true }) : '<span style="font:10px var(--fe-mono);color:var(--fe-muted)">—</span>'}</span>
 <span><span class="nm"><b>${esc(p.name)}</b><span class="gs-tier t${t}">T${t}</span></span>${src.cost ? `<span class="gs-price">${src.cost.toLocaleString()} SDU</span>` : ''}<em>${chips(p)}</em>${p.note ? `<p>${esc(p.note)}</p>` : ''}</span></button>`;
       };
       const tierGroups = [
@@ -1618,12 +1619,42 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
   const C = { bg: '#0E1115', main: '#E8EDF2', fine: '#98A2AE', hid: '#4D5560', glass: '#C7D1DC' };
   const T = { bg: '#0E1115', fill: '#1A1F26', subFill: '#14181E', main: '#E5EAF0', fine: '#98A2AE', accent: '#24D69B' };
   const W1 = 0.95, W2 = 0.5, W3 = 0.45;
+  const SVG_CACHE_MAX = 600;
   let SEQ = 0;
+  const ID_TOK = '__WAID__';
+  const _drawCache = new Map();
+  const _thumbCache = new Map();
+  const _partIconCache = new Map();
+  function fnvId(str) {
+    let h = 2166136261 >>> 0;
+    const t = String(str || '');
+    for (let i = 0; i < t.length; i++) {
+      h ^= t.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return h.toString(36);
+  }
+  function cachePut(map, k, v) {
+    if (map.size >= SVG_CACHE_MAX) {
+      const first = map.keys().next().value;
+      if (first !== undefined) map.delete(first);
+    }
+    map.set(k, v);
+    return v;
+  }
+  function cfgKey(cfg) {
+    if (!cfg || typeof cfg !== 'object') return '';
+    return Object.keys(cfg).sort().map(k => k + ':' + String(cfg[k] == null ? '' : cfg[k])).join('|');
+  }
+  function optsKey(opts) {
+    if (!opts || typeof opts !== 'object') return '';
+    return Object.keys(opts).filter(k => typeof opts[k] !== 'function').sort().map(k => k + ':' + String(opts[k] == null ? '' : opts[k])).join('|');
+  }
 
    
   function Builder(id, compact) {
     const o = [];
-    const b = { o, id, compact: !!compact, anchors: {}, box: [Infinity, Infinity, -Infinity, -Infinity] };
+    const b = { o, id, compact: !!compact, onGun: false, anchors: {}, box: [Infinity, Infinity, -Infinity, -Infinity] };
     const grow = (x, y) => { if (x < b.box[0]) b.box[0] = x; if (y < b.box[1]) b.box[1] = y; if (x > b.box[2]) b.box[2] = x; if (y > b.box[3]) b.box[3] = y; };
     const growD = d => { const n = String(d).match(/-?\d+(\.\d+)?/g) || []; for (let i = 0; i + 1 < n.length; i += 2) grow(+n[i] + b.tx, +n[i + 1]); };
     b.tx = 0;
@@ -1667,6 +1698,14 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
       b.knurl = () => {};
       b.pica = (x1, x2, yBase, up = true) => { b.R(x1, up ? yBase - 6 : yBase, x2 - x1, 6, 0, W2, C.fine, C.bg); };
       b.sideRail = (x1, x2, y, h) => { b.R(x1, y, x2 - x1, h, 0.6, W2, C.fine, C.bg); };
+      b.trig = (x1, y1, x2, y2, opts) => {
+        opts = opts || {};
+        const bot = y2 != null ? y2 : y1 + 19, w = opts.wall || 5.2;
+        const rB = opts.square ? 4 : 9, tx = opts.tx != null ? opts.tx : x1 + (x2 - x1) * 0.44;
+        b.P(`M${x1},${y1} L${x1 + 3},${bot - rB} Q${x1 + 4},${bot} ${x1 + rB + 3},${bot} L${x2 - rB},${bot} Q${x2 - 2},${bot} ${x2},${bot - rB} L${x2 + 2},${y1} L${x2 - w},${y1} L${x2 - w - 1},${bot - w - 3} Q${x2 - w - 2},${bot - w} ${x2 - w - rB * .6},${bot - w} L${x1 + w + rB * .6},${bot - w} Q${x1 + w + 1},${bot - w} ${x1 + w},${bot - w - 3} L${x1 + w},${y1} Z`, W1);
+        if (!opts.noShoe) b.P(`M${tx - 2.2},${y1} L${tx + 2.6},${y1} Q${tx + 6.4},${(y1 + bot - w) * .52} ${tx + 2.4},${bot - w - 1.5} L${tx - 1.2},${bot - w - 2.2} Q${tx + 2.2},${(y1 + bot - w) * .52} ${tx - 2.2},${y1} Z`, W1);
+      };
+      b.A = s => o.push(s);
       b.anchor = (slot, x, y) => { b.anchors[slot] = [x + b.tx, y]; };
       b.shift = (dx, fn) => { const t0 = b.tx; b.tx += dx; o.push(`<g transform="translate(${dx},0)">`); fn(); o.push('</g>'); b.tx = t0; };
       return b;
@@ -1700,6 +1739,37 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
       }
     };
     b.sideRail = (x1, x2, y, h) => { b.R(x1, y, x2 - x1, h, 0.6, W2); for (let x = x1 + 2.4; x + 5.3 <= x2 - 1; x += 10) b.R(x, y + 1.4, 5.3, h - 2.8, 0.4, .4, C.fine); };
+     
+    b.trig = (x1, y1, x2, y2, opts) => {
+      opts = opts || {};
+      const bot = y2 != null ? y2 : y1 + 20;
+      const w = opts.wall || 5.2;
+      const yr = opts.yr != null ? opts.yr : y1;
+      const rL = opts.square ? 4 : opts.round ? 11 : 8;
+      const rR = opts.square ? 5 : opts.round ? 11 : 8;
+      const fLean = opts.fLean != null ? opts.fLean : (opts.square ? 1 : 4);
+      const bLean = opts.bLean != null ? opts.bLean : 2;
+       
+      const hk = opts.hook ? ` L${x2 + fLean - 2},${bot - 1.5} Q${x2 + fLean + 2.5},${bot - 5} ${x2 + fLean + 1},${bot - 11}` : '';
+      const outer = opts.undercut
+        ? `M${x1},${y1 + 2} Q${x1 - 1},${bot - 1} ${x1 + rL + 2},${bot} L${x2 - rR},${bot} Q${x2 + fLean},${bot} ${x2 + fLean},${bot - rR} L${x2 + fLean - 1},${yr}`
+        : `M${x1},${y1} L${x1 + bLean},${bot - rL} Q${x1 + bLean + 1},${bot} ${x1 + bLean + rL},${bot} L${x2 - rR},${bot}${hk} Q${x2 + fLean},${bot} ${x2 + fLean},${bot - rR} L${x2 + fLean - 1},${yr}`;
+      const inner = `L${x2 + fLean - w - 0.8},${yr} L${x2 + fLean - w},${bot - w - Math.max(2, rR * .55)} Q${x2 + fLean - w},${bot - w} ${x2 - Math.max(4, rR * .7)},${bot - w} L${x1 + bLean + Math.max(4, rL * .7) + 1},${bot - w} Q${x1 + bLean + w},${bot - w} ${x1 + bLean + w - 0.5},${bot - w - Math.max(2, rL * .55)} L${x1 + w},${y1} Z`;
+      b.P(outer + ' ' + inner, W1);
+      if (opts.ears) { b.screw(x1 + w * 0.55, y1 + 3.5, 1.4, 'pin'); b.screw(x2 + fLean - w * 0.55, yr + 3.5, 1.4, 'pin'); }
+      if (opts.serr) { for (let yy = yr + 3; yy <= bot - 4; yy += 3.1) b.L(x2 + fLean - 0.6, yy, x2 + fLean + 2.2, yy, C.fine, .42); }
+      if (!opts.noShoe) {
+        const tx = opts.tx != null ? opts.tx : x1 + (x2 - x1) * 0.44;
+        const midY = (y1 + bot - w) * 0.54;
+        const tipY = bot - w - 1.6;
+        if (opts.flat) {
+          b.P(`M${tx - 2.6},${y1 + 0.5} L${tx + 2.2},${y1 + 0.5} L${tx + 0.6},${tipY} L${tx - 4.0},${tipY} Z`, W1);
+        } else {
+          b.P(`M${tx - 2.8},${y1 + 0.5} L${tx + 2.2},${y1 + 0.5} Q${tx + 6.4},${midY} ${tx + 2.6},${tipY} L${tx - 1.4},${tipY - 0.8} Q${tx + 2.1},${midY} ${tx - 2.8},${y1 + 0.5} Z`, W1);
+        }
+        if (opts.blade) b.L(tx + 2.4, y1 + 6, tx + 3.6, tipY - 2, C.fine, .75);
+      }
+    };
     b.anchor = (slot, x, y) => { b.anchors[slot] = [x + b.tx, y]; };
     b.shift = (dx, fn) => { const t0 = b.tx; b.tx += dx; o.push(`<g transform="translate(${dx},0)">`); fn(); o.push('</g>'); b.tx = t0; };
     return b;
@@ -1718,16 +1788,75 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
   }
 
   function drawMuzzle(B, x, v, cal) {
+    const pid = (v && v._id) || '';
+    const mz22 = pid && NS._mz22 && NS._mz22(pid);
+    if (mz22) return mz22(B, x, cal);
     const k = (v && v.k) || 'none', R = cal === 'big' ? 1.35 : cal === 'pistol' ? 0.62 : cal === 'smg' ? 0.82 : 1;
     if (k === 'none' || k === 'integral') { B.anchor('muzzle', x, 0); return x; }
+    if (/^mz_(127|127s|338)_brake$/.test(pid)) {
+       
+      const l = /127/.test(pid) ? 74 : 64, r = /127/.test(pid) ? 18 : 15, rc = r * 0.62;
+      B.P(`M${x},${-rc} L${x + 10},${-rc} L${x + 16},${-r} L${x + l - 8},${-r + 2} L${x + l},${-rc * .85} L${x + l},${rc * .85} L${x + l - 8},${r - 2} L${x + 16},${r} L${x + 10},${rc} L${x},${rc} Z`, W1);
+      B.L(x + 10, -rc, x + 10, rc, C.fine, .5);
+      for (let i = 0; i < 2; i++) {
+        const bx = x + 21 + i * 21;
+        B.P(`M${bx},${-r + 2.5} L${bx + 13},${-r + 3.2} L${bx + 9},${-2.2} L${bx - 4},${-2.2} Z`, W2);
+        B.P(`M${bx - 4},${2.2} L${bx + 9},${2.2} L${bx + 13},${r - 3.2} L${bx},${r - 2.5} Z`, W2);
+      }
+      B.screw(x + 5, 0, 2, 'hex');
+      B.anchor('muzzle', x + l * .55, -r); return x + l;
+    }
+    if (pid === 'mz_12g_breach') {
+       
+      const l = 48, r = 13.5;
+      B.P(`M${x},${-r + 1.5} L${x + 10},${-r} L${x + l - 7},${-r} L${x + l},${-r} L${x + l - 5},${-r * .55} L${x + l},${-r * .18} L${x + l - 5},0 L${x + l},${r * .18} L${x + l - 5},${r * .55} L${x + l},${r} L${x + 10},${r} L${x},${r - 1.5} Z`, W1);
+      B.hatch(`M${x + 2},${-r + 2} L${x + 11},${-r + 2} L${x + 11},${r - 2} L${x + 2},${r - 2} Z`, 'k');
+      B.L(x + 11, -r, x + 11, r, C.fine, .5);
+      for (let i = 0; i < 3; i++) {
+        B.Ci(x + 19 + i * 7.5, -5.5, 2.1, W2, C.main);
+        B.Ci(x + 19 + i * 7.5, 5.5, 2.1, W2, C.main);
+      }
+      B.anchor('muzzle', x + l * .5, -r); return x + l;
+    }
+    if (pid === 'cr_muz_soup') {
+       
+      const l = 68, r = 16;
+      B.R(x, -9, 12, 18, 1, W1); B.screw(x + 6, -6, 2, 'slot');
+      B.P(`M${x + 10},${-r} L${x + l},${-r} L${x + l},${r} L${x + 10},${r} Z`, W1);
+      for (let xx = x + 18; xx < x + l - 6; xx += 11) {
+        B.L(xx, -r, xx, r, C.fine, .4);
+        B.Ci(xx + 5.5, -7, 2.2, .45, C.main); B.Ci(xx + 5.5, 0, 2.2, .45, C.main); B.Ci(xx + 5.5, 7, 2.2, .45, C.main);
+      }
+      B.anchor('muzzle', x + l * .55, -r); return x + l;
+    }
     if (k === 'flash' || k === 'birdcage') {
-      const l = 48 * R, r = 9.2 * R;
-      B.P(`M${x},${-r} L${x + l},${-r} L${x + l},${r} L${x},${r} Z`);
-      for (let i = 1; i < 4; i++) B.R(x + l * (0.22 + i * 0.18), -r + 1.8, l * 0.1, r * 2 - 3.6, .8, .45, C.fine);
-      B.L(x + 5, -r, x + 5, r, C.fine, .45);
-      B.anchor('muzzle', x + l * .6, -r); return x + l;
+      const l = 52 * R, r = 9.5 * R, rc = 8.4 * R;
+       
+      B.P(`M${x},${-rc} L${x + 4 * R},${-rc} L${x + 4 * R},${rc} L${x},${rc} Z`);
+      B.P(`M${x + 4 * R},${-r} L${x + 15 * R},${-r} L${x + 15 * R},${r} L${x + 4 * R},${r} Z`);
+      B.L(x + 4 * R, -r * .42, x + 15 * R, -r * .42, C.fine, .45);
+      B.L(x + 4 * R, r * .42, x + 15 * R, r * .42, C.fine, .45);
+      B.P(`M${x + 15 * R},${-rc * .9} L${x + 21 * R},${-rc * .9} L${x + 21 * R},${rc * .9} L${x + 15 * R},${rc * .9} Z`);
+      B.P(`M${x + 21 * R},${-r} L${x + l - 3 * R},${-r} L${x + l},${-r + 1.8 * R} L${x + l},${r - 1.8 * R} L${x + l - 3 * R},${r} L${x + 21 * R},${r} Z`);
+       
+      const sx1 = x + 25 * R, sw = l - 32 * R;
+      B.R(sx1, -2.4 * R, sw, 4.8 * R, 1.8 * R, .55, C.main);
+      B.R(sx1 + 1 * R, -r + 1.4 * R, sw - 2 * R, 2.6 * R, 1.1 * R, .45, C.fine);
+      B.R(sx1 + 1 * R, r - 4.0 * R, sw - 2 * R, 2.6 * R, 1.1 * R, .45, C.fine);
+      B.L(x + l - 5 * R, -r, x + l - 5 * R, r, C.fine, .45);
+      B.anchor('muzzle', x + l * .62, -r); return x + l;
     }
     if (k === 'slant') {  
+      if (v && v._id === 'mz_76254_flash') {
+         
+        const l = 70 * R, r = 9.6 * R;
+        B.P(`M${x},${-r} L${x + 14 * R},${-r} L${x + 16 * R},${-r + 1.2 * R} L${x + l - 4 * R},${-r + 1.2 * R} L${x + l},${-r + 3 * R} L${x + l},${r - 3 * R} L${x + l - 4 * R},${r - 1.2 * R} L${x + 16 * R},${r - 1.2 * R} L${x + 14 * R},${r} L${x},${r} Z`, W1);
+        B.L(x + 14 * R, -r, x + 14 * R, r, C.fine, .5);
+        B.L(x + l - 6 * R, -r + 1.2 * R, x + l - 6 * R, r - 1.2 * R, C.fine, .48);
+        B.R(x + 21 * R, -r + 2.8 * R, l - 31 * R, 3.6 * R, 1.6 * R, .5, C.main);
+        B.R(x + 21 * R, r - 6.4 * R, l - 31 * R, 3.6 * R, 1.6 * R, .5, C.main);
+        B.anchor('muzzle', x + l * .55, -r); return x + l;
+      }
       const l = 58 * R, r = 10.8 * R, rc = 9.2 * R;
       B.P(`M${x},${-rc} L${x + 11 * R},${-rc} L${x + 14 * R},${-r} L${x + l - 6 * R},${-r} L${x + l},${-r + 2 * R} L${x + l},${-3.2 * R} L${x + l - 4 * R},${-2 * R} L${x + l - 4 * R},${2 * R} L${x + l},${3.2 * R} L${x + l},${r - 2 * R} L${x + l - 6 * R},${r} L${x + 14 * R},${r} L${x + 11 * R},${rc} L${x},${rc} Z`);
       B.L(x + 11 * R, -rc, x + 11 * R, rc, C.fine, .5);
@@ -1746,24 +1875,31 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
       B.anchor('muzzle', x + l * .55, -r); return x + l;
     }
     if (k === 'choke') {
-      const l = 30, r = 13;
-      B.P(`M${x},${-r} L${x + l},${-r + 1} L${x + l},${r - 1} L${x},${r} Z`);
-      for (let i = 0; i < 3; i++) B.R(x + 8 + i * 7, -r + 2.5, 4, 5, 1, .4, C.fine);
+       
+      const l = 38, r = 12.5;
+      B.P(`M${x},${-r + 1.5} L${x + 6},${-r + 1.5} L${x + 8},${-r} L${x + l - 3},${-r + .6} L${x + l},${-r + 2.5} L${x + l},${r - 2.5} L${x + l - 3},${r - .6} L${x + 8},${r} L${x + 6},${r - 1.5} L${x},${r - 1.5} Z`, W1);
+      B.hatch(`M${x + 25},${-r + 1.5} L${x + l - 4},${-r + 1.5} L${x + l - 4},${r - 1.5} L${x + 25},${r - 1.5} Z`, 'k');
+      B.L(x + 8, -r, x + 8, r, C.fine, .45); B.L(x + 25, -r + .5, x + 25, r - .5, C.fine, .5);
+      for (let i = 0; i < 3; i++) { B.R(x + 11 + i * 4.2, -r + 2.4, 2.2, 5.2, .9, .45, C.main); B.R(x + 11 + i * 4.2, r - 7.6, 2.2, 5.2, .9, .45, C.main); }
       B.anchor('muzzle', x + l * .5, -r); return x + l;
     }
     if (k === 'can') {  
-      const l = (v.len || 120), r = 26;
-      B.P(`M${x},-6 L${x + 18},-6 L${x + 18},6 L${x},6 Z`);
-      for (let i = 0; i < 4; i++) B.L(x + 3 + i * 4, -6, x + 3 + i * 4, 6, C.fine, .35);
-      B.P(`M${x + 18},${-r + 4} Q${x + 18},${-r} ${x + 24},${-r} L${x + 18 + l},${-r} Q${x + 24 + l},${-r} ${x + 24 + l},${-r + 6} L${x + 24 + l},${r - 6} Q${x + 24 + l},${r} ${x + 18 + l},${r} L${x + 24},${r} Q${x + 18},${r} ${x + 18},${r - 4} Z`);
-      for (let xx = x + 30; xx < x + 14 + l; xx += 8) B.L(xx, -r, xx, r, C.fine, .35);
-      B.R(x + 40, -r - 2, l - 40, 4, 1, .45, C.fine);
-      
-      B.H(x + 18, 0, x + 24 + l, 0);
-      B.anchor('muzzle', x + 18 + l / 2, -r); return x + 24 + l;
+      const l = Math.min(v.len || 110, 128), r = 19.5;
+      B.P(`M${x},-6 L${x + 16},-6 L${x + 16},6 L${x},6 Z`);
+      for (let i = 0; i < 4; i++) B.L(x + 3 + i * 3.5, -6, x + 3 + i * 3.5, 6, C.fine, .35);
+      B.P(`M${x + 16},${-r + 3.5} Q${x + 16},${-r} ${x + 21},${-r} L${x + 16 + l},${-r} Q${x + 21 + l},${-r} ${x + 21 + l},${-r + 5} L${x + 21 + l},${r - 5} Q${x + 21 + l},${r} ${x + 16 + l},${r} L${x + 21},${r} Q${x + 16},${r} ${x + 16},${r - 3.5} Z`);
+      for (let xx = x + 28; xx < x + 12 + l; xx += 8) B.L(xx, -r, xx, r, C.fine, .35);
+      B.R(x + 38, -r - 1.5, l - 38, 3, 1, .45, C.fine);
+      B.H(x + 16, 0, x + 21 + l, 0);
+      B.anchor('muzzle', x + 16 + l / 2, -r); return x + 21 + l;
     }
      
-    const l = (v.len || 180) * (cal === 'pistol' ? 0.9 : 1), r = (v.r || 19) * (cal === 'pistol' ? 0.82 : cal === 'big' ? 1.25 : 1);
+    const l = (v.len || 176) * (cal === 'pistol' ? 0.82 : cal === 'big' ? 0.78 : 1);
+    const r = cal === 'pistol'
+      ? Math.min(v.r || 13, 13.5)
+      : cal === 'smg'
+      ? Math.min(v.r || 15, 16)
+      : (v.r ? Math.min(v.r, 18.5) : (cal === 'big' ? 18 : 16.5));
     const qd = v.qd !== false && cal !== 'pistol';
     let x0 = x;
     if (qd) { B.P(`M${x},-11 L${x + 17},-11 L${x + 17},11 L${x},11 Z`); for (let xx = x + 2; xx < x + 16; xx += 2.4) B.L(xx, -11, xx, 11, C.fine, .35); x0 = x + 17; }
@@ -1779,29 +1915,119 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
 
    
   function drawHandguard(B, xF, v, top, bot, opt) {
-    const k = (v && v.k) || 'quad', len = (v && v.len) || 260, x1 = xF + len;
+    opt = opt || {};
+    const k = (v && v.k) || 'quad', len = (v && v.len) || 260, x1 = xF + len, pid = (v && v._id) || '';
     const rails = { top: false, bottom: false, side: false };
+    if ((k === 'quad' || k === 'zenit') && (pid === 'lmg_hg_quad' || opt.artId === 'XM250-L')) {
+       
+      B.P(`M${xF},${top} L${x1 - 8},${top} L${x1},${top + 6} L${x1},${bot - 2} L${x1 - 14},${bot + 4} L${xF + 24},${bot + 4} L${xF + 16},${bot + 8} L${xF},${bot + 8} Z`, W1);
+      if (opt.topRail !== false) { B.pica(xF + 2, x1 - 10, top, true); rails.top = true; }
+      B.pica(xF + 34, x1 - 16, bot + 4, false); rails.bottom = true;
+      B.sideRail(x1 - 84, x1 - 14, -6, 11); rails.side = true;
+      for (let x = xF + 22; x < x1 - 92; x += 34) {
+        B.R(x, top + 6, 24, 5.5, 2.5, .5, C.main);
+        B.R(x, 4, 24, 5.5, 2.5, .5, C.fine);
+      }
+      B.L(xF + 16, top + 14, x1 - 8, top + 14, C.fine, .45);
+      B.screw(xF + 10, top + 7, 2.2, 'hex'); B.screw(xF + 10, bot + 1, 2.2, 'hex');
+      B.R(xF + 4, -4, 14, 7, 1.5, W2, C.main);  
+      B.anchor('handguard', xF + len * .45, bot + 10);
+      return { x1, rails, bot: bot + 12, top: top - (rails.top ? 8 : 0) };
+    }
     if (k === 'quad' || k === 'zenit') {
       B.P(`M${xF},${top} L${x1},${top} L${x1},${bot} L${xF},${bot} Z`);
       if (opt.topRail !== false) { B.pica(xF, x1, top, true); rails.top = true; }
       B.pica(xF, x1, bot, false); rails.bottom = true;
-      B.sideRail(xF + 5, x1 - 6, (top + bot) / 2 - 6, 12); rails.side = true;
+      B.sideRail(xF + 6, x1 - 6, (top + bot) / 2 - 6, 12); rails.side = true;
       for (let x = xF + 17; x < x1 - 16; x += 22) { B.R(x, bot - 10.5, 12, 5, 2.5, .45, C.fine); B.R(x, top + 3, 12, 4.5, 2.2, .45, C.fine); }
-      B.screw(xF + 9, bot - 6, 2.4); B.screw(x1 - 9, bot - 6, 2.4); B.screw(xF + 9, top + 5, 2, 'cross'); B.screw(x1 - 9, top + 5, 2, 'cross');
+      B.R(xF, top - 1, 14, bot - top + 2, 0.8, W2, C.main);
+      B.screw(xF + 7, bot - 6, 2.2, 'hex'); B.screw(x1 - 9, bot - 6, 2.2, 'hex');
+      B.screw(xF + 7, top + 5, 2, 'cross'); B.screw(x1 - 9, top + 5, 2, 'cross');
       B.R(x1 - 6, top - 4, 7, bot - top + 8, 1.5, W1);
-    } else if (k === 'mlok' || k === 'carbon') {
-      const t = top + 4, bt = bot - 3;
-      B.P(`M${xF},${top} L${x1 - 6},${t} L${x1},${t + 3} L${x1},${bt - 3} L${x1 - 6},${bt} L${xF},${bot} Z`);
-      if (opt.topRail !== false) { B.pica(xF, x1 - 8, t, true); rails.top = true; }
-      for (let x = xF + 14; x < x1 - 30; x += 34) {
-        B.R(x, (t + bt) / 2 - 3.2, 26, 6.4, 3.2, .5, C.fine);
-        if (k === 'carbon') { B.R(x + 6, t + 3, 14, 4, 2, .4, C.fine); B.R(x + 6, bt - 7, 14, 4, 2, .4, C.fine); }
-        else { B.R(x + 4, bt - 7.5, 18, 4.5, 2.2, .45, C.fine); }
+    } else if (k === 'moe') {
+       
+      const t = top - 1, bt = bot + 1;
+      const bodyEnd = x1 - 14;
+      B.P(`M${xF},${t + 1} L${xF + 6},${t} L${bodyEnd - 6},${t} Q${bodyEnd + 2},${t} ${bodyEnd + 5},${t + 5} L${x1},${t + 6} L${x1},${bt - 6} L${bodyEnd + 6},${bt - 4} Q${bodyEnd + 2},${bt + 1} ${bodyEnd - 8},${bt + 1} L${xF + 8},${bt + 1} Q${xF},${bt + 1} ${xF},${bt - 4} Z`);
+       
+      for (let x = xF + 18; x < bodyEnd - 12; x += 20) {
+        B.L(x, t + 1.5, x + 12, t + 1.5, C.fine, .45);
+        B.L(x - 1, t + 4.5, x + 13, t + 4.5, C.hid, .35);
       }
-      if (k === 'carbon') B.hatch(`M${xF + 4},${t + 1} L${xF + 12},${t + 1} L${xF + 12},${bt - 1} L${xF + 4},${bt - 1} Z`, 'h');
-      B.screw(xF + 7, (t + bt) / 2, 2.2, 'hex');
+       
+      const slotY = t + 11.5, slotArea = bodyEnd - xF - 38;
+      const nSlots = slotArea >= 100 ? 3 : 2;
+      const sGap = 9, sW = (slotArea - sGap * (nSlots - 1)) / nSlots;
+      for (let i = 0; i < nSlots; i++) {
+        const sx = xF + 19 + i * (sW + sGap);
+        B.R(sx, slotY - 2.8, sW, 5.6, 2.3, W2, C.main, '#252C36');
+        B.R(sx + 1.8, slotY - 1.2, sW - 3.6, 2.4, 1.1, .35, C.fine, C.hid);
+      }
+       
+      const splitY = t + 21.5;
+      B.D(`M${xF + 6},${splitY} L${bodyEnd - 2},${splitY} L${bodyEnd + 6},${splitY + 5}`, C.main, .55);
+      const bayX1 = xF + 14, bayX2 = bodyEnd - 10, nBays = 5;
+      const bayW = (bayX2 - bayX1) / nBays;
+      B.D(`M${bayX1},${bt - 3.5} L${bayX2},${bt - 3.5}`, C.fine, .45);
+      for (let i = 0; i <= nBays; i++) {
+        const bx = bayX1 + i * bayW;
+        B.L(bx, splitY + 1, bx, bt - 1, C.main, .55);
+        if (i < nBays) {
+          B.R(bx + 4, splitY + 4.5, bayW - 8, 5, 1.4, .4, C.fine, 'none');
+        }
+      }
+       
+      B.L(xF + 7, t + 1, xF + 7, bt, C.fine, .45);
+      B.R(xF + 12, bt - 1, bodyEnd - xF - 24, 3, 0.8, W2, C.main);
+      B.D(`M${bodyEnd - 6},${t + 1} L${bodyEnd - 2},${t + 8} L${bodyEnd - 2},${bt - 6} L${bodyEnd - 8},${bt + 1}`, C.fine, .5);
+      B.anchor('handguard', xF + len * .45, bt + 2);
+      return { x1, rails: { top: false, bottom: true, side: true }, bot: bt + 2, top: t };
+    } else if (k === 'mlok' || k === 'carbon') {
+      const hasTop = opt.topRail !== false;
+      const t = top, bt = bot + 2;
+      B.P(`M${xF},${t} L${x1 - 5},${t} L${x1},${t + 3} L${x1},${bt - 3} L${x1 - 5},${bt} L${xF},${bt} Z`, W1);
+      if (hasTop) { B.pica(xF, x1 - 4, t, true); rails.top = true; }
+      B.L(xF + 18, t + 5, x1 - 6, t + 5, C.fine, .44);
+      B.L(xF + 18, bt - 5, x1 - 6, bt - 5, C.fine, .42);
+      for (let x = xF + 26; x < x1 - 26; x += 32) {
+        B.R(x, (t + bt) / 2 - 3.2, 24, 6.4, 3.2, .55, C.main);
+        B.R(x + 2, (t + bt) / 2 - 1.5, 20, 3.0, 1.5, .35, C.fine);
+        if (k === 'carbon') { B.R(x + 4, t + 6.5, 16, 3.6, 1.8, .4, C.fine); B.R(x + 4, bt - 10.1, 16, 3.6, 1.8, .4, C.fine); }
+        else { B.R(x + 4, bt - 9.8, 16, 3.8, 1.8, .45, C.fine); }
+      }
+      if (k === 'carbon') {
+        B.hatch(`M${xF + 2},${t + 1} L${xF + 16},${t + 1} L${xF + 16},${bt - 1} L${xF + 2},${bt - 1} Z`, 'h');
+        B.hatch(`M${x1 - 18},${t + 1} L${x1 - 4},${t + 1} L${x1 - 4},${bt - 1} L${x1 - 18},${bt - 1} Z`, 'h');
+      }
+      B.L(xF + 18, t + 1, xF + 18, bt - 1, C.fine, .48);
+      B.screw(xF + 9, (t + bt) / 2 - 5.5, 2.2, 'hex');
+      B.screw(xF + 9, (t + bt) / 2 + 5.5, 2.2, 'hex');
       rails.bottom = true; rails.side = true;  
     } else if (k === 'wood' || k === 'poly') {
+      if (/^svd_hg_/.test(pid) || opt.sys === 'SVD') {
+         
+        const gx1 = x1, topY = -26, botY = 21;
+        B.P(`M${xF + 6},${topY} L${gx1 - 8},${topY + 1} L${gx1},${topY + 5} L${gx1},${botY - 4} L${gx1 - 8},${botY} L${xF + 6},${botY + 1} Z`, W1);
+         
+        B.R(xF, topY - 1, 7, botY - topY + 3, .8, W1);
+        B.R(gx1 - 7, topY, 8, botY - topY + 1, .8, W1);
+        B.D(`M${gx1 - 3},${topY + 5} L${gx1 + 4},${topY - 2}`, C.main, 1.5);
+         
+        const span = gx1 - xF - 32, sw = Math.max(18, (span - 22) / 3);
+        for (let i = 0; i < 3; i++) {
+          const sx = xF + 16 + i * (sw + 11);
+          B.R(sx, topY + 6, sw, 6.2, 3, W2, C.main, '#1E242C');
+          B.R(sx, topY + 16.5, sw, 5.8, 2.8, .5, C.fine, '#1E242C');
+        }
+        B.L(xF + 8, botY - 9, gx1 - 9, botY - 9, C.fine, .45);
+        if (k === 'wood') {
+          for (let i = 0; i < 2; i++) B.D(`M${xF + 12},${botY - 6 + i * 3.5} Q${(xF + gx1) / 2},${botY - 4 + i * 3.5} ${gx1 - 12},${botY - 6 + i * 3.5}`, C.hid, .36);
+        } else {
+          for (let xx = xF + 16; xx < gx1 - 14; xx += 10) B.L(xx, botY - 8, xx, botY - 2, C.fine, .38);
+        }
+        B.anchor('handguard', xF + len * .48, botY + 2);
+        return { x1, rails, bot: botY + 2, top: topY };
+      }
        
       const gx1 = x1;
       const topY = Math.min(-28, top);
@@ -1845,9 +2071,18 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
       B.anchor('handguard', xF + len * .45, botY + (k === 'poly' ? 4 : 1));
       return { x1, rails, bot: botY + (k === 'poly' ? 4 : 1), top: topY };
     } else if (k === 'sd') {
-      B.P(`M${xF},${top} Q${xF},${top - 4} ${xF + 6},${top - 4} L${x1 - 6},${top - 4} Q${x1},${top - 4} ${x1},${top + 2} L${x1},${bot - 2} Q${x1},${bot + 4} ${x1 - 6},${bot + 4} L${xF + 6},${bot + 4} Q${xF},${bot + 4} ${xF},${bot} Z`);
-      for (let x = xF + 14; x < x1 - 14; x += 12) B.R(x, top + 2, 6, bot - top - 4, 3, .45, C.fine);
+       
+      B.P(`M${xF},${top} Q${xF},${top - 3} ${xF + 6},${top - 3} L${x1 - 6},${top - 3} Q${x1},${top - 3} ${x1},${top + 3} L${x1},${bot - 3} Q${x1},${bot + 3} ${x1 - 6},${bot + 3} L${xF + 6},${bot + 3} Q${xF},${bot + 3} ${xF},${bot} Z`);
+      if (opt.topRail !== false) { B.pica(xF, x1 - 4, top - 3, true); rails.top = true; }
+      B.R(xF, top - 1, 10, bot - top + 2, 0.8, W2, C.main);
+      B.screw(xF + 5, (top + bot) / 2, 2, 'hex');
+      B.R(x1 - 9, top - 1, 9, bot - top + 2, 0.8, W2, C.main);
+      for (let x = xF + 16; x + 7 < x1 - 12; x += 14) {
+        B.R(x, top + 3.5, 7, bot - top - 7, 3.2, .5, C.main, '#20262E');
+        B.L(x + 3.5, top + 5.5, x + 3.5, bot - 5.5, C.hid, .4);
+      }
       B.H(xF, 0, x1, 0);
+      rails.bottom = true; rails.side = true;
     } else if (k === 'pipe') {  
       B.P(`M${xF},${top + 2} L${x1},${top + 2} L${x1},${bot - 2} L${xF},${bot - 2} Z`);
       [xF + 18, x1 - 22].forEach(x => { B.R(x, top - 2, 12, bot - top + 4, 1.5, W1); B.screw(x + 6, top + 1, 2, 'hex'); });
@@ -1855,9 +2090,32 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
       
       rails.bottom = true;
     } else if (k === 'tube') {  
-      B.P(`M${xF},${top} L${x1},${top + 2} L${x1},${bot - 2} L${xF},${bot} Z`);
-      if (opt.topRail !== false) { B.pica(xF, x1 - 4, top + 1, true); rails.top = true; }
-      for (let x = xF + 16; x < x1 - 30; x += 40) B.R(x, (top + bot) / 2 - 3.5, 30, 7, 3.5, .5, C.fine);
+      const isAx = opt.artId === 'AXMC-49';
+      B.P(`M${xF},${top} L${x1 - 6},${top} L${x1},${top + 4} L${x1},${bot - 3} L${x1 - 8},${bot} L${xF},${bot} Z`, W1);
+      if (opt.topRail !== false) { B.pica(xF, x1 - 6, top, true); rails.top = true; }
+       
+      B.L(xF + 18, top + 7, x1 - 6, top + 7, C.fine, .48);
+      B.L(xF + 18, bot - 6.5, x1 - 8, bot - 6.5, C.fine, .48);
+      B.L(xF + 18, top, xF + 18, bot, C.fine, .5);
+      B.screw(xF + 9, top + 7, 2, 'hex'); B.screw(xF + 9, bot - 7, 2, 'hex');
+      if (isAx) {
+         
+        for (let x = xF + 28; x < x1 - 28; x += 34) {
+          [-10.5, 0.5].forEach(yy => {
+            B.Ci(x + 4, yy, 3.1, .5, C.main);
+            B.R(x + 6.5, yy - 1.9, 15, 3.8, 1.8, .48, C.fine);
+          });
+        }
+      } else {
+         
+        for (let x = xF + 26; x < x1 - 26; x += 36) {
+          B.R(x, top + 2.2, 24, 3.6, 1.8, .45, C.fine);
+          B.R(x, (top + bot) / 2 - 2.8, 26, 5.6, 2.6, .52, C.main);
+          B.R(x + 3, bot - 5.2, 20, 3.2, 1.6, .45, C.fine);
+        }
+      }
+       
+      B.pica(x1 - 86, x1 - 10, bot, false);
       rails.bottom = true; rails.side = true;
     }
     B.anchor('handguard', xF + len * .4, bot + (rails.bottom && (k === 'quad' || k === 'zenit') ? 8 : 0));
@@ -1866,90 +2124,188 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
 
    
   function drawOptic(B, cx, y, v, auxV) {
-    const k = (v && v.k) || 'iron';
+    const k = (v && v.k) || 'iron', pid = (v && v._id) || '';
+    if (pid === 'op_holo_combo' && !auxV) auxV = { k: 'mag' };
     let top = y;
     const mountBase = (x1, x2, h = 10) => { B.P(`M${x1},${y} L${x2},${y} L${x2},${y - h + 2} L${x2 - 6},${y - h} L${x1 + 6},${y - h} L${x1},${y - h + 2} Z`); };
     if (k === 'iron') {
-      B.P(`M${cx - 70},${y} L${cx - 52},${y} L${cx - 52},${y - 8} L${cx - 58},${y - 18} L${cx - 66},${y - 18} L${cx - 70},${y - 8} Z`, W2);
-      B.Ci(cx - 62, y - 12, 2.4, .45);
-      B.anchor('optic', cx - 61, y - 18); return y - 18;
+       
+      B.P(`M${cx - 72},${y} L${cx - 48},${y} L${cx - 48},${y - 7} L${cx - 72},${y - 7} Z`, W1);
+      B.screw(cx - 60, y - 3.5, 2.1, 'slot');
+      B.P(`M${cx - 68},${y - 7} L${cx - 53},${y - 7} L${cx - 55},${y - 21} Q${cx - 56},${y - 24} ${cx - 60.5},${y - 24} Q${cx - 65},${y - 24} ${cx - 66},${y - 21} Z`, W1);
+      B.Ci(cx - 60.5, y - 16.5, 3.2, W2, C.main); B.Ci(cx - 60.5, y - 16.5, 1.2, .4, C.fine);
+      B.R(cx - 53, y - 19, 3, 6, .8, W2, C.main);
+      B.anchor('optic', cx - 60.5, y - 24); return y - 24;
     }
     if (k === 'rmr') {
-      B.P(`M${cx - 14},${y} L${cx + 14},${y} L${cx + 14},${y - 10} Q${cx + 12},${y - 14} ${cx + 6},${y - 14} L${cx - 10},${y - 14} Q${cx - 14},${y - 14} ${cx - 14},${y - 10} Z`, W2);
-      B.D(`M${cx + 6},${y - 13} L${cx + 11},${y - 13} L${cx + 11},${y - 6}`, C.glass, .7);
-      B.anchor('optic', cx, y - 14); return y - 14;
+      if (pid === 'op_sro') {
+         
+        B.P(`M${cx - 17},${y} L${cx + 17},${y} L${cx + 17},${y - 6} L${cx - 17},${y - 6} Z`, W1);
+        B.R(cx - 13, y - 9, 14, 3, .8, W2, C.main);  
+        B.P(`M${cx - 15},${y - 6} L${cx - 11},${y - 16} Q${cx - 6},${y - 26} ${cx + 4},${y - 26} Q${cx + 15},${y - 26} ${cx + 16},${y - 14} L${cx + 16},${y - 6} Z`, W1);
+        B.Ci(cx + 4, y - 15.5, 7.5, W2, C.fine, 'none');
+        B.A(`<path d="M${cx + 12},${y - 22} Q${cx + 15},${y - 15} ${cx + 13},${y - 8}" stroke="${C.glass}" stroke-width=".85" fill="none"/>`);
+        B.R(cx - 12, y - 11, 4, 3.2, .8, .45, C.fine); B.screw(cx + 2, y - 3, 1.8, 'hex');
+        B.anchor('optic', cx + 2, y - 26); return y - 26;
+      }
+       
+      B.P(`M${cx - 17},${y} L${cx + 17},${y} L${cx + 17},${y - 5.5} L${cx - 17},${y - 5.5} Z`, W1);
+      B.P(`M${cx - 17},${y - 5.5} L${cx - 15},${y - 14} Q${cx - 14},${y - 17} ${cx - 10},${y - 16} L${cx + 4},${y - 16} Q${cx + 10},${y - 18.5} ${cx + 14},${y - 18.5} Q${cx + 17},${y - 18.5} ${cx + 17},${y - 14} L${cx + 17},${y - 5.5} Z`, W1);
+      B.D(`M${cx - 12},${y - 8} L${cx + 13},${y - 8} L${cx + 13},${y - 15.5}`, C.fine, .45);
+      B.A(`<path d="M${cx + 14.5},${y - 17} L${cx + 14.5},${y - 7}" stroke="${C.glass}" stroke-width=".85"/>`);
+      B.Ci(cx - 6, y - 10.5, 2.4, W2, C.main); B.L(cx - 7.4, y - 10.5, cx - 4.6, y - 10.5, C.fine, .45);
+      B.R(cx + 2, y - 11.5, 4.5, 3.4, .8, .45, C.fine);
+      B.anchor('optic', cx, y - 18.5); return y - 18.5;
     }
     if (k === 'rds') {
-      mountBase(cx - 16, cx + 16, 9); B.screw(cx, y - 4.5, 2, 'slot');
-      B.P(`M${cx - 18},${y - 9} L${cx + 18},${y - 9} L${cx + 18},${y - 29} Q${cx + 18},${y - 33} ${cx + 14},${y - 33} L${cx - 14},${y - 33} Q${cx - 18},${y - 33} ${cx - 18},${y - 29} Z`);
-      B.Ci(cx, y - 21, 7, W2, C.main); B.knurl(cx, y - 21, 4.5, 6.8, 30);
-      B.A(`<ellipse cx="${cx + 18.6}" cy="${y - 21}" rx="1.6" ry="9" fill="${C.glass}" fill-opacity=".14" stroke="${C.glass}" stroke-width=".55"/>`);
-      top = y - 33;
+       
+      B.P(`M${cx - 19},${y} L${cx + 19},${y} L${cx + 17},${y - 13} L${cx - 17},${y - 13} Z`, W1);
+      B.P(`M${cx - 10},${y - 3.5} L${cx + 10},${y - 3.5} L${cx + 8},${y - 10} L${cx - 8},${y - 10} Z`, W2);  
+      B.screw(cx - 13, y - 3.5, 2, 'hex'); B.screw(cx + 13, y - 3.5, 2, 'hex');
+      B.P(`M${cx - 21},${y - 13} L${cx + 21},${y - 13} L${cx + 21},${y - 33} Q${cx + 21},${y - 38} ${cx + 15},${y - 38} L${cx - 15},${y - 38} Q${cx - 21},${y - 38} ${cx - 21},${y - 33} Z`, W1);
+      B.R(cx - 6, y - 40.5, 12, 2.5, .8, W2, C.main);  
+      B.R(cx - 16, y - 34, 32, 17, 2.5, .45, C.fine, 'none');
+      B.Ci(cx + 1, y - 25, 7.2, W1, C.main); B.knurl(cx + 1, y - 25, 4.6, 6.8, 30); B.Ci(cx + 1, y - 25, 2.8, .4, C.fine);
+      B.L(cx - 19, y - 35, cx - 19, y - 15, C.fine, .45); B.L(cx + 19, y - 35, cx + 19, y - 15, C.fine, .45);
+      B.A(`<ellipse cx="${cx + 21.6}" cy="${y - 25.5}" rx="1.6" ry="9.5" fill="${C.glass}" fill-opacity=".14" stroke="${C.glass}" stroke-width=".55"/>`);
+      top = y - 40.5;
     } else if (k === 'holo') {
-      mountBase(cx - 26, cx + 22, 8); B.Ci(cx - 14, y - 4, 2.8, W2, C.main);
-      B.P(`M${cx - 30},${y - 8} L${cx + 26},${y - 8} L${cx + 26},${y - 36} L${cx + 20},${y - 42} L${cx - 22},${y - 42} L${cx - 30},${y - 34} Z`);
-      B.P(`M${cx - 22},${y - 34} L${cx + 18},${y - 34} L${cx + 18},${y - 14} L${cx - 22},${y - 14} Z`, W2);
-      B.L(cx - 22, y - 30, cx + 18, y - 30, C.hid, .35);
-      [cx - 26, cx + 22].forEach(xx => B.R(xx - 2, y - 30, 4, 10, 1, .45, C.fine));
-      B.A(`<path d="M${cx + 18},${y - 32} L${cx + 18},${y - 16}" stroke="${C.glass}" stroke-width="1"/>`);
-      top = y - 42;
+       
+      B.P(`M${cx - 42},${y} L${cx + 30},${y} L${cx + 30},${y - 9} L${cx + 76},${y - 9} L${cx + 84},${y - 11} L${cx + 84},${y - 14} L${cx - 42},${y - 14} Z`);
+       
+      B.L(cx - 39, y - 6.5, cx + 27, y - 6.5, C.fine, .45);
+      B.screw(cx - 26, y - 5, 2.6, 'hex');
+      B.screw(cx + 15, y - 5, 2.6, 'hex');
+       
+      B.P(`M${cx + 16},${y - 14} L${cx + 86},${y - 14} L${cx + 86},${y - 23} Q${cx + 86},${y - 31} ${cx + 77},${y - 31} L${cx + 26},${y - 31} L${cx + 18},${y - 14} Z`);
+      B.L(cx + 29, y - 27, cx + 80, y - 27, C.fine, .42);
+      B.L(cx + 22, y - 16.5, cx + 84, y - 16.5, C.fine, .45);
+       
+      B.P(`M${cx - 42},${y - 14} L${cx + 26},${y - 14} L${cx + 30},${y - 20} L${cx + 24},${y - 35} Q${cx + 16},${y - 40} ${cx + 12},${y - 58} Q${cx + 11},${y - 62} ${cx + 7},${y - 62} L${cx - 20},${y - 62} Q${cx - 24},${y - 62} ${cx - 25},${y - 58} L${cx - 31},${y - 38} L${cx - 42},${y - 31} Z`);
+       
+      B.D(`M${cx - 34},${y - 18} L${cx + 20},${y - 18} L${cx + 15},${y - 35} L${cx + 6},${y - 57} L${cx - 19},${y - 57} L${cx - 26},${y - 38} Z`, C.fine, .45);
+      B.A(`<path d="M${cx + 6},${y - 55} L${cx + 14},${y - 34} L${cx + 18},${y - 20}" stroke="${C.glass}" stroke-width="0.9" fill="none"/>`);
+       
+      B.Ci(cx - 11, y - 38.5, 7.6, W1, C.main); B.Ci(cx - 11, y - 38.5, 5.2, .45, C.fine); B.L(cx - 15.2, y - 38.5, cx - 6.8, y - 38.5, C.main, .9);
+      B.Ci(cx + 8.5, y - 32.5, 7.4, W1, C.main); B.Ci(cx + 8.5, y - 32.5, 5, .45, C.fine); B.L(cx + 4.3, y - 32.5, cx + 12.7, y - 32.5, C.main, .9);
+       
+      B.screw(cx - 34, y - 16, 1.8, 'pin');
+      B.screw(cx + 22, y - 16, 1.8, 'pin');
+      top = y - 62;
     } else if (k === 'prism' || k === 'acog' || k === 'lpvo' || k === 'scope' || k === 'qmk') {
-      const S = { prism: [64, 22, 28, 34], acog: [104, 26, 34, 40], qmk: [96, 24, 32, 36], lpvo: [168, 30, 40, 44], scope: [230, 34, 46, 56] }[k];
+      const S = { prism: [68, 22, 28, 34], acog: [108, 24, 34, 42], qmk: [98, 24, 32, 36], lpvo: [172, 28, 38, 34], scope: [232, 30, 44, 54] }[k];
       const [len, d, ocu, obj] = S, x1 = cx - len / 2, x2 = cx + len / 2;
-      const h = k === 'acog' || k === 'prism' || k === 'qmk' ? 14 : 22, yc = y - h - d / 2;
+      const h = k === 'acog' || k === 'prism' || k === 'qmk' ? 13 : 21, yc = y - h - d / 2;
        
       if (k === 'acog' || k === 'prism' || k === 'qmk') {
-        B.P(`M${cx - 36},${y} L${cx + 36},${y} L${cx + 36},${y - 8} L${cx + 26},${y - 14} L${cx - 26},${y - 14} L${cx - 36},${y - 8} Z`);
-        [[cx - 20], [cx + 20]].forEach(([xx]) => { B.Ci(xx, y - 6, 5.2, W1, C.main); B.knurl(xx, y - 6, 3.6, 5, 30); });
+        B.P(`M${cx - 38},${y} L${cx + 38},${y} L${cx + 38},${y - 8} L${cx + 28},${y - 13.5} L${cx - 28},${y - 13.5} L${cx - 38},${y - 8} Z`, W1);
+        B.L(cx - 35, y - 5.5, cx + 35, y - 5.5, C.fine, .42);
+        [[cx - 21], [cx + 21]].forEach(([xx]) => { B.Ci(xx, y - 5.5, 4.6, W1, C.main); B.knurl(xx, y - 5.5, 2.8, 4.2, 36); });
       } else {
-        B.P(`M${cx - 66},${y} L${cx + 66},${y} L${cx + 66},${y - 6} L${cx - 66},${y - 6} Z`, W2);
-        [cx - 44, cx + 44].forEach(xx => { B.P(`M${xx - 9},${y - 6} L${xx + 9},${y - 6} L${xx + 9},${yc} L${xx - 9},${yc} Z`, W2); B.screw(xx, y - 10, 2.2, 'hex'); });
+         
+        B.P(`M${cx - 66},${y} L${cx + 66},${y} L${cx + 64},${y - 8} L${cx - 64},${y - 8} Z`, W1);
+        [cx - 48, cx - 16, cx + 16, cx + 48].forEach(xx => B.screw(xx, y - 4, 1.9, 'hex'));
+        [cx - 44, cx + 44].forEach(xx => {
+          B.P(`M${xx - 11},${y - 8} L${xx + 11},${y - 8} L${xx + 9},${yc + d / 2} L${xx - 9},${yc + d / 2} Z`, W1);
+          B.R(xx - 9.5, yc - d / 2 - 2.5, 19, d + 5, 1.5, W1);
+          B.screw(xx - 5, yc - d / 2 + 2.5, 1.5, 'hex'); B.screw(xx + 5, yc - d / 2 + 2.5, 1.5, 'hex');
+          B.screw(xx - 5, yc + d / 2 - 2.5, 1.5, 'hex'); B.screw(xx + 5, yc + d / 2 - 2.5, 1.5, 'hex');
+        });
       }
-      B.P(`M${x1 + ocu * .45},${yc - d / 2} L${x2 - obj * .5},${yc - d / 2} L${x2 - obj * .5},${yc + d / 2} L${x1 + ocu * .45},${yc + d / 2} Z`);
        
-      B.P(`M${x1 + 4},${yc - ocu / 2} Q${x1 - 2},${yc} ${x1 + 4},${yc + ocu / 2} L${x1 + ocu * .6},${yc + ocu / 2 - 2} L${x1 + ocu * .6},${yc - ocu / 2 + 2} Z`);
-      for (let xx = x1 + 7; xx < x1 + ocu * .55; xx += 3.6) B.L(xx, yc - ocu / 2 + 2, xx, yc + ocu / 2 - 2, C.fine, .4);
-       
-      B.P(`M${x2 - obj * .7},${yc - d / 2} Q${x2 - obj * .35},${yc - obj / 2 - 1} ${x2},${yc - obj / 2} L${x2},${yc + obj / 2} Q${x2 - obj * .35},${yc + obj / 2 + 1} ${x2 - obj * .7},${yc + d / 2} Z`);
-      B.A(`<ellipse cx="${x2 + .6}" cy="${yc}" rx="2.4" ry="${obj / 2 - 1.5}" fill="${C.glass}" fill-opacity=".14" stroke="${C.glass}" stroke-width=".6"/>`);
-      B.D(`M${x2 - .4},${yc - 6} L${x2 - .4},${yc} M${x2 - 2.6},${yc + .6} L${x2 + 1.8},${yc + .6}`, C.glass, .45);
-      if (k === 'acog') { B.P(`M${x1 + 30},${yc - d / 2 - 4} L${x2 - 26},${yc - d / 2 - 2} L${x2 - 26},${yc - d / 2} L${x1 + 30},${yc - d / 2 - 1} Z`, W2); }
-       
-      if (k !== 'prism') {
-        const tx = cx + (k === 'acog' || k === 'qmk' ? 0 : -6), th = k === 'scope' ? 16 : k === 'lpvo' ? 12 : 8;
-        B.R(tx - 8, yc - d / 2 - th, 16, th, 1.4, W2, C.main); B.L(tx - 6, yc - d / 2 - th + 3, tx + 6, yc - d / 2 - th + 3, C.fine, .4);
-        for (let xx = tx - 6; xx <= tx + 6; xx += 2) B.L(xx, yc - d / 2 - th + 4, xx, yc - d / 2 - 1, C.fine, .3);
-        B.Ci(tx, yc, k === 'scope' ? 10 : 7.4, W1, C.main); B.Ci(tx, yc, k === 'scope' ? 6 : 4.2, .45); B.L(tx - 4, yc, tx + 4, yc, C.fine, .45);
-        if (k === 'lpvo' || k === 'scope') { B.R(x1 + ocu * .7, yc - d / 2 - 3, 14, 3, 1, .45, C.fine); B.L(x1 + ocu * .7 + 7, yc - d / 2 - 3, x1 + ocu * .7 + 7, yc - d / 2 - 8, C.main, 1.6); }
-        if (k === 'scope') { B.R(cx + 26, yc - 5, 10, 10, 1.5, W2, C.main); }
+      B.P(`M${x1 + ocu * .48},${yc - d / 2} L${x2 - obj * .52},${yc - d / 2} L${x2 - obj * .52},${yc + d / 2} L${x1 + ocu * .48},${yc + d / 2} Z`, W1);
+      if (k === 'lpvo' || k === 'scope') {
+        const sx = cx - 6;
+        B.R(sx - 13, yc - d / 2 - 1.5, 26, d + 3, 1.5, W2, C.main);
       }
-      top = yc - d / 2 - (k === 'scope' ? 16 : 12);
+       
+      B.P(`M${x1 + 3},${yc - ocu / 2} Q${x1 - 2},${yc} ${x1 + 3},${yc + ocu / 2} L${x1 + ocu * .62},${yc + ocu / 2 - 2} L${x1 + ocu * .62},${yc - ocu / 2 + 2} Z`, W1);
+      B.L(x1 + 9, yc - ocu / 2 + 1, x1 + 9, yc + ocu / 2 - 1, C.fine, .48);
+      for (let yy = yc - ocu / 2 + 3; yy <= yc + ocu / 2 - 3; yy += 3.5) B.L(x1 + 3, yy, x1 + 8.5, yy, C.fine, .38);
+      if (k === 'lpvo' || k === 'scope') {
+        const zx = x1 + ocu * .66;
+        B.R(zx, yc - d / 2 - 2, 14, d + 4, 1, W2, C.main);
+        for (let yy = yc - d / 2; yy <= yc + d / 2; yy += 3.2) B.L(zx + 2, yy, zx + 12, yy, C.fine, .38);
+        B.P(`M${zx + 4},${yc - d / 2 - 2} L${zx + 10},${yc - d / 2 - 2} L${zx + 8},${yc - d / 2 - 10} L${zx + 5},${yc - d / 2 - 10} Z`, W1);  
+      }
+       
+      if (k === 'lpvo') {
+        B.P(`M${x2 - 24},${yc - d / 2} L${x2},${yc - d / 2 - 1.5} L${x2},${yc + d / 2 + 1.5} L${x2 - 24},${yc + d / 2} Z`, W1);
+        B.L(x2 - 8, yc - d / 2 - 1, x2 - 8, yc + d / 2 + 1, C.fine, .45);
+        B.A(`<ellipse cx="${x2 + .6}" cy="${yc}" rx="2" ry="${d / 2}" fill="${C.glass}" fill-opacity=".14" stroke="${C.glass}" stroke-width=".6"/>`);
+      } else {
+        B.P(`M${x2 - obj * .74},${yc - d / 2} Q${x2 - obj * .42},${yc - obj / 2} ${x2 - obj * .24},${yc - obj / 2} L${x2},${yc - obj / 2} L${x2},${yc + obj / 2} L${x2 - obj * .24},${yc + obj / 2} Q${x2 - obj * .42},${yc + obj / 2} ${x2 - obj * .74},${yc + d / 2} Z`, W1);
+        B.L(x2 - obj * .24, yc - obj / 2, x2 - obj * .24, yc + obj / 2, C.fine, .48);
+        B.A(`<ellipse cx="${x2 + .6}" cy="${yc}" rx="2.4" ry="${obj / 2 - 1.5}" fill="${C.glass}" fill-opacity=".15" stroke="${C.glass}" stroke-width=".6"/>`);
+      }
+      if (k === 'acog') {
+         
+        B.P(`M${x1 + 26},${yc - d / 2} L${x1 + 30},${yc - d / 2 - 6} L${x2 - 16},${yc - obj / 2 - 4.5} L${x2 - 12},${yc - obj / 2} Z`, W1);
+        B.A(`<line x1="${x1 + 31}" y1="${yc - d / 2 - 3.5}" x2="${x2 - 17}" y2="${yc - obj / 2 - 2.5}" stroke="${C.glass}" stroke-width="1.2"/>`);
+        B.P(`M${x2 - 8},${yc - obj / 2} L${x2 - 3},${yc - obj / 2} L${x2 - 4},${yc - obj / 2 - 6} L${x2 - 7},${yc - obj / 2 - 6} Z`, W2);
+        B.P(`M${x1 + 12},${yc - ocu / 2} L${x1 + 19},${yc - ocu / 2} L${x1 + 18},${yc - ocu / 2 - 5.5} L${x1 + 13},${yc - ocu / 2 - 5.5} Z`, W2);
+      } else if (k === 'qmk') {
+         
+        B.P(`M${cx - 18},${yc - d / 2} L${cx + 22},${yc - d / 2} L${cx + 20},${yc - d / 2 - 5.5} L${cx - 16},${yc - d / 2 - 5.5} Z`, W1);
+        B.pica(cx - 16, cx + 20, yc - d / 2 - 5.5, true);
+      }
+       
+      const tx = cx + (k === 'acog' || k === 'qmk' || k === 'prism' ? 2 : -6), th = k === 'scope' ? 15 : k === 'lpvo' ? 11 : 7.5;
+      B.R(tx - 8.5, yc - d / 2 - th, 17, th, 1.4, W1);
+      B.L(tx - 8, yc - d / 2 - th + 3.5, tx + 8, yc - d / 2 - th + 3.5, C.fine, .45);
+      for (let xx = tx - 6.5; xx <= tx + 6.5; xx += 2.2) B.L(xx, yc - d / 2 - th + 4, xx, yc - d / 2 - 1, C.fine, .35);
+      B.Ci(tx, yc, k === 'scope' ? 9.5 : 7.2, W1, C.main); B.knurl(tx, yc, k === 'scope' ? 5.5 : 4, k === 'scope' ? 9 : 6.8, 30);
+      top = yc - Math.max(d / 2 + th, obj / 2 + (k === 'acog' ? 6 : 1));
       if (auxV && auxV.k === 'mini') {  
-        const mx = cx - len * .16, my = yc - d / 2 - (k === 'acog' ? 4 : 2);
-        B.P(`M${mx - 13},${my} L${mx + 13},${my} L${mx + 13},${my - 8} Q${mx + 13},${my - 11} ${mx + 9},${my - 11} L${mx - 13},${my - 11} Z`, W2);
-        B.D(`M${mx + 8},${my - 10} L${mx + 11},${my - 10} L${mx + 11},${my - 3}`, C.glass, .7);
-        B.anchor('optic_aux', mx, my - 11); top = Math.min(top, my - 11);
+        const mx = cx - len * .16, my = yc - d / 2 - (k === 'acog' ? 6 : k === 'scope' ? 3 : 2);
+        B.P(`M${mx - 14},${my} L${mx + 14},${my} L${mx + 14},${my - 9} Q${mx + 14},${my - 12.5} ${mx + 9},${my - 12.5} L${mx - 13},${my - 11.5} Z`, W1);
+        B.D(`M${mx + 9},${my - 11} L${mx + 12},${my - 11} L${mx + 12},${my - 3}`, C.glass, .75);
+        B.anchor('optic_aux', mx, my - 12.5); top = Math.min(top, my - 12.5);
       }
-      B.anchor('optic', cx - len * .1, top);
+      B.anchor('optic', cx - len * .08, top);
     } else if (k === 'pso') {  
-      const yc = y - 22, x1 = cx - 75, x2 = cx + 70;
-      B.P(`M${cx - 30},${y + 6} L${cx + 24},${y + 6} L${cx + 24},${yc + 12} L${cx - 30},${yc + 12} Z`, W2);
-      B.screw(cx - 20, y, 2.6, 'slot');
-      B.P(`M${x1 + 26},${yc - 11} L${x2 - 22},${yc - 11} L${x2 - 22},${yc + 11} L${x1 + 26},${yc + 11} Z`);
-      B.P(`M${x1},${yc - 14} Q${x1 - 6},${yc} ${x1},${yc + 14} L${x1 + 28},${yc + 12} L${x1 + 28},${yc - 12} Z`);
-      for (let xx = x1 + 4; xx < x1 + 26; xx += 3.4) B.L(xx, yc - 12, xx, yc + 12, C.fine, .4);
-      B.P(`M${x2 - 24},${yc - 11} L${x2},${yc - 16} L${x2},${yc + 16} L${x2 - 24},${yc + 11} Z`);
-      B.A(`<ellipse cx="${x2 + .5}" cy="${yc}" rx="2" ry="14" fill="${C.glass}" fill-opacity=".14" stroke="${C.glass}" stroke-width=".6"/>`);
-      B.R(cx - 8, yc - 22, 14, 11, 1.2, W2, C.main); B.Ci(cx + 18, yc, 6.5, W1, C.main); B.Ci(cx + 18, yc, 3.5, .45);
-      top = yc - 22; B.anchor('optic', cx, top);
+      const yc = y - 24, x1 = cx - 80, x2 = cx + 74;
+       
+      B.P(`M${cx - 34},${y + 8} L${cx + 28},${y + 8} L${cx + 22},${yc + 10} L${cx - 28},${yc + 10} Z`, W1);
+      B.P(`M${cx - 20},${y + 2} L${cx + 12},${y + 2} L${cx + 10},${yc + 14} L${cx - 18},${yc + 14} Z`, W2);
+      B.R(cx - 26, y + 2, 26, 4.5, 1.5, W2, C.main); B.Ci(cx - 24, y + 4.2, 3.2, W2, C.main);
+       
+      B.P(`M${x1 + 32},${yc - 10} L${x2 - 26},${yc - 10} L${x2 - 26},${yc + 10} L${x1 + 32},${yc + 10} Z`, W1);
+      B.P(`M${x2 - 26},${yc - 11} L${x2},${yc - 14.5} L${x2},${yc + 14.5} L${x2 - 26},${yc + 11} Z`, W1);
+      B.L(x2 - 12, yc - 13, x2 - 12, yc + 13, C.fine, .45);
+      B.A(`<ellipse cx="${x2 + .6}" cy="${yc}" rx="2" ry="13" fill="${C.glass}" fill-opacity=".14" stroke="${C.glass}" stroke-width=".6"/>`);
+       
+      B.P(`M${x1},${yc - 13} L${x1 + 32},${yc - 11} L${x1 + 32},${yc + 11} L${x1 + 4},${yc + 13} Z`, W1);
+      for (let xx = x1 + 5; xx < x1 + 29; xx += 4.2) B.L(xx, yc - 11.5, xx + 1.5, yc + 11.5, C.fine, .45);
+       
+      B.R(cx - 9, yc - 21, 16, 11, 1.2, W1);
+      for (let xx = cx - 7; xx <= cx + 5; xx += 2.4) B.L(xx, yc - 19.5, xx, yc - 11, C.fine, .35);
+      B.Ci(cx - 1, yc, 6.8, W1, C.main); B.knurl(cx - 1, yc, 3.8, 6.3, 30);
+      B.R(cx + 12, yc - 5, 13, 12, 2, W2, C.main);  
+      top = yc - 21; B.anchor('optic', cx, top);
     } else if (k === 'therm') {
-      mountBase(cx - 30, cx + 30, 8);
-      B.P(`M${cx - 52},${y - 8} L${cx + 40},${y - 8} L${cx + 46},${y - 16} L${cx + 46},${y - 44} L${cx - 46},${y - 44} L${cx - 52},${y - 38} Z`);
-      B.R(cx - 44, y - 40, 22, 28, 3, W2, C.main); for (let yy = y - 37; yy < y - 14; yy += 3.4) B.L(cx - 42, yy, cx - 24, yy, C.fine, .35);
-      B.Ci(cx + 46, y - 30, 12, W1, C.main); B.Ci(cx + 46, y - 30, 8, .5, C.glass);
-      B.R(cx - 8, y - 50, 30, 6, 1.5, W2, C.main); [0, 8, 16].forEach(d => B.Ci(cx - 2 + d, y - 47, 1.6, .4));
-      
-      top = y - 50; B.anchor('optic', cx, top);
+       
+      const compact = pid === 'op_rh25';
+      const xL = cx - (compact ? 46 : 56), xR = cx + (compact ? 42 : 48);
+      B.P(`M${cx - 32},${y} L${cx + 30},${y} L${cx + 26},${y - 9} L${cx - 28},${y - 9} Z`, W1);
+      B.R(cx - 22, y - 6.5, 18, 4, 1, W2, C.main); B.screw(cx + 16, y - 4.5, 2.2, 'hex');
+       
+      B.P(`M${xL + 14},${y - 9} L${xR - 14},${y - 9} L${xR - 10},${y - 14} L${xR - 10},${y - 42} L${xR - 16},${y - 46} L${xL + 18},${y - 46} L${xL + 14},${y - 41} Z`, W1);
+      B.D(`M${xL + 18},${y - 16} L${xR - 14},${y - 16} M${xL + 18},${y - 38} L${xR - 14},${y - 38}`, C.fine, .45);
+       
+      B.P(`M${xL},${y - 39} L${xL + 14},${y - 37} L${xL + 14},${y - 15} L${xL},${y - 13} Z`, W1);
+      for (let xx = xL + 3; xx < xL + 13; xx += 3.2) B.L(xx, y - 38, xx, y - 14, C.fine, .4);
+       
+      B.R(xR - 10, y - 41, 8, 28, 1, W1);
+      for (let yy = y - 39; yy <= y - 15; yy += 3.5) B.L(xR - 9, yy, xR - 3, yy, C.fine, .4);
+      B.P(`M${xR - 2},${y - 43} L${xR + 8},${y - 44} L${xR + 8},${y - 10} L${xR - 2},${y - 11} Z`, W1);
+      B.R(xR + 4, y - 47, 5, 4, 1, W2, C.main);  
+      B.A(`<ellipse cx="${xR + 8.5}" cy="${y - 27}" rx="1.8" ry="14" fill="${C.glass}" fill-opacity=".18" stroke="${C.glass}" stroke-width=".65"/>`);
+       
+      B.R(cx - 16, y - 50, 30, 4, 1.4, W2, C.main);
+      [-10, -1, 8].forEach(dx => B.R(cx + dx - 3, y - 52, 6, 2.2, .8, W2, C.main));
+      B.Ci(cx - 4, y - 27, 8.5, W1, C.main); B.knurl(cx - 4, y - 27, 5.5, 8, 30); B.L(cx - 8, y - 27, cx, y - 27, C.main, .8);
+      top = y - 52; B.anchor('optic', cx, top);
     } else if (k === 'binoc') {  
       B.P(`M${cx - 30},${y} L${cx + 30},${y} L${cx + 30},${y - 6} L${cx - 30},${y - 6} Z`, W2);
       [cx - 18, cx + 18].forEach(xx => { B.R(xx - 6, y - 26, 12, 22, 1, W1); B.screw(xx, y - 8, 2, 'hex'); });
@@ -1983,34 +2339,106 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
     if (k === 'none') { B.anchor('underbarrel', x, y); return; }
     const clamp = (w = 34) => { B.P(`M${x - w / 2},${y} L${x + w / 2},${y} L${x + w / 2},${y + 9} L${x - w / 2},${y + 9} Z`, W1); B.screw(x, y + 4.5, 2.4, 'slot'); };
     if (k === 'vfg') {
-      clamp();
-      B.P(`M${x - 13},${y + 9} L${x + 13},${y + 9} L${x + 11},${y + 84} Q${x + 10},${y + 94} ${x},${y + 94} Q${x - 10},${y + 94} ${x - 11},${y + 84} Z`);
-      for (let yy = y + 20; yy <= y + 80; yy += 6) B.D(`M${x - 10.5},${yy} Q${x},${yy + 2.4} ${x + 10.6},${yy}`, C.fine, .45);
-      B.R(x - 11, y + 88, 22, 6, 3, W2, C.main); B.anchor('underbarrel', x, y + 94);
+       
+      B.P(`M${x - 19},${y} L${x + 19},${y} L${x + 17},${y + 10} L${x - 17},${y + 10} Z`, W1);
+      B.screw(x - 10, y + 5, 1.9, 'hex'); B.screw(x + 10, y + 5, 1.9, 'hex');
+      B.P(`M${x - 13.5},${y + 10} L${x + 13.5},${y + 10} L${x + 12},${y + 78} L${x - 12},${y + 78} Z`, W1);
+      B.R(x - 9, y + 18, 18, 48, 3, .48, C.fine, 'none');
+      for (let yy = y + 23; yy <= y + 62; yy += 5.2) B.L(x - 7.5, yy, x + 7.5, yy, C.fine, .42);
+       
+      B.P(`M${x - 13},${y + 78} L${x + 13},${y + 78} L${x + 11},${y + 88} Q${x},${y + 92} ${x - 11},${y + 88} Z`, W1);
+      for (let xx = x - 9; xx <= x + 9; xx += 3) B.L(xx, y + 79, xx, y + 87, C.fine, .38);
+      B.anchor('underbarrel', x, y + 91);
     } else if (k === 'afg') {
-      B.P(`M${x - 34},${y} L${x + 30},${y} L${x + 30},${y + 6} L${x + 14},${y + 26} Q${x + 8},${y + 32} ${x},${y + 30} L${x - 30},${y + 8} Z`);
-      B.D(`M${x - 22},${y + 6} L${x + 18},${y + 6} L${x + 6},${y + 22}`, C.fine, .45); B.screw(x - 18, y + 4, 2, 'slot');
-      B.anchor('underbarrel', x, y + 30);
+       
+      B.P(`M${x - 42},${y} L${x + 42},${y} L${x + 42},${y + 9} L${x + 39},${y + 17} Q${x + 35},${y + 20} ${x + 31},${y + 15} L${x + 29},${y + 10} L${x + 12},${y + 10} L${x - 20},${y + 34} Q${x - 26},${y + 38} ${x - 30},${y + 32} L${x - 42},${y + 9} Z`);
+       
+      B.L(x - 40, y + 4.8, x + 40, y + 4.8, C.fine, .5);
+      B.L(x - 38, y + 8.5, x + 38, y + 8.5, C.main, .55);
+      B.screw(x - 1, y + 4.5, 2.8, 'slot');
+      B.screw(x + 35, y + 13, 1.9, 'pin');
+      B.screw(x - 26, y + 31, 1.9, 'pin');
+       
+      B.P(`M${x - 30},${y + 11.5} L${x + 3},${y + 11.5} L${x - 22},${y + 28} Z`, W2);
+      B.L(x - 27, y + 14.5, x - 4, y + 14.5, C.fine, .4);
+      B.L(x + 10, y + 11, x - 18, y + 31, C.fine, .45);
+       
+      for (let i = 0; i < 4; i++) {
+        const tx = x + 8 - i * 6.5, ty = y + 13 + i * 4.8;
+        B.L(tx, ty, tx + 2.8, ty + 2.8, C.hid, .4);
+      }
+      B.anchor('underbarrel', x - 8, y + 35);
     } else if (k === 'stub' || k === 'stop') {
-      const h = k === 'stub' ? 40 : 18;
-      clamp(26);
-      B.P(`M${x - 10},${y + 9} L${x + 10},${y + 9} L${x + 9},${y + h} Q${x},${y + h + 6} ${x - 9},${y + h} Z`);
-      if (k === 'stub') for (let yy = y + 16; yy < y + h - 2; yy += 5) B.L(x - 9, yy, x + 9, yy, C.fine, .4);
-      B.anchor('underbarrel', x, y + h + 4);
+      if (k === 'stub') {
+         
+        B.P(`M${x - 19},${y} L${x + 19},${y} L${x + 17},${y + 8.5} L${x - 17},${y + 8.5} Z`, W1);
+        B.screw(x, y + 4.2, 2.2, 'hex');
+        B.P(`M${x - 13},${y + 8.5} L${x + 13},${y + 8.5} L${x + 16},${y + 44} Q${x + 16},${y + 50} ${x + 9},${y + 50} L${x - 7},${y + 49} Q${x - 13},${y + 48} ${x - 12},${y + 41} Z`, W1);
+        for (let yy = y + 15; yy <= y + 41; yy += 4.6) B.L(x - 9.5 + (yy - y) * .05, yy, x + 11.5 + (yy - y) * .06, yy, C.fine, .42);
+        B.L(x - 11, y + 45, x + 14, y + 46, C.fine, .48);
+        B.anchor('underbarrel', x + 2, y + 50);
+      } else {
+         
+        B.P(`M${x - 18},${y} L${x + 18},${y} L${x + 16},${y + 7.5} L${x + 7},${y + 9} Q${x + 4},${y + 23} ${x - 2},${y + 25} Q${x - 8},${y + 25} ${x - 9},${y + 16} L${x - 14},${y + 8} Z`, W1);
+        B.screw(x - 10, y + 3.8, 1.7, 'hex'); B.screw(x + 10, y + 3.8, 1.7, 'hex');
+        B.L(x - 6, y + 11, x + 4, y + 11, C.fine, .42);
+        B.anchor('underbarrel', x - 2, y + 25);
+      }
     } else if (k === 'bipod') {
-      clamp(30); B.Ci(x, y + 14, 5, W1, C.main); B.Ci(x, y + 14, 2, .4);
-      [[0], [5]].forEach(([d]) => B.P(`M${x + 2 + d},${y + 11} L${x + 150},${y + 15 + d} L${x + 150},${y + 21 + d} L${x + 2 + d},${y + 17} Z`, W2));
-      B.R(x + 148, y + 12, 12, 16, 3, W2, C.main);
-      B.anchor('underbarrel', x + 70, y + 22);
+       
+      B.P(`M${x - 18},${y} L${x + 18},${y} L${x + 16},${y + 9} L${x - 16},${y + 9} Z`, W1);
+      B.screw(x - 8, y + 4.5, 2, 'hex'); B.R(x + 2, y + 2.5, 10, 4, 1, W2, C.main);
+      B.P(`M${x - 11},${y + 9} L${x + 11},${y + 9} L${x + 9},${y + 22} L${x - 9},${y + 22} Z`, W2);
+      B.Ci(x, y + 16, 5.6, W1, C.main); B.knurl(x, y + 16, 3, 5.2, 36);
+       
+      B.P(`M${x + 5},${y + 13} L${x + 98},${y + 16} L${x + 98},${y + 24} L${x + 5},${y + 21} Z`, W1);
+      for (let xx = x + 22; xx < x + 90; xx += 14) B.R(xx, y + 17.8, 8, 3.2, 1.2, .4, C.fine);
+      B.P(`M${x + 98},${y + 17.5} L${x + 144},${y + 19} L${x + 144},${y + 23.5} L${x + 98},${y + 22} Z`, W2);
+      for (let xx = x + 104; xx < x + 140; xx += 6) B.L(xx, y + 18, xx, y + 23, C.fine, .4);
+      B.R(x + 94, y + 15, 7, 10, 1.2, W2, C.main);  
+      B.P(`M${x + 144},${y + 15} L${x + 156},${y + 14} Q${x + 160},${y + 21.5} ${x + 156},${y + 29} L${x + 144},${y + 27.5} Z`, W1);
+      for (let yy = y + 17; yy <= y + 26; yy += 3) B.L(x + 147, yy, x + 156, yy, C.fine, .4);
+       
+      let sp = `M${x + 8},${y + 11}`;
+      for (let xx = x + 14; xx <= x + 76; xx += 4) sp += ` L${xx},${y + (xx % 8 === 0 ? 9.5 : 12.5)}`;
+      B.D(sp, C.fine, .42);
+      B.anchor('underbarrel', x + 78, y + 24);
     } else if (k === 'gl' || k === 'shotty') {
-      const len = k === 'gl' ? 230 : 190, r = k === 'gl' ? 22 : 14;
-      B.P(`M${x - 60},${y} L${x + len - 60},${y} L${x + len - 60},${y + 8} L${x - 60},${y + 8} Z`, W2);
-      B.P(`M${x - 40},${y + 8} L${x + len - 50},${y + 8} L${x + len - 50},${y + 8 + r * 2} L${x - 40},${y + 8 + r * 2} Z`);
-      B.H(x - 40, y + 8 + r, x + len - 50, y + 8 + r);
-      B.P(`M${x - 70},${y + 8} L${x - 40},${y + 8} L${x - 40},${y + 8 + r * 2} L${x - 52},${y + 8 + r * 2} L${x - 58},${y + 8 + r * 2 + 30} L${x - 72},${y + 8 + r * 2 + 30} L${x - 66},${y + 8 + r * 2} Z`, W1);
-      B.D(`M${x - 48},${y + 8 + r * 2} Q${x - 46},${y + 8 + r * 2 + 12} ${x - 56},${y + 8 + r * 2 + 12}`, C.main, 1.4);
-      for (let xx = x - 10; xx < x + len - 60; xx += 24) B.L(xx, y + 8, xx, y + 8 + r * 2, C.fine, .4);
-      B.anchor('underbarrel', x + len / 3, y + 8 + r * 2);
+      if (k === 'gl') {
+         
+        B.P(`M${x - 66},${y} L${x + 136},${y} L${x + 132},${y + 9} L${x - 66},${y + 9} Z`, W1);
+        B.screw(x - 46, y + 4.5, 2.2, 'hex'); B.screw(x + 86, y + 4.5, 2.2, 'hex');
+         
+        B.P(`M${x - 68},${y + 9} L${x - 22},${y + 9} L${x - 22},${y + 48} L${x - 44},${y + 48} L${x - 54},${y + 84} Q${x - 56},${y + 90} ${x - 64},${y + 89} L${x - 76},${y + 85} Q${x - 81},${y + 82} ${x - 78},${y + 74} L${x - 68},${y + 38} Z`, W1);
+        B.hatch(`M${x - 68},${y + 44} L${x - 50},${y + 46} L${x - 58},${y + 80} L${x - 74},${y + 76} Z`, 'd');
+         
+        B.trig(x - 44, y + 48, x - 8, y + 70, { wall: 4.8, tx: x - 26 });
+        B.R(x - 38, y + 18, 12, 6, 1.5, W2, C.main); B.Ci(x - 56, y + 22, 3.2, W2, C.main);
+         
+        B.P(`M${x - 22},${y + 9} L${x + 154},${y + 9} L${x + 154},${y + 49} L${x - 22},${y + 49} Z`, W1);
+        B.R(x - 22, y + 9, 10, 40, .8, W2, C.main);
+        for (let xx = x - 4; xx < x + 144; xx += 18) B.L(xx, y + 11, xx, y + 47, C.fine, .42);
+        B.L(x - 12, y + 20, x + 152, y + 20, C.fine, .45);
+        B.H(x - 12, y + 29, x + 154, y + 29);
+        B.anchor('underbarrel', x + 50, y + 49);
+      } else {
+         
+        B.P(`M${x - 62},${y} L${x + 92},${y} L${x + 88},${y + 8} L${x - 62},${y + 8} Z`, W1);
+        B.screw(x - 42, y + 4, 2, 'hex'); B.screw(x + 62, y + 4, 2, 'hex');
+         
+        B.P(`M${x - 64},${y + 8} L${x + 56},${y + 8} L${x + 56},${y + 38} L${x - 64},${y + 38} Z`, W1);
+        B.R(x - 12, y + 13, 44, 12, 1.5, W2, C.main);
+        B.R(x - 48, y + 18, 26, 6, 2, W2, C.main); B.Ci(x - 46, y + 21, 3.8, W1, C.main);
+         
+        B.P(`M${x - 20},${y + 38} L${x + 28},${y + 38} L${x + 32},${y + 72} L${x - 16},${y + 74} Z`, W1);
+        B.L(x - 14, y + 50, x + 26, y + 49, C.fine, .45); B.L(x - 12, y + 62, x + 28, y + 61, C.fine, .45);
+        B.R(x - 18, y + 71, 52, 5, 1, W2, C.main);
+         
+        B.P(`M${x + 56},${y + 11} L${x + 122},${y + 11} L${x + 122},${y + 31} L${x + 56},${y + 31} Z`, W1);
+        B.P(`M${x + 122},${y + 9.5} L${x + 148},${y + 9.5} L${x + 144},${y + 15} L${x + 148},${y + 20.5} L${x + 144},${y + 26} L${x + 148},${y + 32.5} L${x + 122},${y + 32.5} Z`, W1);
+        for (let i = 0; i < 2; i++) { B.Ci(x + 130 + i * 6, y + 15, 1.6, .4, C.fine); B.Ci(x + 130 + i * 6, y + 26, 1.6, .4, C.fine); }
+        B.anchor('underbarrel', x + 10, y + 74);
+      }
     } else if (k === 'bike') {  
       B.R(x - 18, y, 36, 8, 1.5, W1); [x - 10, x + 10].forEach(xx => B.screw(xx, y + 4, 2, 'hex'));
       B.P(`M${x - 6},${y + 8} L${x + 6},${y + 8} L${x + 18},${y + 60} Q${x + 20},${y + 72} ${x + 10},${y + 74} Q${x + 2},${y + 74} ${x},${y + 64} Z`);
@@ -2020,132 +2448,422 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
   }
 
   function drawSide(B, x, y, v, onTop) {
-    const k = (v && v.k) || 'none';
+    const k = (v && v.k) || 'none', pid = (v && v._id) || '';
     if (k === 'none') { B.anchor('side', x, y); return; }
     if (k === 'peq' || k === 'laser' || k === 'ir') {
-      const w = k === 'peq' ? 72 : 52, h = k === 'peq' ? 24 : 18;
-      const yb = onTop ? y : y - h / 2, x0 = x - w / 2;
-      B.P(`M${x0},${yb} L${x0 + w},${yb} L${x0 + w},${yb - h + 6} Q${x0 + w},${yb - h} ${x0 + w - 10},${yb - h} L${x0 + 10},${yb - h} Q${x0},${yb - h} ${x0},${yb - h + 10} Z`);
-      B.R(x0 + 10, yb - 4, w - 20, 4, .6, W2, C.main); B.screw(x0 + 18, yb - 2, 1.8, 'slot'); B.screw(x0 + w - 18, yb - 2, 1.8, 'slot');
-      B.Ci(x0 + w - 8, yb - h / 2 - 2, 4.4, W2, C.main); B.Ci(x0 + w - 8, yb - h / 2 - 2, 2, .45);
-      B.Ci(x0 + w - 19, yb - h / 2 - 2, 3.6, W2, C.main);
-      if (k === 'peq') { B.R(x0 + 22, yb - h - 6, 12, 6, 1.5, W2, C.main); }
-      B.anchor('side', x, yb - h);
+       
+      const isNgal = pid === 'sd_ngal', isPis = pid === 'pis_dev_laser';
+      const w = k === 'peq' ? (isNgal ? 64 : 76) : (isPis ? 44 : 54);
+      const h = k === 'peq' ? (isNgal ? 21 : 24) : (isPis ? 16 : 19);
+      const yb = onTop ? y : y + h / 2, x0 = x - w / 2;
+       
+      B.P(`M${x0},${yb} L${x0 + w - 6},${yb} L${x0 + w - 6},${yb - h + 3} L${x0 + 14},${yb - h} L${x0 + 4},${yb - h + 3} L${x0},${yb - h + 8} Z`, W1);
+       
+      B.R(x0 + 10, yb - 5.5, w - 24, 5.5, .8, W2, C.main);
+      B.screw(x0 + 18, yb - 2.8, 2, 'hex');
+      if (w >= 60) B.screw(x0 + w - 22, yb - 2.8, 2, 'slot');
+       
+      B.R(x0 + w - 6, yb - h + 3, 8, h * .46, 1, W1);
+      for (let yy = yb - h + 4.5; yy < yb - h * .54; yy += 2.6) B.L(x0 + w - 5, yy, x0 + w + 1, yy, C.fine, .38);
+      B.R(x0 + w - 6, yb - h * .46, 6, h * .38, 1, W2, C.main);
+      B.A(`<line x1="${x0 + w + 2.2}" y1="${yb - h + 4}" x2="${x0 + w + 2.2}" y2="${yb - h * .55}" stroke="${C.glass}" stroke-width="1"/>`);
+       
+      B.R(x0 - 4, yb - h * .72, 4, h * .5, 1, W2, C.main);
+      B.Ci(x0 + w * .48, yb - h * .56, h * .24, W2, C.main);
+      B.L(x0 + w * .48, yb - h * .56, x0 + w * .48 + h * .18, yb - h * .56 - h * .12, C.main, .8);
+      if (k === 'peq') {
+        B.R(x0 + 16, yb - h - 3.5, 13, 3.5, 1.2, W2, C.main);  
+        B.R(x0 + 34, yb - h - 2.2, 8, 2.2, .6, .45, C.fine);  
+      }
+      B.L(x0 + 8, yb - h * .34, x0 + w - 10, yb - h * .34, C.fine, .4);
+      B.anchor('side', x, yb - h - (k === 'peq' ? 3.5 : 0));
     } else if (k === 'light' || k === 'strobe') {
-      const yy = onTop ? y - 12 : y;
-      B.P(`M${x - 34},${yy - 8} L${x + 18},${yy - 8} L${x + 26},${yy - 12} L${x + 34},${yy - 12} L${x + 34},${yy + 12} L${x + 26},${yy + 12} L${x + 18},${yy + 8} L${x - 34},${yy + 8} Z`);
-      for (let xx = x - 26; xx < x + 12; xx += 3) B.L(xx, yy - 8, xx, yy + 8, C.fine, .35);
-      B.A(`<ellipse cx="${x + 34.5}" cy="${yy}" rx="1.6" ry="10.5" fill="${C.glass}" fill-opacity=".12" stroke="${C.glass}" stroke-width=".55"/>`);
-      B.R(x - 46, yy - 5, 12, 10, 2, W2, C.main);
-      if (k === 'strobe') B.Ci(x - 6, yy - 12, 3, W2, C.main);
-      B.anchor('side', x, yy - 12);
+       
+      const isPis = pid === 'pis_dev_tlr';
+      const yy = onTop ? y - 13 : y;
+      if (isPis) {
+         
+        B.P(`M${x - 24},${yy - 10} L${x + 14},${yy - 10} L${x + 22},${yy - 13} L${x + 30},${yy - 13} L${x + 30},${yy + 11} L${x + 22},${yy + 11} L${x + 14},${yy + 8} L${x - 22},${yy + 8} L${x - 26},${yy + 3} Z`, W1);
+        B.R(x - 16, yy - 13, 24, 3.5, .8, W2, C.main); B.screw(x - 4, yy - 6.5, 2.2, 'slot');
+        B.P(`M${x - 31},${yy - 5} L${x - 24},${yy - 7} L${x - 24},${yy + 5} L${x - 31},${yy + 3} Z`, W2);  
+        for (let xx = x + 6; xx <= x + 13; xx += 2.4) B.L(xx, yy - 10, xx, yy + 8, C.fine, .4);
+        B.A(`<ellipse cx="${x + 30.5}" cy="${yy - 1}" rx="1.6" ry="10.5" fill="${C.glass}" fill-opacity=".15" stroke="${C.glass}" stroke-width=".6"/>`);
+        B.anchor('side', x, yy - 13); return;
+      }
+       
+      B.R(x - 18, onTop ? y - 5 : yy + 7, 28, 5, .8, W2, C.main);
+      B.screw(x - 10, onTop ? y - 2.5 : yy + 9.5, 1.8, 'hex'); B.screw(x + 2, onTop ? y - 2.5 : yy + 9.5, 1.8, 'hex');
+       
+      B.P(`M${x - 34},${yy - 7.5} L${x + 10},${yy - 7.5} L${x + 14},${yy - 9.5} L${x + 22},${yy - 9.5} L${x + 27},${yy - 12.5} L${x + 38},${yy - 12.5} L${x + 36},${yy - 8} L${x + 38},${yy - 3} L${x + 38},${yy + 3} L${x + 36},${yy + 8} L${x + 38},${yy + 12.5} L${x + 27},${yy + 12.5} L${x + 22},${yy + 9.5} L${x + 14},${yy + 9.5} L${x + 10},${yy + 7.5} L${x - 34},${yy + 7.5} Z`, W1);
+      B.hatch(`M${x - 28},${yy - 7} L${x - 4},${yy - 7} L${x - 4},${yy + 7} L${x - 28},${yy + 7} Z`, 'k');
+      B.L(x - 28, yy - 7.5, x - 28, yy + 7.5, C.fine, .45); B.L(x - 4, yy - 7.5, x - 4, yy + 7.5, C.fine, .45);
+      for (let xx = x + 15; xx <= x + 21; xx += 2.2) B.L(xx, yy - 9.5, xx, yy + 9.5, C.fine, .45);  
+      B.L(x + 27, yy - 12.5, x + 27, yy + 12.5, C.fine, .5);
+      B.A(`<ellipse cx="${x + 37.5}" cy="${yy}" rx="1.6" ry="11" fill="${C.glass}" fill-opacity=".15" stroke="${C.glass}" stroke-width=".6"/>`);
+       
+      B.R(x - 45, yy - 6.5, 11, 13, 1.5, W1);
+      B.R(x - 49, yy - 3, 4, 6, 1, W2, C.main);
+      if (k === 'strobe') { B.R(x + 1, yy - 10.5, 8, 3, 1, W2, C.main); }  
+      B.anchor('side', x, yy - 12.5);
     } else if (k === 'tape') {  
-      B.P(`M${x - 40},${y - 9} L${x + 30},${y - 9} L${x + 30},${y + 9} L${x - 40},${y + 9} Z`);
-      [x - 22, x + 6].forEach(xx => { B.R(xx, y - 11, 10, 22, 1, W2, C.main); B.hatch(`M${xx},${y - 11} L${xx + 10},${y - 11} L${xx + 10},${y + 11} L${xx},${y + 11} Z`, 'h'); });
-      B.A(`<ellipse cx="${x + 30.5}" cy="${y}" rx="1.6" ry="8" fill="${C.glass}" fill-opacity=".12" stroke="${C.glass}" stroke-width=".55"/>`);
-      B.anchor('side', x, y - 11);
+      B.P(`M${x - 42},${y - 8} L${x + 16},${y - 8} L${x + 24},${y - 13} L${x + 34},${y - 13} L${x + 34},${y + 13} L${x + 24},${y + 13} L${x + 16},${y + 8} L${x - 42},${y + 8} Z`, W1);
+      B.R(x - 46, y - 4, 4, 8, 1.2, W2, C.main);
+      [x - 26, x + 2].forEach(xx => { B.R(xx, y - 10.5, 10, 21, 1, W2, C.main); B.hatch(`M${xx},${y - 10.5} L${xx + 10},${y - 10.5} L${xx + 10},${y + 10.5} L${xx},${y + 10.5} Z`, 'h'); });
+      B.A(`<ellipse cx="${x + 34.5}" cy="${y}" rx="1.6" ry="11.5" fill="${C.glass}" fill-opacity=".14" stroke="${C.glass}" stroke-width=".55"/>`);
+      B.anchor('side', x, y - 13);
     }
   }
 
   function drawGrip(B, gx, gy, v, ang) {
-    const k = (v && v.k) || 'a2';
-    const t = (ang || 0);
+    const k = (v && v.k) || 'a2', pid = (v && v._id) || '';
     if (k === 'wrench') {  
-      B.P(`M${gx},${gy} L${gx + 30},${gy} L${gx + 26},${gy + 16} L${gx + 12},${gy + 92} Q${gx + 8},${gy + 100} ${gx},${gy + 96} L${gx - 2},${gy + 90} L${gx + 10},${gy + 16} Z`);
-      B.Ci(gx + 5, gy + 88, 4, W2, C.main);
-      B.anchor('grip', gx + 10, gy + 60); return;
+      B.P(`M${gx + 2},${gy} L${gx + 28},${gy} L${gx + 24},${gy + 16} L${gx + 8},${gy + 84} Q${gx + 4},${gy + 92} ${gx - 4},${gy + 88} L${gx - 6},${gy + 82} L${gx + 8},${gy + 16} Z`);
+      B.Ci(gx + 1, gy + 80, 3.6, W2, C.main);
+      B.anchor('grip', gx + 8, gy + 54); return;
+    }
+    if (pid === 'ak_grip_rk3') {
+       
+      B.P(`M${gx + 2},${gy} L${gx + 30},${gy} L${gx + 31},${gy + 9} Q${gx + 24},${gy + 14} ${gx + 21},${gy + 22} L${gx + 8},${gy + 74} Q${gx + 6},${gy + 81} ${gx - 2},${gy + 80} L${gx - 18},${gy + 76} Q${gx - 24},${gy + 73} ${gx - 21},${gy + 65} L${gx - 4},${gy + 16} Q${gx - 4},${gy + 5} ${gx - 7},${gy + 1} Z`, W1);
+      for (let i = 0; i < 5; i++) {
+        const yy = gy + 24 + i * 9.5, dx = -i * 2.2;
+        B.R(gx - 8 + dx, yy, 20, 4.2, 1.5, .48, C.fine);
+      }
+      B.P(`M${gx - 21},${gy + 71} L${gx + 7},${gy + 78} L${gx + 5},${gy + 83} L${gx - 22},${gy + 76} Z`, W1);
+      B.screw(gx - 7, gy + 77, 1.8, 'hex');
+      B.anchor('grip', gx - 1, gy + 50); return;
+    }
+    if (pid === 'gp_cfg') {
+       
+      B.P(`M${gx - 6},${gy - 3} L${gx + 30},${gy} L${gx + 32},${gy + 7} Q${gx + 23},${gy + 13} ${gx + 20},${gy + 22} L${gx + 6},${gy + 74} Q${gx + 4},${gy + 80} ${gx - 4},${gy + 78} L${gx - 20},${gy + 73} Q${gx - 26},${gy + 70} ${gx - 23},${gy + 62} L${gx - 4},${gy + 14} Q${gx - 3},${gy + 4} ${gx - 8},${gy + 1} Z`, W1);
+      B.hatch(`M${gx - 4},${gy + 2} L${gx + 28},${gy + 5} L${gx + 26},${gy + 14} L${gx - 4},${gy + 11} Z`, 'h');
+      B.P(`M${gx + 1},${gy + 18} L${gx + 14},${gy + 21} L${gx + 7},${gy + 34} L${gx - 5},${gy + 30} Z`, W2);
+      B.P(`M${gx - 6},${gy + 36} L${gx + 6},${gy + 40} L${gx},${gy + 53} L${gx - 12},${gy + 49} Z`, W2);
+      B.P(`M${gx - 13},${gy + 55} L${gx - 1},${gy + 59} L${gx - 6},${gy + 70} L${gx - 18},${gy + 66} Z`, W2);
+      B.P(`M${gx - 22},${gy + 69} L${gx + 4},${gy + 77} L${gx + 2},${gy + 81} L${gx - 23},${gy + 74} Z`, W2);
+      B.anchor('grip', gx - 1, gy + 50); return;
     }
     if (k === 'wood' || k === 'ak') {
-       
-      B.P(`M${gx - 2},${gy} L${gx + 34},${gy} L${gx + 36},${gy + 10} L${gx + 31},${gy + 26} Q${gx + 27},${gy + 33} ${gx + 30},${gy + 41} L${gx + 26},${gy + 58} Q${gx + 22},${gy + 65} ${gx + 25},${gy + 72} L${gx + 19},${gy + 98} Q${gx + 16},${gy + 106} ${gx + 6},${gy + 106} L${gx - 12},${gy + 104} Q${gx - 20},${gy + 102} ${gx - 18},${gy + 93} L${gx - 10},${gy + 58} Q${gx - 6},${gy + 34} ${gx - 8},${gy + 16} Z`);
-      B.R(gx - 2, gy, 36, 7, 1, W2, C.main);  
       if (k === 'wood') {
-        for (let i = 0; i < 4; i++) B.D(`M${gx - 4 - i * 2},${gy + 22 + i * 18} Q${gx + 10},${gy + 28 + i * 18} ${gx + 24 - i * 2},${gy + 20 + i * 18}`, C.hid, .35);
-      } else {
-        B.hatch(`M${gx - 2},${gy + 18} L${gx + 24},${gy + 18} L${gx + 14},${gy + 92} L${gx - 10},${gy + 92} Z`, 'd');
-        B.D(`M${gx - 2},${gy + 18} L${gx + 24},${gy + 18} L${gx + 14},${gy + 92} L${gx - 10},${gy + 92} Z`, C.fine, .42);
-        B.Ci(gx + 6, gy + 44, 4.2, W2, C.main); B.screw(gx + 6, gy + 44, 2.2, 'hex');
+        B.P(`M${gx + 2},${gy} L${gx + 28},${gy} L${gx + 28},${gy + 7} Q${gx + 24},${gy + 16} ${gx + 20},${gy + 26} L${gx + 6},${gy + 74} Q${gx + 4},${gy + 82} ${gx - 4},${gy + 82} L${gx - 20},${gy + 78} Q${gx - 26},${gy + 75} ${gx - 24},${gy + 66} L${gx - 4},${gy + 14} Q${gx - 5},${gy + 4} ${gx - 8},${gy + 2} Z`, W1);
+        const wp = `M${gx + 2},${gy + 14} L${gx + 17},${gy + 18} L${gx + 3},${gy + 67} L${gx - 14},${gy + 62} Z`;
+        B.D(wp, C.fine, .48); B.hatch(wp, 'd');
+        B.P(`M${gx - 23},${gy + 72} L${gx + 5},${gy + 79} L${gx + 3},${gy + 84} L${gx - 24},${gy + 77} Z`, W2);
+        B.screw(gx + 2, gy + 42, 2.0, 'slot');
+        B.anchor('grip', gx - 2, gy + 50); return;
       }
-      B.R(gx - 16, gy + 96, 33, 8, 2, W2, C.fine, 'none');
-      B.anchor('grip', gx + 6, gy + 62); return;
+      B.P(`M${gx},${gy} L${gx + 30},${gy} L${gx + 31},${gy + 8} Q${gx + 23},${gy + 14} ${gx + 25},${gy + 22} Q${gx + 26},${gy + 28} ${gx + 20},${gy + 33} Q${gx + 22},${gy + 40} ${gx + 17},${gy + 45} Q${gx + 19},${gy + 52} ${gx + 13},${gy + 59} L${gx + 7},${gy + 74} Q${gx + 5},${gy + 82} ${gx - 4},${gy + 82} L${gx - 22},${gy + 77} Q${gx - 28},${gy + 74} ${gx - 25},${gy + 64} Q${gx - 18},${gy + 42} ${gx - 8},${gy + 22} Q${gx - 3},${gy + 11} ${gx - 6},${gy + 2} Z`, W1);
+      const kp = `M${gx + 4},${gy + 14} Q${gx + 14},${gy + 15} ${gx + 16},${gy + 22} L${gx + 6},${gy + 64} Q${gx + 3},${gy + 72} ${gx - 6},${gy + 70} L${gx - 16},${gy + 67} Q${gx - 20},${gy + 64} ${gx - 18},${gy + 56} L${gx - 6},${gy + 20} Z`;
+      B.D(kp, C.fine, .48);
+      B.P(`M${gx - 24},${gy + 73} L${gx + 6},${gy + 80} L${gx + 4},${gy + 84} L${gx - 25},${gy + 77} Z`, W2);
+      B.screw(gx + 1, gy + 41, 2.0, 'hex');
+      B.anchor('grip', gx - 2, gy + 50); return;
+    }
+    if (k === 'a2') {
+      B.P(`M${gx - 10},${gy - 4} L${gx + 34},${gy} L${gx + 36},${gy + 6} Q${gx + 26},${gy + 12} ${gx + 22},${gy + 24} L${gx + 17},${gy + 34} L${gx + 20},${gy + 38} L${gx + 14},${gy + 43} L${gx - 1},${gy + 76} Q${gx - 4},${gy + 82} ${gx - 11},${gy + 79} L${gx - 31},${gy + 69} Q${gx - 36},${gy + 66} ${gx - 33},${gy + 59} Q${gx - 20},${gy + 36} ${gx - 8},${gy + 15} Q${gx - 5},${gy + 4} ${gx - 12},${gy + 1} Z`, W1);
+      const panel = `M${gx + 3},${gy + 14} L${gx + 16},${gy + 20} L${gx - 7},${gy + 67} L${gx - 23},${gy + 59} Z`;
+      B.D(panel, C.fine, .48); B.hatch(panel, 'd');
+      B.P(`M${gx - 33},${gy + 65} L${gx - 2},${gy + 79} L${gx - 4},${gy + 83} L${gx - 35},${gy + 69} Z`, W2);
+      B.anchor('grip', gx - 4, gy + 50); return;
     }
      
-    B.P(`M${gx},${gy} L${gx + 30},${gy} L${gx + 34},${gy + 7} L${gx + 30},${gy + 22} Q${gx + 26},${gy + 28} ${gx + 28},${gy + 34} L${gx + 24},${gy + 50} Q${gx + 20},${gy + 56} ${gx + 22},${gy + 62} L${gx + 16},${gy + 88} Q${gx + 14},${gy + 95} ${gx + 6},${gy + 95} L${gx - 14},${gy + 95} Q${gx - 22},${gy + 94} ${gx - 21},${gy + 87} L${gx - 7},${gy + 12} Q${gx - 12},${gy + 4} ${gx - 16},${gy + 4} Q${gx - 12},${gy - 3} ${gx},${gy} Z`);
-    if (k === 'skel') { B.R(gx - 6, gy + 22, 16, 22, 5, .5, C.fine); B.R(gx - 11, gy + 52, 16, 24, 5, .5, C.fine); }
-    else if (k === 'rubber') { B.hatch(`M${gx - 3},${gy + 14} L${gx + 25},${gy + 14} L${gx + 13},${gy + 84} L${gx - 13},${gy + 84} Z`, 'd'); B.D(`M${gx - 3},${gy + 14} L${gx + 25},${gy + 14} L${gx + 13},${gy + 84} L${gx - 13},${gy + 84} Z`, C.fine, .4); }
-    else { for (let yy = gy + 16; yy <= gy + 82; yy += 5) B.L(gx - 5 - (yy - gy - 16) * .2, yy, gx + 26 - (yy - gy) * .17, yy, C.hid, .35); }
-    B.R(gx - 17, gy + 86, 30, 8, 2, W2, C.fine, 'none'); B.screw(gx - 8, gy + 90, 2.2, 'slot');
-    B.anchor('grip', gx + 4, gy + 62);
+    const isSteep = pid === 'gp_k2' || pid === 'qbz_grip_std';
+    const rdx = isSteep ? -16 : k === 'rubber' ? -24 : -22;
+    const fdx = isSteep ? 10 : 4;
+    B.P(`M${gx - 8},${gy - 3} L${gx + 32},${gy} L${gx + 34},${gy + 6} Q${gx + 25},${gy + 11} ${gx + 21},${gy + 22} L${gx + fdx},${gy + 75} Q${gx + fdx - 2},${gy + 81} ${gx + fdx - 10},${gy + 79} L${gx + rdx},${gy + 72} Q${gx + rdx - 6},${gy + 69} ${gx + rdx - 3},${gy + 61} Q${gx - 14},${gy + 38} ${gx - 5},${gy + 14} Q${gx - 4},${gy + 4} ${gx - 10},${gy + 1} Z`, W1);
+    const panel = `M${gx + 2},${gy + 13} L${gx + 16},${gy + 18} L${gx + fdx - 6},${gy + 67} L${gx + rdx + 5},${gy + 62} Z`;
+    B.D(panel, C.fine, .48);
+    if (k === 'skel') {
+      B.P(`M${gx},${gy + 21} L${gx + 10},${gy + 24} L${gx + 4},${gy + 40} L${gx - 6},${gy + 37} Z`, W2);
+      B.P(`M${gx - 8},${gy + 44} L${gx + 2},${gy + 47} L${gx - 4},${gy + 63} L${gx + rdx + 8},${gy + 60} Z`, W2);
+    } else if (k === 'rubber') {
+      B.hatch(panel, 'd');
+      B.D(`M${gx + 18},${gy + 26} Q${gx + 12},${gy + 30} ${gx + 14},${gy + 35} Q${gx + 8},${gy + 40} ${gx + 10},${gy + 46}`, C.fine, .45);
+    } else if (isSteep) {
+      for (let i = 0; i < 6; i++) {
+        const yy = gy + 22 + i * 7.8;
+        B.L(gx - 2 + rdx * (i / 10), yy, gx + 12 + fdx * (i / 12), yy + 1.5, C.fine, .42);
+      }
+    } else {
+      B.hatch(panel, 'd');
+    }
+    B.P(`M${gx + rdx - 2},${gy + 69} L${gx + fdx - 6},${gy + 78} L${gx + fdx - 8},${gy + 83} L${gx + rdx - 4},${gy + 74} Z`, W2);
+    B.anchor('grip', gx - 2, gy + 50);
   }
 
    
-  function drawStock(B, sx, sy, v, sys) {
-    const k = (v && v.k) || 'ctr';
-    const tube = len => { B.R(sx - len, sy - 14, len - 12, 28, 2, W1); B.P(`M${sx - 12},${sy - 16} L${sx},${sy - 16} L${sx},${sy + 16} L${sx - 12},${sy + 16} Z`); for (let y = sy - 12; y <= sy + 12; y += 6) B.L(sx - 12, y, sx - 4, y, C.fine, .45); };
+  function drawStock(B, sx, sy, v, sys, artId) {
+    const k = (v && v.k) || 'ctr', pid = (v && v._id) || '';
+    const tube = len => {
+       
+      B.R(sx - len, sy - 13.5, len - 11, 27, 1.5, W1);
+      B.L(sx - len, sy + 9, sx - 12, sy + 9, C.fine, .45);
+      B.P(`M${sx - 11},${sy - 16.5} L${sx - 2},${sy - 16.5} L${sx - 2},${sy + 16.5} L${sx - 11},${sy + 16.5} Z`, W1);
+      for (let x = sx - 9.2; x <= sx - 3.6; x += 2.8) B.L(x, sy - 16.5, x, sy + 16.5, C.fine, .5);
+      B.R(sx - 2, sy - 15.5, 4, 31, 0.4, W1);
+    };
     let rear = sx;
     if (k === 'cap') {  
-      B.P(`M${sx - 12},${sy - 16} L${sx},${sy - 16} L${sx},${sy + 16} L${sx - 12},${sy + 16} Z`); B.R(sx - 34, sy - 14, 22, 28, 4, W1); B.Ci(sx - 23, sy, 4, .45);
+      B.P(`M${sx - 11},${sy - 16} L${sx},${sy - 16} L${sx},${sy + 16} L${sx - 11},${sy + 16} Z`); B.R(sx - 34, sy - 14, 23, 28, 4, W1); B.Ci(sx - 23, sy, 4, .45);
       rear = sx - 34;
     } else if (k === 'ctr' || k === 'sopmod' || k === 'hydra' || k === 'buffer') {
-      const tLen = k === 'buffer' ? 62 : 52;
-      tube(tLen);
-      const x0 = sx - tLen;
-      B.P(`M${x0},${sy - 17} L${x0 - 140},${sy - 22} Q${x0 - 148},${sy - 22} ${x0 - 148},${sy - 14} L${x0 - 148},${sy + 64} Q${x0 - 148},${sy + 72} ${x0 - 140},${sy + 72} L${x0 - 122},${sy + 72} L${x0 - 32},${sy + 26} L${x0 - 8},${sy + 18} L${x0},${sy + 16} Z`);
-      B.hatch(`M${x0 - 130},${sy + 24} L${x0 - 130},${sy + 60} L${x0 - 116},${sy + 60} L${x0 - 48},${sy + 24} Z`, 'h');
-      B.D(`M${x0 - 130},${sy + 24} L${x0 - 130},${sy + 60} L${x0 - 116},${sy + 60} L${x0 - 48},${sy + 24} Z`, C.fine, .5);
-      if (k === 'sopmod') { B.R(x0 - 134, sy - 19.5, 120, 16, 7, W2, C.main); B.Ci(x0 - 126, sy - 11.5, 4.4, .45); }
-      else if (k === 'hydra') { B.P(`M${x0 - 132},${sy - 22} L${x0 - 26},${sy - 20} L${x0 - 26},${sy - 32} L${x0 - 132},${sy - 34} Z`, W2); B.R(x0 - 82, sy - 22, 6, 4, 1, .45, C.fine); B.R(x0 - 114, sy - 22, 6, 4, 1, .45, C.fine); B.R(x0 - 96, sy + 4, 34, 12, 6, .45, C.fine); }
-      else {
-        B.L(x0 - 134, sy - 10, x0 - 20, sy - 9, C.fine, .45);
-        B.R(x0 - 104, sy + 4, 42, 10, 4, .45, C.fine);  
-      }
-      B.R(x0 - 158, sy - 26, 11, 100, 3.5, W1); for (let y = sy - 20; y <= sy + 66; y += 5) B.L(x0 - 156, y, x0 - 149, y, C.fine, .42);
-      B.Ci(x0 - 124, sy + 52, 5.2, W2, C.main); B.Ci(x0 - 124, sy + 52, 2.4, .45);
-      B.D(`M${x0 - 20},${sy + 16} L${x0 - 6},${sy + 28} L${x0 + 2},${sy + 28} L${x0 - 2},${sy + 19}`, C.main, W2);
-      B.H(x0 - 124, sy - 11, sx - 12, sy - 11); B.H(x0 - 124, sy + 11, sx - 12, sy + 11);
-      if (k === 'buffer') {
+      if (sys === 'SHOT' && k === 'ctr') {
          
-        B.P(`M${sx - 18},${sy - 20} L${sx + 2},${sy - 20} L${sx + 2},${sy + 22} L${sx - 18},${sy + 22} Z`, W1);
-        B.Ci(sx - 8, sy + 1, 5.2, W2, C.main); B.screw(sx - 8, sy + 1, 2.4, 'pin');
-      }
-      rear = x0 - 158;
-    } else if (k === 'fixed' || k === 'wood') {
-      const L = 248, wood = k === 'wood';
-      B.P(`M${sx},${sy - 16} L${sx - L + 20},${sy - 8} Q${sx - L},${sy - 6} ${sx - L},${sy + 4} L${sx - L},${sy + 76} Q${sx - L},${sy + 82} ${sx - L + 8},${sy + 81} L${sx - 44},${sy + 32} L${sx},${sy + 24} Z`);
-      B.R(sx - L - 9, sy - 10, 10, 93, 3, W1);
-      if (wood) { for (let i = 0; i < 4; i++) B.D(`M${sx - 20},${sy - 6 + i * 7} Q${sx - L / 2},${sy + 6 + i * 10} ${sx - L + 14},${sy + 10 + i * 14}`, C.hid, .35); B.screw(sx - 42, sy + 4, 2.4, 'slot'); B.Ci(sx - L + 34, sy + 48, 4.5, W2, C.main); }
-      else { B.L(sx - L + 20, sy + 12, sx - 24, sy + 6, C.fine, .45); B.Ci(sx - L + 40, sy + 30, 5, W2, C.main); }
-      rear = sx - L - 9;
-    } else if (k === 'fold' || k === 'scar') {
-      B.P(`M${sx},${sy - 16} L${sx + 6},${sy - 16} L${sx + 6},${sy + 18} L${sx},${sy + 18} Z`, W1); B.Ci(sx - 6, sy + 1, 5, W1, C.main);
-      B.P(`M${sx - 10},${sy - 14} L${sx - 200},${sy - 18} Q${sx - 210},${sy - 18} ${sx - 210},${sy - 8} L${sx - 210},${sy + 54} Q${sx - 210},${sy + 60} ${sx - 202},${sy + 60} L${sx - 176},${sy + 60} L${sx - 60},${sy + 22} L${sx - 10},${sy + 16} Z`);
-      B.R(sx - 186, sy - 4, 120, 14, 7, .5, C.fine);
-      if (k === 'scar') { B.P(`M${sx - 180},${sy - 18} L${sx - 70},${sy - 16} L${sx - 70},${sy - 28} L${sx - 180},${sy - 30} Z`, W2); B.R(sx - 150, sy + 20, 60, 10, 5, .45, C.fine); }
-      B.R(sx - 220, sy - 22, 10, 86, 3.5, W1); for (let y = sy - 16; y <= sy + 56; y += 6) B.L(sx - 218, y, sx - 212, y, C.fine, .4);
-      rear = sx - 220;
-    } else if (k === 'skel' || k === 'wire') {
-      B.P(`M${sx},${sy - 14} L${sx + 4},${sy - 14} L${sx + 4},${sy + 16} L${sx},${sy + 16} Z`, W1);
-      const L = k === 'wire' ? 210 : 230, r = k === 'wire' ? 3 : 5;
-      B.P(`M${sx},${sy - 12} L${sx - L},${sy - 14} L${sx - L},${sy - 14 + r * 2} L${sx},${sy - 12 + r * 2} Z`, W2);
-      B.P(`M${sx},${sy + 12} L${sx - L},${sy + 40} L${sx - L},${sy + 40 + r * 2} L${sx},${sy + 12 + r * 2} Z`, W2);
-      B.P(`M${sx - L - 8},${sy - 22} L${sx - L + 4},${sy - 22} L${sx - L + 4},${sy + 58} L${sx - L - 8},${sy + 58} Z`);
-      for (let y = sy - 16; y <= sy + 52; y += 6) B.L(sx - L - 6, y, sx - L + 2, y, C.fine, .4);
-      rear = sx - L - 8;
-    } else if (k === 'prec' || k === 'thumbhole') {
-      const L = k === 'prec' ? 290 : 280;
-      if (k === 'prec') {
-        B.P(`M${sx},${sy - 16} L${sx - L + 16},${sy - 16} L${sx - L + 16},${sy + 20} L${sx - 70},${sy + 20} L${sx - 40},${sy + 40} L${sx - 40},${sy + 56} L${sx},${sy + 30} Z`);
-        B.P(`M${sx - L + 60},${sy - 16} L${sx - 70},${sy - 16} L${sx - 70},${sy - 34} L${sx - L + 60},${sy - 34} Z`, W1);
-        [sx - L + 90, sx - 100].forEach(x => { B.R(x - 3, sy - 16, 6, 4, 1, .45, C.fine); B.screw(x, sy - 25, 2.2, 'hex'); });
-        B.R(sx - L + 40, sy + 20, 40, 10, 2, W2, C.main); B.P(`M${sx - L + 52},${sy + 30} L${sx - L + 68},${sy + 30} L${sx - L + 66},${sy + 70} L${sx - L + 54},${sy + 70} Z`, W2);
-        B.R(sx - L - 2, sy - 26, 18, 100, 3, W1); for (let y = sy - 20; y <= sy + 68; y += 6) B.L(sx - L, y, sx - L + 14, y, C.fine, .4);
-        B.R(sx - 160, sy - 8, 80, 18, 9, .45, C.fine);
-        rear = sx - L - 2;
+        B.P(`M${sx},${sy - 11} L${sx - 188},${sy + 14} L${sx - 186},${sy + 28} L${sx},${sy + 4} Z`, W1);
+        B.R(sx - 16, sy - 14, 16, 22, 1.5, W1);  
+         
+        B.P(`M${sx - 68},${sy - 4} L${sx - 162},${sy + 8} L${sx - 166},${sy - 4} Q${sx - 164},${sy - 10} ${sx - 154},${sy - 10} L${sx - 76},${sy - 14} Q${sx - 68},${sy - 13} ${sx - 68},${sy - 4} Z`, W1);
+         
+        B.P(`M${sx - 88},${sy + 14} L${sx - 196},${sy + 12} L${sx - 192},${sy + 82} L${sx - 174},${sy + 80} L${sx - 84},${sy + 24} Z`, W1);
+        B.P(`M${sx - 112},${sy + 24} L${sx - 178},${sy + 23} L${sx - 176},${sy + 64} Z`, W2);
+        B.R(sx - 86, sy + 16, 24, 8, 2, W2, C.main); B.Ci(sx - 66, sy + 20, 2.5, .45, C.fine);
+         
+        B.P(`M${sx - 210},${sy + 4} Q${sx - 202},${sy + 3} ${sx - 196},${sy + 10} L${sx - 191},${sy + 84} Q${sx - 198},${sy + 88} ${sx - 208},${sy + 86} Q${sx - 205},${sy + 44} ${sx - 210},${sy + 4} Z`, W1);
+        for (let yy = sy + 12; yy <= sy + 78; yy += 6.5) B.L(sx - 208, yy, sx - 198, yy, C.fine, .42);
+        rear = sx - 210;
+      } else if (pid === 'qbz_stock_std') {
+         
+        tube(48);
+        const x0 = sx - 48;
+        B.P(`M${x0},${sy - 15} L${x0 - 12},${sy - 17} L${x0 - 138},${sy - 20} Q${x0 - 145},${sy - 20} ${x0 - 145},${sy - 13} L${x0 - 142},${sy + 66} Q${x0 - 141},${sy + 72} ${x0 - 134},${sy + 72} L${x0 - 118},${sy + 72} L${x0 - 22},${sy + 20} L${x0},${sy + 15} Z`, W1);
+         
+        B.L(x0 - 134, sy - 9, x0 - 18, sy - 7, C.fine, .48);
+        B.P(`M${x0 - 122},${sy + 16} L${x0 - 118},${sy + 54} L${x0 - 108},${sy + 54} L${x0 - 44},${sy + 19} L${x0 - 56},${sy + 16} Z`, W2);
+        B.R(x0 - 94, sy + 4, 30, 8, 2, W2, C.main); B.Ci(x0 - 60, sy + 8, 2.4, .45, C.fine);
+        B.R(x0 - 135, sy + 16, 5.5, 22, 1.5, .45, C.fine);  
+         
+        B.P(`M${x0 - 156},${sy - 19} Q${x0 - 158},${sy - 22} ${x0 - 152},${sy - 22} L${x0 - 144},${sy - 20} L${x0 - 141},${sy + 73} L${x0 - 150},${sy + 73} Q${x0 - 154},${sy + 71} ${x0 - 154},${sy + 65} Z`, W1);
+        for (let yy = sy - 14; yy <= sy + 64; yy += 6.5) B.L(x0 - 154, yy, x0 - 146, yy, C.fine, .42);
+        B.H(x0 - 118, sy - 10, sx - 11, sy - 10); B.H(x0 - 118, sy + 10, sx - 11, sy + 10);
+        rear = x0 - 157;
       } else {
-        B.P(`M${sx},${sy - 14} L${sx - L + 30},${sy - 20} Q${sx - L},${sy - 20} ${sx - L},${sy - 4} L${sx - L},${sy + 74} L${sx - L + 30},${sy + 74} L${sx - 140},${sy + 28} L${sx - 90},${sy + 84} L${sx - 60},${sy + 84} L${sx - 70},${sy + 26} L${sx},${sy + 18} Z`);
-        B.P(`M${sx - 210},${sy + 6} L${sx - 150},${sy + 6} L${sx - 120},${sy + 22} L${sx - 196},${sy + 52} Q${sx - 214},${sy + 56} ${sx - 214},${sy + 40} Z`, W2);
-        B.R(sx - L - 8, sy - 22, 9, 98, 3, W1);
-        for (let i = 0; i < 3; i++) B.D(`M${sx - 20},${sy - 6 + i * 6} Q${sx - 140},${sy - 4 + i * 6} ${sx - L + 20},${sy - 10 + i * 6}`, C.hid, .35);
+        const tLen = k === 'buffer' ? 62 : 54;
+        tube(tLen);
+        const x0 = sx - tLen;
+         
+        B.P(`M${x0},${sy - 15} L${x0 - 10},${sy - 16} L${x0 - 142},${sy - 23} Q${x0 - 149},${sy - 23} ${x0 - 149},${sy - 15} L${x0 - 140},${sy + 68} Q${x0 - 139},${sy + 74} ${x0 - 132},${sy + 74} L${x0 - 116},${sy + 74} L${x0 - 18},${sy + 19} L${x0},${sy + 16} Z`);
+         
+        B.P(`M${x0 - 126},${sy + 9} L${x0 - 119},${sy + 58} L${x0 - 111},${sy + 58} L${x0 - 34},${sy + 15} L${x0 - 44},${sy + 9} Z`, W2);
+        B.P(`M${x0 - 112},${sy + 21} L${x0 - 59},${sy + 11} L${x0 - 55},${sy + 18} L${x0 - 108},${sy + 29} Z`, W2);
+        for (let i = 0; i < 4; i++) B.L(x0 - 108 + i * 3, sy + 22 - i * 0.7, x0 - 105 + i * 3, sy + 27 - i * 0.7, C.fine, .42);
+        B.Ci(x0 - 52, sy + 14.5, 2.8, W2, C.main); B.Ci(x0 - 52, sy + 14.5, 1.1, .4);
+         
+        if (k === 'sopmod') {
+          B.R(x0 - 136, sy - 20.5, 118, 17, 7, W2, C.main); B.Ci(x0 - 126, sy - 12, 4.4, .45);
+        } else if (k === 'hydra') {
+          B.P(`M${x0 - 132},${sy - 22} L${x0 - 26},${sy - 20} L${x0 - 26},${sy - 32} L${x0 - 132},${sy - 34} Z`, W2);
+          B.R(x0 - 82, sy - 22, 6, 4, 1, .45, C.fine); B.R(x0 - 114, sy - 22, 6, 4, 1, .45, C.fine);
+        } else {
+          B.L(x0 - 138, sy - 6, x0 - 16, sy - 5, C.fine, .45);
+          B.R(x0 - 108, sy - 9, 32, 3.2, 1.4, .45, C.fine);
+          B.R(x0 - 137, sy - 13, 6, 11, 1.2, .45, C.fine);  
+        }
+         
+        B.P(`M${x0 - 159},${sy - 24} Q${x0 - 161},${sy - 27} ${x0 - 156},${sy - 27} L${x0 - 147},${sy - 26} L${x0 - 138},${sy + 76} L${x0 - 148},${sy + 76} Q${x0 - 151},${sy + 75} ${x0 - 151},${sy + 70} Z`, W1);
+        B.L(x0 - 153, sy - 20, x0 - 145, sy + 69, C.fine, .45);
+        B.Ci(x0 - 145, sy - 14, 1.8, .4, C.fine);
+        B.Ci(x0 - 136, sy + 64, 1.8, .4, C.fine);
+         
+        B.L(x0 - 120, sy + 66, x0 - 30, sy + 18, C.fine, .42);
+        B.P(`M${x0 - 127},${sy + 38} L${x0 - 132},${sy + 14} L${x0 - 126},${sy + 14} L${x0 - 121},${sy + 38} Z`, W2);
+        B.H(x0 - 124, sy - 10.5, sx - 11, sy - 10.5); B.H(x0 - 124, sy + 10.5, sx - 11, sy + 10.5);
+        if (k === 'buffer') {
+          B.P(`M${sx - 18},${sy - 20} L${sx + 2},${sy - 20} L${sx + 2},${sy + 22} L${sx - 18},${sy + 22} Z`, W1);
+          B.Ci(sx - 8, sy + 1, 5.2, W2, C.main); B.screw(sx - 8, sy + 1, 2.4, 'pin');
+        }
+        rear = x0 - 160;
+      }
+    } else if (k === 'fixed' || k === 'wood') {
+      if (pid === 'ks_stock_wood' || (sys === 'SHOT' && k === 'wood')) {
+         
+        const L = 236, extF = sys === 'SHOT' ? 54 : 0;
+        B.P(`M${sx},${sy - 14} L${sx - 24},${sy - 10} L${sx - 56},${sy - 2} L${sx - L + 16},${sy + 6} Q${sx - L},${sy + 8} ${sx - L},${sy + 18} L${sx - L},${sy + 92} Q${sx - L},${sy + 100} ${sx - L + 12},${sy + 99} L${sx - 86},${sy + 66} Q${sx - 52},${sy + 56} ${sx - 34},${sy + 60} L${sx - 16},${sy + 64} Q${sx - 4},${sy + 64} ${sx + 4},${sy + 52} L${sx + extF},${sy + 24} L${sx},${sy + 22} Z`, W1);
+         
+        const ck = `M${sx - 28},${sy + 14} L${sx + Math.max(0, extF - 16)},${sy + 22} L${sx - 8},${sy + 52} L${sx - 38},${sy + 44} Z`;
+        B.hatch(ck, 'k'); B.D(ck, C.fine, .48);
+         
+        B.P(`M${sx - L - 14},${sy + 6} Q${sx - L - 17},${sy + 52} ${sx - L - 14},${sy + 100} L${sx - L},${sy + 100} L${sx - L},${sy + 6} Z`, W1);
+        B.L(sx - L - 6, sy + 7, sx - L - 6, sy + 99, C.fine, .48);
+        for (let yy = sy + 14; yy <= sy + 92; yy += 6.5) B.L(sx - L - 14, yy, sx - L - 7, yy, C.fine, .4);
+        B.R(sx - L + 34, sy + 68, 16, 6, 2, W2, C.main); B.Ci(sx - L + 42, sy + 77, 4.2, W2, C.main);
+        for (let i = 0; i < 4; i++) B.D(`M${sx - 44},${sy + 8 + i * 7} Q${sx - 134},${sy + 16 + i * 10} ${sx - L + 12},${sy + 22 + i * 16}`, C.hid, .38);
+        rear = sx - L - 15;
+      } else if (artId === 'RPK-49' && k === 'wood') {
+         
+        const L = 216;
+        B.P(`M${sx - 14},${sy - 15} L${sx + 2},${sy - 15} L${sx + 2},${sy + 20} L${sx - 14},${sy + 20} Z`, W1);
+        B.Ci(sx - 6, sy + 2, 4, W2, C.main);
+        B.P(`M${sx - 14},${sy - 13} L${sx - L + 12},${sy - 12} Q${sx - L},${sy - 12} ${sx - L},${sy - 2} L${sx - L},${sy + 68} Q${sx - L},${sy + 76} ${sx - L + 14},${sy + 74} Q${sx - L + 52},${sy + 50} ${sx - L + 86},${sy + 62} Q${sx - L + 104},${sy + 68} ${sx - 104},${sy + 50} Q${sx - 72},${sy + 30} ${sx - 30},${sy + 20} L${sx - 14},${sy + 18} Z`, W1);
+        B.L(sx - L + 16, sy + 4, sx - 28, sy + 2, C.fine, .48);
+        B.R(sx - L + 22, sy + 44, 18, 6.5, 2, W2, C.main);
+        B.P(`M${sx - L - 9},${sy - 12} L${sx - L},${sy - 12} L${sx - L},${sy + 74} L${sx - L - 9},${sy + 74} Q${sx - L - 11},${sy + 72} ${sx - L - 11},${sy + 66} L${sx - L - 11},${sy - 6} Z`, W1);
+        for (let y = sy - 6; y <= sy + 66; y += 6) B.L(sx - L - 10, y, sx - L - 3, y, C.fine, .42);
+        rear = sx - L - 11;
+      } else {
+         
+        const L = 216, wood = k === 'wood';
+        B.P(`M${sx},${sy - 14} L${sx - 24},${sy - 13} L${sx - 36},${sy - 5} L${sx - L + 14},${sy - 2} Q${sx - L},${sy - 1} ${sx - L},${sy + 8} L${sx - L},${sy + 68} Q${sx - L},${sy + 75} ${sx - L + 10},${sy + 74} L${sx - 140},${sy + 50} Q${sx - 86},${sy + 34} ${sx - 34},${sy + 23} L${sx},${sy + 21} Z`, W1);
+        B.P(`M${sx - L - 8},${sy - 2} Q${sx - L - 10},${sy + 36} ${sx - L - 8},${sy + 74} L${sx - L},${sy + 74} L${sx - L},${sy - 2} Z`, W1);
+        B.screw(sx - L - 4, sy + 9, 1.8, 'slot'); B.screw(sx - L - 4, sy + 63, 1.8, 'slot');
+        if (wood) {
+          B.L(sx - 24, sy - 13, sx - 24, sy + 4, C.fine, .45);
+          B.screw(sx - 13, sy - 4, 2, 'slot');
+          B.R(sx - L + 30, sy + 46, 15, 6.5, 2, W2, C.main);
+          B.Ci(sx - L + 37.5, sy + 55, 3.8, W2, C.main);
+          for (let i = 0; i < 4; i++) B.D(`M${sx - 32},${sy + 2 + i * 5.5} Q${sx - L * .54},${sy + 9 + i * 8} ${sx - L + 10},${sy + 11 + i * 13}`, C.hid, .38);
+        } else {
+          B.D(`M${sx - L + 18},${sy + 11} L${sx - 30},${sy + 5}`, C.fine, .48);
+          B.R(sx - L + 24, sy + 42, 20, 8, 4, .45, C.fine);
+        }
+        rear = sx - L - 9;
+      }
+    } else if (k === 'fold' || k === 'scar') {
+      if (k === 'fold' && sys === 'VECTOR') {
+         
+        B.P(`M${sx - 14},${sy - 12} L${sx + 2},${sy - 12} L${sx + 2},${sy + 12} L${sx - 14},${sy + 12} Z`, W1);
+        B.Ci(sx - 6, sy, 3.8, W2, C.main); B.R(sx - 10, sy - 16, 7, 4, 1, W2, C.main);
+        B.P(`M${sx - 14},${sy - 11} L${sx - 158},${sy - 11} L${sx - 164},${sy - 13} L${sx - 164},${sy + 42} L${sx - 154},${sy + 42} L${sx - 140},${sy + 20} L${sx - 40},${sy + 8} L${sx - 14},${sy + 8} Z`, W1);
+        B.P(`M${sx - 144},${sy} L${sx - 48},${sy} L${sx - 134},${sy + 14} Z`, W2);
+        B.L(sx - 152, sy - 5, sx - 20, sy - 5, C.fine, .45);
+        B.P(`M${sx - 174},${sy - 15} L${sx - 164},${sy - 13} L${sx - 164},${sy + 44} L${sx - 171},${sy + 46} Q${sx - 175},${sy + 44} ${sx - 174},${sy + 38} Z`, W1);
+        for (let yy = sy - 8; yy <= sy + 38; yy += 6) B.L(sx - 173, yy, sx - 166, yy, C.fine, .42);
+        rear = sx - 174;
+      } else if (k === 'fold') {
+        const smg = sys === 'SMG' || sys === 'MP7' || sys === 'VECTOR';
+        if (smg) {
+          B.P(`M${sx - 14},${sy - 13} L${sx + 2},${sy - 13} L${sx + 2},${sy + 13} L${sx - 14},${sy + 13} Z`, W1);
+          B.Ci(sx - 6, sy, 3.8, W2, C.main); B.screw(sx - 6, sy, 1.8, 'pin');
+          B.P(`M${sx - 14},${sy - 11} L${sx - 156},${sy - 11} L${sx - 156},${sy - 4} L${sx - 14},${sy - 4} Z`, W1);
+          B.P(`M${sx - 14},${sy + 7} L${sx - 154},${sy + 36} L${sx - 156},${sy + 29} L${sx - 14},${sy + 1} Z`, W1);
+          B.L(sx - 84, sy - 4, sx - 84, sy + 18, C.main, 2.2);
+          B.P(`M${sx - 165},${sy - 14} L${sx - 155},${sy - 14} L${sx - 155},${sy + 44} L${sx - 165},${sy + 44} Q${sx - 167},${sy + 42} ${sx - 167},${sy + 38} L${sx - 167},${sy - 10} Z`, W1);
+          for (let y = sy - 9; y <= sy + 39; y += 6) B.L(sx - 166, y, sx - 159, y, C.fine, .42);
+          rear = sx - 167;
+        } else {
+           
+          B.P(`M${sx - 18},${sy - 16} L${sx + 2},${sy - 16} L${sx + 2},${sy + 18} L${sx - 18},${sy + 18} Z`, W1);
+          B.Ci(sx - 8, sy + 1, 4.5, W2, C.main); B.screw(sx - 8, sy + 1, 2, 'pin');
+          B.R(sx - 78, sy - 13, 60, 26, 1, W1);
+          B.L(sx - 78, sy + 8, sx - 18, sy + 8, C.fine, .42);
+          B.P(`M${sx - 78},${sy - 14} L${sx - 208},${sy - 16} Q${sx - 216},${sy - 16} ${sx - 216},${sy - 8} L${sx - 216},${sy + 58} Q${sx - 216},${sy + 64} ${sx - 208},${sy + 64} L${sx - 190},${sy + 64} L${sx - 166},${sy + 26} L${sx - 110},${sy + 24} L${sx - 86},${sy + 14} L${sx - 78},${sy + 14} Z`, W1);
+          B.D(`M${sx - 102},${sy - 14} L${sx - 108},${sy + 10} L${sx - 196},${sy + 10}`, C.fine, .5);
+          B.R(sx - 144, sy + 12, 24, 6, 1.5, W2, C.main);
+          B.P(`M${sx - 201},${sy + 20} L${sx - 189},${sy + 20} L${sx - 196},${sy + 50} L${sx - 206},${sy + 50} Z`, W2);
+          B.P(`M${sx - 226},${sy - 18} L${sx - 215},${sy - 18} L${sx - 215},${sy + 66} L${sx - 226},${sy + 66} Q${sx - 229},${sy + 64} ${sx - 229},${sy + 60} L${sx - 229},${sy - 12} Z`, W1);
+          for (let y = sy - 12; y <= sy + 60; y += 6) B.L(sx - 229, y, sx - 222, y, C.fine, .45);
+          rear = sx - 229;
+        }
+      } else {
+         
+        const yU = sy - 18, yB = sy + 30;
+        B.P(`M${sx - 20},${yU} L${sx + 2},${yU} L${sx + 2},${yB + 2} L${sx - 20},${yB + 2} Z`, W1);
+        B.L(sx - 10, yU, sx - 10, yB + 2, C.fine, .5);
+        B.Ci(sx - 22, sy + 2, 2.8, W2, C.main);
+         
+        B.P(`M${sx - 20},${yU + 4} L${sx - 174},${yU + 2} L${sx - 170},${sy + 86} L${sx - 154},${sy + 84} L${sx - 84},${yB} L${sx - 20},${yB} Z`, W1);
+         
+        for (let i = 0; i < 7; i++) {
+          const t = 0.42 + (i / 6) * 0.49;
+          const rx = sx - 84 - t * 70, ry = yB + t * 54;
+          B.P(`M${rx.toFixed(1)},${ry.toFixed(1)} L${(rx + 4.2).toFixed(1)},${(ry + 3.2).toFixed(1)} Q${(rx + 5.0).toFixed(1)},${(ry + 5.4).toFixed(1)} ${(rx + 2.4).toFixed(1)},${(ry + 6.4).toFixed(1)} L${(rx - 2.2).toFixed(1)},${(ry + 3.0).toFixed(1)} Z`, W2);
+        }
+        B.L(sx - 168, sy + 6, sx - 20, sy + 6, C.fine, .48);
+        B.P(`M${sx - 86},${yB - 14} L${sx - 56},${yB - 14} L${sx - 56},${yB - 4} L${sx - 86},${yB - 4} Z`, W2);
+         
+        B.P(`M${sx - 20},${yU + 1} L${sx - 86},${yU - 6} L${sx - 146},${yU + 2} Q${sx - 154},${yU + 4} ${sx - 154},${yU + 11} L${sx - 154},${sy + 6} L${sx - 20},${sy + 6} Z`, W1);
+        B.P(`M${sx - 152},${yU + 4} Q${sx - 142},${yU + 2} ${sx - 139},${yU + 11} L${sx - 149},${yU + 14} Z`, W2);
+        B.Ci(sx - 143, sy + 2, 3.6, W2, C.fine);
+        B.Ci(sx - 152, sy + 14, 2.0, .45, C.fine);
+         
+        B.P(`M${sx - 188},${yU - 2} Q${sx - 180},${yU - 3} ${sx - 174},${yU + 2} L${sx - 170},${sy + 88} Q${sx - 176},${sy + 93} ${sx - 187},${sy + 93} Q${sx - 181},${sy + 42} ${sx - 188},${yU - 2} Z`, W1);
+        B.Ci(sx - 165, sy + 36, 2.2, .45, C.fine);
+        rear = sx - 188;
+      }
+    } else if (k === 'skel' || k === 'wire') {
+      if (pid === 'pis_brace_fold') {
+         
+        const L = 148;
+        B.R(sx - 12, sy - 7, 16, 15, 1.5, W1);  
+        B.Ci(sx - 4, sy, 2.5, W2, C.main);
+        B.R(sx - L, sy - 4.5, L + (sys === 'PISTOL' ? 56 : 0), 5.5, 1, W1, C.main, C.bg);
+        B.R(sx - L, sy + 3.5, L - 10, 3.5, .8, W2, C.fine, C.bg);
+        for (let x = sx - L + 22; x < sx - 16; x += 24) B.L(x, sy - 4.5, x, sy + 1, C.fine, .42);
+         
+        B.P(`M${sx - L - 12},${sy - 14} L${sx - L},${sy - 12} L${sx - L},${sy + 48} L${sx - L - 8},${sy + 50} Q${sx - L - 13},${sy + 48} ${sx - L - 12},${sy + 40} Z`, W1);
+        B.R(sx - L - 9, sy + 6, 4.5, 26, 1.5, .45, C.fine);
+        rear = sx - L - 13;
+      } else if (k === 'wire') {
+         
+        const smg = sys === 'SMG' || sys === 'MP7' || sys === 'VECTOR';
+        const L = smg ? 156 : 174, padBot = smg ? 42 : 52;
+        B.P(`M${sx - 10},${sy - 12} L${sx + 2},${sy - 12} L${sx + 2},${sy + 14} L${sx - 10},${sy + 14} Z`, W1);
+        B.screw(sx - 4, sy + 1, 2, 'pin');
+        B.R(sx - L, sy - 6, L - 10, 7, 1.2, W1, C.main, C.bg);
+        for (let x = sx - L + 18; x < sx - 22; x += 22) B.L(x, sy - 6, x, sy - 1.5, C.fine, .45);
+        B.R(sx - L, sy + 5.5, L - 10, 4, 1, W2, C.fine, C.bg);
+        B.P(`M${sx - L - 8},${sy - 12} Q${sx - L - 11},${sy - 15} ${sx - L - 5},${sy - 15} L${sx - L},${sy - 12} L${sx - L},${sy + padBot - 4} Q${sx - L - 2},${sy + padBot} ${sx - L - 7},${sy + padBot} L${sx - L - 11},${sy + padBot - 3} Z`, W1);
+        for (let y = sy - 8; y <= sy + padBot - 6; y += 6.5) B.L(sx - L - 10, y, sx - L - 4, y, C.fine, .4);
+        rear = sx - L - 11;
+      } else {
+         
+        const L = 212;
+        B.P(`M${sx - 12},${sy - 16} L${sx + 3},${sy - 16} L${sx + 3},${sy + 18} L${sx - 12},${sy + 18} Z`, W1);
+        B.Ci(sx - 4, sy + 1, 4.2, W2, C.main);
+        B.P(`M${sx - 12},${sy - 12} L${sx - L},${sy - 14} L${sx - L},${sy - 6} L${sx - 12},${sy - 4} Z`, W1);
+        B.P(`M${sx - 12},${sy + 10} L${sx - L},${sy + 48} L${sx - L},${sy + 55} L${sx - 12},${sy + 17} Z`, W1);
+        B.L(sx - L * .52, sy - 6, sx - L * .52, sy + 28, C.main, 2.2);
+        B.P(`M${sx - L - 9},${sy - 20} L${sx - L + 1},${sy - 20} L${sx - L + 1},${sy + 62} L${sx - L - 9},${sy + 62} Z`, W1);
+        for (let y = sy - 14; y <= sy + 56; y += 6) B.L(sx - L - 7, y, sx - L - 1, y, C.fine, .42);
+        rear = sx - L - 9;
+      }
+    } else if (k === 'prec' || k === 'thumbhole') {
+      if (k === 'prec') {
+        const L = 276, isAx = artId === 'AXMC-49';
+         
+        B.P(`M${sx - 16},${sy - 17} L${sx + 2},${sy - 17} L${sx + 2},${sy + 26} L${sx - 16},${sy + 26} Z`, W1);
+        B.Ci(sx - 7, sy - 6, 3.2, W2, C.main); B.Ci(sx - 7, sy + 14, 3.2, W2, C.main);
+        if (isAx) {
+           
+          B.P(`M${sx - 16},${sy - 15} L${sx - L + 18},${sy - 15} L${sx - L + 18},${sy + 74} L${sx - L + 52},${sy + 74} L${sx - L + 68},${sy + 56} L${sx - 84},${sy + 56} L${sx - 44},${sy + 32} L${sx - 16},${sy + 26} Z`, W1);
+           
+          B.P(`M${sx - L + 48},${sy + 2} L${sx - 92},${sy + 2} Q${sx - 80},${sy + 2} ${sx - 84},${sy + 14} L${sx - 96},${sy + 38} Q${sx - 100},${sy + 44} ${sx - 110},${sy + 44} L${sx - L + 48},${sy + 44} Q${sx - L + 38},${sy + 44} ${sx - L + 38},${sy + 34} L${sx - L + 38},${sy + 12} Q${sx - L + 38},${sy + 2} ${sx - L + 48},${sy + 2} Z`, W1);
+           
+          [sx - L + 86, sx - 116].forEach(px => { B.R(px - 3.5, sy - 22, 7, 7, .8, W2, C.main); B.screw(px, sy - 10, 2.2, 'hex'); });
+          B.P(`M${sx - L + 56},${sy - 22} L${sx - 86},${sy - 22} L${sx - 92},${sy - 34} L${sx - L + 64},${sy - 35} Z`, W1);
+           
+          B.R(sx - L + 10, sy - 18, 8, 94, 1, W2, C.main);
+          B.P(`M${sx - L - 6},${sy - 20} Q${sx - L + 2},${sy - 21} ${sx - L + 10},${sy - 18} L${sx - L + 10},${sy + 76} Q${sx - L + 2},${sy + 79} ${sx - L - 6},${sy + 77} Z`, W1);
+          for (let yy = sy - 14; yy <= sy + 70; yy += 6.5) B.L(sx - L - 5, yy, sx - L + 4, yy, C.fine, .4);
+          rear = sx - L - 6;
+        } else {
+           
+          B.P(`M${sx - 16},${sy - 15} L${sx - L + 16},${sy - 15} L${sx - L + 16},${sy + 74} L${sx - L + 44},${sy + 74} L${sx - L + 62},${sy + 54} L${sx - 112},${sy + 48} L${sx - 34},${sy + 24} L${sx - 16},${sy + 24} Z`, W1);
+           
+          B.P(`M${sx - L + 38},${sy + 1} L${sx - 56},${sy + 1} L${sx - 118},${sy + 34} L${sx - L + 38},${sy + 38} Z`, W1);
+           
+          B.P(`M${sx - L + 54},${sy - 15} L${sx - 74},${sy - 15} L${sx - 80},${sy - 32} L${sx - L + 62},${sy - 33} Z`, W1);
+          [sx - L + 84, sx - 104].forEach(px => { B.Ci(px, sy - 8, 5, W2, C.main); B.knurl(px, sy - 8, 2.8, 4.6, 36); });
+           
+          B.R(sx - L + 8, sy - 19, 8, 95, 1, W2, C.main);
+          B.P(`M${sx - L - 7},${sy - 22} L${sx - L + 8},${sy - 20} L${sx - L + 8},${sy + 77} L${sx - L - 7},${sy + 77} Q${sx - L - 10},${sy + 74} ${sx - L - 10},${sy + 68} L${sx - L - 10},${sy - 16} Z`, W1);
+          for (let yy = sy - 15; yy <= sy + 70; yy += 6.5) B.L(sx - L - 9, yy, sx - L + 1, yy, C.fine, .42);
+          rear = sx - L - 10;
+        }
+      } else {
+         
+        const L = 224, extF = sys === 'SVD' ? 76 : 0;
+        const gR = sx + extF - 8, gL = gR - 26;
+        B.P(`M${sx},${sy - 8} L${sx - 24},${sy - 6} L${sx - 134},${sy - 2} L${sx - L + 14},${sy + 2} Q${sx - L},${sy + 4} ${sx - L},${sy + 14} L${sx - L},${sy + 72} Q${sx - L},${sy + 80} ${sx - L + 10},${sy + 80} L${sx - L + 40},${sy + 74} Q${sx - 128},${sy + 40} ${sx - 72},${sy + 39} L${sx - 48},${sy + 70} Q${sx - 42},${sy + 76} ${sx - 28},${sy + 76} L${gR - 14},${sy + 78} Q${gR - 4},${sy + 78} ${gR - 2},${sy + 66} L${gR + 4},${sy + 22} L${sx + extF},${sy + 19} L${sx},${sy + 19} Z`, W1);
+         
+        B.P(`M${sx - L + 30},${sy + 16} L${sx - 110},${sy + 11} Q${sx - 98},${sy + 11} ${sx - 98},${sy + 22} L${sx - 110},${sy + 31} L${sx - L + 30},${sy + 58} Z`, W1);
+        B.P(`M${sx - 72},${sy + 9} L${gL},${sy + 9} L${gL - 6},${sy + 58} L${sx - 50},${sy + 58} Q${sx - 72},${sy + 34} ${sx - 72},${sy + 9} Z`, W1);
+         
+        B.P(`M${sx - 146},${sy - 3} L${sx - 74},${sy - 5} L${sx - 78},${sy - 17} Q${sx - 110},${sy - 20} ${sx - 142},${sy - 15} Z`, W1);
+        B.R(sx - 118, sy - 5, 14, 10, 1.4, W2, C.main); B.Ci(sx - 111, sy + 1, 2.0, .45, C.fine);
+        B.hatch(`M${gL + 2},${sy + 22} L${gR - 2},${sy + 22} L${gR - 7},${sy + 68} L${gL - 3},${sy + 68} Z`, 'd');
+        B.R(sx - L - 8, sy + 1, 9, 80, 2.2, W1);
+        for (let y = sy + 9; y <= sy + 73; y += 6) B.L(sx - L - 6.5, y, sx - L - 1, y, C.fine, .42);
+        for (let i = 0; i < 3; i++) B.D(`M${sx - 20},${sy + i * 4.5} Q${sx - 112},${sy + 4 + i * 4.5} ${sx - L + 24},${sy + 10 + i * 4.5}`, C.hid, .36);
+        if (sys === 'SVD') B.anchor('grip', (gL + gR) / 2, sy + 46);
         rear = sx - L - 8;
       }
     } else if (k === 'pipe') {  
@@ -2162,72 +2880,296 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
     return rear;
   }
 
+   
+  function drawSideDrum(B, x, y, w, n, kind, id) {
+    const isTwin = kind === 'twin' || n >= 90 || /_(545_95|stanag_100|fal_50)$/.test(id || '');
+    const isPpsh = /ppsh_71/.test(id || '');
+    const cx = x + w / 2;
+    if (isTwin) {
+      const neckH = 14, bw = 54, bh = 88, x0 = cx - bw / 2, y0 = y + neckH;
+      B.P(`M${x + 2},${y - 2} L${x + w - 2},${y - 2} L${x + w},${y0 + 3} L${x},${y0 + 3} Z`, W1);
+      B.L(x + 4, y + 6, x + w - 4, y + 6, C.fine, .45);
+      B.P(`M${x0 + 8},${y0} L${x0 + bw - 8},${y0} Q${x0 + bw},${y0} ${x0 + bw},${y0 + 14} L${x0 + bw},${y0 + bh - 14} Q${x0 + bw},${y0 + bh} ${x0 + bw - 8},${y0 + bh} L${x0 + 8},${y0 + bh} Q${x0},${y0 + bh} ${x0},${y0 + bh - 14} L${x0},${y0 + 14} Q${x0},${y0} ${x0 + 8},${y0} Z`, W1);
+      B.L(cx, y0 + 2, cx, y0 + bh - 2, C.main, .6);
+      B.L(cx - 2.2, y0 + 4, cx - 2.2, y0 + bh - 4, C.fine, .42);
+      B.L(cx + 2.2, y0 + 4, cx + 2.2, y0 + bh - 4, C.fine, .42);
+      for (let i = 1; i <= 4; i++) {
+        const ry = y0 + (bh * i) / 5;
+        B.L(x0 + 3, ry, x0 + bw - 3, ry, C.fine, .45);
+      }
+      B.P(`M${x0 + bw},${y0 + bh * .38} L${x0 + bw + 4.5},${y0 + bh * .41} L${x0 + bw + 4.5},${y0 + bh * .59} L${x0 + bw},${y0 + bh * .62} Z`, W1);
+      B.R(x0 + 8, y0 + 22, 6, bh - 44, 2, .45, C.glass);
+      B.anchor('mag', cx, y0 + bh * .58);
+      return y0 + bh + 4;
+    }
+    const tilt = isPpsh ? 0 : 7;
+    const neckH = 15, bw = Math.max(w + 4, n >= 70 ? 58 : 50), bh = n >= 70 ? 104 : 92;
+    const x0 = cx - bw / 2 + 1, y0 = y + neckH;
+    B.P(`M${x + 2},${y - 2} L${x + w - 2},${y - 2} L${x + w + 2},${y0 + 3} L${x - 2},${y0 + 3} Z`, W1);
+    B.L(x + 4, y + 6, x + w - 4, y + 6, C.fine, .45);
+    const d = (xx, yy) => `${(xx + tilt * ((yy - y0) / bh)).toFixed(1)},${yy.toFixed(1)}`;
+    B.P(`M${d(x0, y0 + 5)} Q${d(x0, y0)} ${d(x0 + 7, y0)} L${d(x0 + bw - 7, y0)} Q${d(x0 + bw, y0)} ${d(x0 + bw, y0 + 5)} L${d(x0 + bw, y0 + bh - 5)} Q${d(x0 + bw, y0 + bh)} ${d(x0 + bw - 7, y0 + bh)} L${d(x0 + 7, y0 + bh)} Q${d(x0, y0 + bh)} ${d(x0, y0 + bh - 5)} Z`, W1);
+    B.P(`M${d(x0 - 3.5, y0 + 3)} L${d(x0 + 1.5, y0 + 3)} L${d(x0 + 1.5, y0 + bh - 3)} L${d(x0 - 3.5, y0 + bh - 3)} Z`, W1);
+    B.P(`M${d(x0 + bw - 1.5, y0 + 3)} L${d(x0 + bw + 3.5, y0 + 3)} L${d(x0 + bw + 3.5, y0 + bh - 3)} L${d(x0 + bw - 1.5, y0 + bh - 3)} Z`, W1);
+    for (let i = 1; i <= 5; i++) {
+      const yy = y0 + (bh * i) / 6;
+      const wFine = i === 1 || i === 5 ? .42 : .52;
+      B.L(x0 + 2 + tilt * (i / 6), yy, x0 + bw - 2 + tilt * (i / 6), yy, i === 3 ? C.main : C.fine, wFine);
+    }
+    const midY = y0 + bh * 0.5;
+    B.P(`M${d(x0 - 5.5, midY - 7)} L${d(x0 + 4, midY - 7)} L${d(x0 + 4, midY + 7)} L${d(x0 - 5.5, midY + 7)} Z`, W2);
+    B.P(`M${d(x0 + bw - 4, midY - 11)} L${d(x0 + bw + 5.5, midY - 9)} L${d(x0 + bw + 5.5, midY + 9)} L${d(x0 + bw - 4, midY + 11)} Z`, W1);
+    B.Ci(x0 + bw + 1 + tilt * 0.5, midY, 2.2, .45, C.fine);
+    B.screw(x0 + bw * .5 + tilt * .16, y0 + bh * .16, 1.8, 'pin');
+    B.screw(x0 + bw * .5 + tilt * .84, y0 + bh * .84, 1.8, 'pin');
+    B.anchor('mag', cx + tilt * .5, midY + 18);
+    return y0 + bh + 4;
+  }
+
   function drawMag(B, m, v, sys) {
+    if (B.g22 && v && v._id && NS._mag22) {
+      const M = NS._mag22, n = v.n || 30;
+      if (v.k === 'drum' && /^mg_(fal_50|545_95|saiga_20|ppsh_71|ak_75)$/.test(v._id)) {
+        if (B.onGun) return drawSideDrum(B, m.x, m.y, m.w, n, /545|fal/.test(v._id) ? 'twin' : 'round', v._id);
+        M.drum(B, m.x, m.y, m.w, n, /545|fal/.test(v._id) ? 'twin' : 'round'); return m.y + 120;
+      }
+      if (v._id === 'mg_stanag_60') { M.quad(B, m.x, m.y, m.w, n); return m.y + 160; }
+    }
     const k = (v && v.k) || 'stanag', n = (v && v.n) || 30;
     const { x, y, w } = m;
     if (k === 'stanag' || k === 'qbz' || k === 'dual' || k === 'box' || k === 'ak' || k === 'smg') {
-      const curve = k === 'ak' ? 1.85 : k === 'qbz' ? 1.25 : k === 'box' || k === 'smg' ? 0.25 : 1;
-      const baseLen = n <= 10 ? 44 : n <= 20 ? 74 : n <= 30 ? (k === 'ak' ? 132 : 112) : n <= 45 ? (k === 'ak' ? 174 : 152) : 194;
+      const curve = k === 'ak' ? 1.85 : k === 'qbz' ? 1.25 : k === 'box' || k === 'smg' ? 0.25 : 0.72;
+      const baseLen = n <= 10 ? 44 : n <= 20 ? 70 : n <= 30 ? (k === 'ak' ? 132 : k === 'stanag' || k === 'dual' ? 98 : 112) : n <= 45 ? (k === 'ak' ? 174 : 148) : 190;
       const len = (k === 'box' ? 1.25 : k === 'smg' ? 1.25 : 1) * baseLen;
-      const bx = 17 * curve * (len / 118), dx2 = bx * 1.12;
-      const ww = w, x2 = x + ww;
+      const bx = 17 * curve * (len / 100), dx2 = bx * 1.04;
+      const ww = (k === 'stanag' || k === 'dual') ? Math.max(w, 50) : w, x2 = x + ww;
       const draw = (ox) => {
-        B.P(`M${x + ox},${y} L${x2 + ox},${y} L${x2 + ox + 4},${y + len * .42} Q${x2 + ox + 9},${y + len * .76} ${x2 + ox + dx2 + 5},${y + len} L${x + ox + bx + 11},${y + len + 13} Q${x + ox + 5},${y + len * .74} ${x + ox + 3},${y + len * .46} Z`);
-        if (k === 'ak') {
+        if (k === 'stanag' || k === 'dual') {
            
-          for (let i = 1; i <= 5; i++) {
-            const t = i / 6;
-            const lx = x + ox + 4 + bx * t * t + 4;
-            const rx = x2 + ox + dx2 * t * t - 3;
-            const ly = y + len * t + 9 * t;
-            const ry = y + len * t;
-            B.D(`M${lx.toFixed(1)},${ly.toFixed(1)} L${rx.toFixed(1)},${ry.toFixed(1)}`, C.fine, .55);
-             
-            const wx = rx - 10, wy = ry - 6;
-            B.R(wx, wy, 6.5, 9, 1.4, .45, C.fine);
+          const lxAt = t => x + ox + bx * (0.28 * t + 0.72 * t * t);
+          const rxAt = t => x2 + ox + dx2 * (0.28 * t + 0.72 * t * t);
+          const lyAt = t => y + len * t + 10 * t;
+          const ryAt = t => y + len * t;
+          B.P(`M${x + ox},${y} L${x2 + ox},${y} Q${rxAt(.5) + 1},${ryAt(.5)} ${rxAt(1)},${ryAt(1)} L${lxAt(1)},${lyAt(1)} Q${lxAt(.5) + 1},${lyAt(.5)} ${x + ox},${y} Z`);
+           
+          B.D(`M${lxAt(.11) + 2},${lyAt(.11)} L${rxAt(.11) - 2},${ryAt(.11)}`, C.fine, .45);
+           
+          const rows = n <= 10 ? 1 : n <= 20 ? 2 : n <= 30 ? 4 : 5;
+          const t0 = 0.14, t1 = 0.85, dt = (t1 - t0) / rows;
+          for (let r = 0; r < rows; r++) {
+            const ta = t0 + r * dt + 0.016, tb = t0 + (r + 1) * dt - 0.022;
+            for (let c = 0; c < 2; c++) {
+              const u0 = c === 0 ? 0.08 : 0.53, u1 = c === 0 ? 0.47 : 0.92;
+              const P2 = (u, t) => [lxAt(t) + (rxAt(t) - lxAt(t)) * u, lyAt(t) + (ryAt(t) - lyAt(t)) * u];
+              const [ax, ay] = P2(u0, ta), [bxp, byp] = P2(u1, ta), [cxp, cyp] = P2(u1, tb), [dxp, dyp] = P2(u0, tb);
+              const qx = (p, q, s) => `${(p[0] + (q[0] - p[0]) * s).toFixed(1)},${(p[1] + (q[1] - p[1]) * s).toFixed(1)}`;
+              const A = [ax, ay], Bp = [bxp, byp], Cp = [cxp, cyp], Dp = [dxp, dyp];
+              B.D(`M${qx(A, Bp, .18)} L${qx(A, Bp, .82)} Q${bxp.toFixed(1)},${byp.toFixed(1)} ${qx(Bp, Cp, .22)} L${qx(Bp, Cp, .78)} Q${cxp.toFixed(1)},${cyp.toFixed(1)} ${qx(Cp, Dp, .18)} L${qx(Cp, Dp, .82)} Q${dxp.toFixed(1)},${dyp.toFixed(1)} ${qx(Dp, A, .22)} L${qx(Dp, A, .78)} Q${ax.toFixed(1)},${ay.toFixed(1)} ${qx(A, Bp, .18)} Z`, C.fine, .58);
+            }
           }
            
-          B.R(x + ox + 3, y - 4, 8, 6, 1, .45, C.fine);
-          B.R(x2 + ox - 11, y - 4, 8, 6, 1, .45, C.fine);
+          const l1 = lxAt(0.92), r1 = rxAt(0.92), ly1 = lyAt(0.92), ry1 = ryAt(0.92);
+          B.D(`M${l1 + 2},${ly1} L${r1 - 2},${ry1}`, C.fine, .45);
+          B.P(`M${lxAt(1) - 1.5},${lyAt(1)} L${rxAt(1) + 2},${ryAt(1)} L${rxAt(1) + 4},${ryAt(1) + 8.5} Q${rxAt(1) + 2.5},${ryAt(1) + 10.5} ${rxAt(1) - 0.5},${ryAt(1) + 10.5} L${lxAt(1) - 0.5},${lyAt(1) + 9} Q${lxAt(1) - 3},${lyAt(1) + 7} ${lxAt(1) - 1.5},${lyAt(1)} Z`, W1);
+          B.D(`M${lxAt(1) + 1},${lyAt(1) + 4.5} L${rxAt(1) + 1.5},${ryAt(1) + 4.5}`, C.fine, .45);
+        } else if (m.rake) {
+           
+          const vLen = n <= 20 ? 64 : 112, dx = vLen * 0.34;
+          B.P(`M${x + ox},${y - 4} L${x2 + ox},${y - 4} L${x2 + ox + dx},${y + vLen - 4} L${x + ox + dx},${y + vLen + 4} Z`, W1);
+          B.L(x + ox + 5, y + 4, x + ox + dx + 5, y + vLen - 2, C.fine, .44);
+          const nh = n <= 20 ? 4 : 6;
+          for (let i = 1; i <= nh; i++) {
+            const t = 0.14 + (i / (nh + 1)) * 0.74;
+            B.Ci(x2 + ox - 7 + dx * t, y + vLen * t - 2, 1.4, .42, C.fine);
+          }
+          B.P(`M${x + ox + dx - 2},${y + vLen + 4} L${x2 + ox + dx + 2},${y + vLen - 4} L${x2 + ox + dx + 4.5},${y + vLen + 3} L${x + ox + dx + 0.5},${y + vLen + 11} Z`, W1);
+        } else if (k === 'box' && n <= 25) {
+          const pid = (v && v._id) || '';
+          if (pid === 'mg_ash_20') {
+             
+            const aLen = 96, bxA = 11;
+            B.P(`M${x + ox},${y - 4} L${x2 + ox},${y - 4} Q${x2 + ox + bxA * .45},${y + aLen * .5} ${x2 + ox + bxA},${y + aLen - 3} L${x + ox + bxA},${y + aLen + 2} Q${x + ox + bxA * .42},${y + aLen * .5} ${x + ox},${y - 4} Z`, W1);
+            for (let i = 1; i <= 4; i++) {
+              const t = i * 0.19, dx = bxA * (0.3 * t + 0.7 * t * t), yy = y + aLen * t;
+              B.R(x + ox + dx + 5, yy - 2.5, ww - 10, 5.5, 1.5, .48, C.fine);
+            }
+            B.P(`M${x + ox + bxA - 2},${y + aLen + 1} L${x2 + ox + bxA + 2.5},${y + aLen - 4} L${x2 + ox + bxA + 4},${y + aLen + 3} L${x + ox + bxA - .5},${y + aLen + 8} Z`, W1);
+          } else {
+             
+            const bLen = n <= 5 ? 36 : n <= 10 ? 50 : n <= 20 ? 66 : 84;
+            const slant = (m.slant || /scar|svd|ar10/.test(pid)) ? 7.5 : 3.5;
+            const tilt = /svd/.test(pid) ? 7 : 1.5;
+            B.P(`M${x + ox},${y - 4} L${x2 + ox},${y - 4} L${x2 + ox + tilt},${y + bLen - slant} L${x + ox + tilt},${y + bLen} Z`, W1);
+             
+            const nRibs = ww >= 48 ? 3 : 2;
+            const pad = 7, slotW = (ww - pad * 2 - (nRibs - 1) * 4.5) / nRibs;
+            for (let i = 0; i < nRibs; i++) {
+              const rx0 = x + ox + pad + i * (slotW + 4.5);
+              const tMid = (i + 0.5) / nRibs;
+              const botY = y + bLen - slant * tMid - 6;
+              B.D(`M${rx0.toFixed(1)},${(y + 4).toFixed(1)} L${(rx0 + slotW).toFixed(1)},${(y + 4 - slant * .15).toFixed(1)} L${(rx0 + slotW + tilt * .85).toFixed(1)},${(botY - slant * .15).toFixed(1)} L${(rx0 + tilt * .85).toFixed(1)},${botY.toFixed(1)} Z`, C.fine, .48);
+            }
+             
+            B.P(`M${x + ox + tilt - 1.8},${y + bLen - 1} L${x2 + ox + tilt + 1.8},${y + bLen - slant - 1} L${x2 + ox + tilt + 2},${y + bLen - slant + 4.5} L${x + ox + tilt - 1.5},${y + bLen + 4.5} Z`, W1);
+          }
         } else {
-          for (let i = 1; i < 6; i++) { const t = i / 6; B.D(`M${(x + ox + 4 + bx * t * t + 3).toFixed(1)},${(y + len * t + 9 * t).toFixed(1)} L${(x2 + ox + dx2 * t * t - 2).toFixed(1)},${(y + len * t).toFixed(1)}`, C.fine, .42); }
+           
+          const maxAng = m.straight ? 0.08 : k === 'ak' ? 0.56 : k === 'qbz' ? 0.42 : k === 'smg' ? 0.28 : 0.1;
+          const arcAng = maxAng * Math.min(1.35, len / 120);
+          const N = 12;
+          const rad = len / Math.max(0.08, arcAng);
+          const cx = x + ox + ww + rad;
+          const cy = y;
+          const pt = (u, t) => {
+            const a = arcAng * t;
+            const rr = rad + ww * (1 - u);
+            return [cx - Math.cos(a) * rr, cy + Math.sin(a) * rr];
+          };
+          const fp = n => n.toFixed(1);
+          const leftPts = [], rightPts = [];
+          for (let i = 0; i <= N; i++) {
+            const t = i / N;
+            leftPts.push(pt(0, t));
+            rightPts.push(pt(1, t));
+          }
+          const outer = `M${fp(leftPts[0][0])},${fp(leftPts[0][1])} L${fp(rightPts[0][0])},${fp(rightPts[0][1])} `
+            + rightPts.slice(1).map(p => `L${fp(p[0])},${fp(p[1])}`).join(' ')
+            + ' ' + leftPts.slice(0, -1).reverse().map(p => `L${fp(p[0])},${fp(p[1])}`).join(' ') + ' Z';
+          B.P(outer, W1);
+          const spineLine = (u, t0, t1, col = C.fine, sw = .45) => {
+            const segs = [];
+            for (let i = 0; i <= 8; i++) { const p = pt(u, t0 + (t1 - t0) * i / 8); segs.push(`${i ? 'L' : 'M'}${fp(p[0])},${fp(p[1])}`); }
+            B.D(segs.join(' '), col, sw);
+          };
+          if (k === 'ak') {
+            spineLine(0.11, 0.04, 0.96, C.fine, .48);
+            spineLine(0.76, 0.04, 0.96, C.fine, .45);
+            spineLine(0.90, 0.04, 0.96, C.fine, .45);
+            const nTicks = Math.max(5, Math.round(len / 13));
+            for (let i = 1; i < nTicks; i++) {
+              const t = i / nTicks;
+              const p1 = pt(0.76, t), p2 = pt(0.90, t);
+              B.L(p1[0], p1[1], p2[0], p2[1], C.fine, .45);
+            }
+            B.R(x + ox + 3, y - 3, 8, 5, 1, .45, C.fine);
+            B.R(x2 + ox - 11, y - 3, 8, 5, 1, .45, C.fine);
+          } else if (k === 'qbz') {
+             
+            spineLine(0.13, 0.05, 0.95, C.fine, .46);
+            spineLine(0.87, 0.05, 0.95, C.fine, .46);
+            spineLine(0.46, 0.12, 0.88, C.glass, .48);
+            spineLine(0.56, 0.12, 0.88, C.glass, .48);
+            for (let i = 1; i <= 6; i++) {
+              const t = 0.08 + i * 0.13;
+              const p1 = pt(0.15, t), p2 = pt(0.42, t - 0.03);
+              const q1 = pt(0.60, t), q2 = pt(0.85, t - 0.03);
+              B.L(p1[0], p1[1], p2[0], p2[1], C.fine, .44);
+              B.L(q1[0], q1[1], q2[0], q2[1], C.fine, .44);
+            }
+          } else if (k === 'smg') {
+            spineLine(0.18, 0.06, 0.94, C.fine, .44);
+            spineLine(0.82, 0.06, 0.94, C.fine, .44);
+            for (let i = 1; i <= 3; i++) {
+              const pc = pt(0.5, i * 0.23 + 0.05);
+              B.Ci(pc[0], pc[1], 1.5, .42, C.fine);
+            }
+            spineLine(0.5, 0.08, 0.24, C.hid, .4);
+          } else {
+            spineLine(0.16, 0.08, 0.9, C.fine, .48);
+            spineLine(0.36, 0.08, 0.9, C.hid, .4);
+            spineLine(0.82, 0.08, 0.9, C.fine, .48);
+            const b1 = pt(0.08, 0.88), b2 = pt(0.92, 0.88);
+            B.L(b1[0], b1[1], b2[0], b2[1], C.fine, .45);
+          }
+          const bl = pt(-0.04, 1), br = pt(1.04, 1);
+          const tx = Math.sin(arcAng), ty = Math.cos(arcAng);
+          const bpH = 8.5;
+          B.P(`M${fp(bl[0])},${fp(bl[1])} L${fp(br[0])},${fp(br[1])} L${fp(br[0] + tx * bpH)},${fp(br[1] + ty * bpH)} L${fp(bl[0] + tx * bpH)},${fp(bl[1] + ty * bpH)} Z`, W1);
         }
-         
-        B.P(`M${x + ox + bx + 8},${y + len + 8} L${x2 + ox + dx2 + 8},${y + len - 6} L${x2 + ox + dx2 + 11},${y + len + 4} L${x + ox + bx + 13},${y + len + 18} Z`, W1);
       };
-      if (k === 'dual') { draw(0); B.R(x - 2, y + len * .35, ww + 6, 10, 1.5, W2, C.main); B.hatch(`M${x - 2},${y + len * .35} L${x + ww + 4},${y + len * .35} L${x + ww + 4},${y + len * .35 + 10} L${x - 2},${y + len * .35 + 10} Z`, 'h'); }
+      if (k === 'dual') {
+        if (!B.onGun) {
+          draw(0); draw(ww + 8);
+          [0.30, 0.64].forEach(t => {
+            const cyC = y + len * t;
+            B.R(x - 2, cyC, ww * 2 + 12, 8, 1.2, W1, C.main, C.bg);
+            B.screw(x + ww + 4, cyC + 4, 1.8, 'hex');
+          });
+        } else {
+          draw(11); draw(0);
+          [0.32, 0.64].forEach(t => {
+            const cyC = y + len * t + bx * t * 0.15;
+            B.R(x - 2 + bx * t * 0.5, cyC, ww + 15, 7.5, 1.2, W1, C.main, C.bg);
+            B.screw(x + ww * 0.55 + bx * t * 0.5, cyC + 3.8, 1.6, 'hex');
+          });
+        }
+      }
       else draw(0);
       B.anchor('mag', x + ww / 2 + bx * .55, y + len * .7);
       return y + len + 18;
     }
     if (k === 'drum') {
-      const r = n >= 90 ? 58 : 48, cx = x + w / 2 + 6, cy = y + r + 16;
-      B.P(`M${x},${y} L${x + w},${y} L${x + w + 4},${y + 20} L${x - 4},${y + 20} Z`, W1);
-      B.Ci(cx, cy, r, W1, C.main); B.Ci(cx, cy, r * .72, .5); B.Ci(cx, cy, 9, W1, C.main); B.knurl(cx, cy, 5, 8.6, 30);
-      B.L(cx - r * .72, cy, cx - 9, cy, C.fine, .4);
-      B.anchor('mag', cx, cy + r * .5); return cy + r;
+      if (B.onGun) return drawSideDrum(B, x, y, w, n, n >= 90 ? 'twin' : 'round', v && v._id);
+       
+      const r = n >= 90 ? 44 : 40, rx = r * 0.82, d = 28, cx = x + w / 2 - 4, cy = y + r + 14;
+      B.P(`M${x + 2},${y - 2} L${x + w - 2},${y - 2} L${x + w + 2},${y + 18} L${x - 2},${y + 18} Z`, W1);
+      B.P(`M${cx},${cy - r} L${cx + d},${cy - r} C${(cx + d + rx * 1.33).toFixed(1)},${(cy - r * 0.55).toFixed(1)} ${(cx + d + rx * 1.33).toFixed(1)},${(cy + r * 0.55).toFixed(1)} ${cx + d},${cy + r} L${cx},${cy + r} Z`, W1);
+      for (let i = -2; i <= 2; i++) {
+        const yy = cy + i * (r * 0.34);
+        B.L(cx + rx * 0.72, yy, cx + d + rx * Math.sqrt(Math.max(0.05, 1 - (i * 0.34) ** 2)), yy, C.fine, .42);
+      }
+      B.A(`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${r}" fill="${C.bg}" stroke="${C.main}" stroke-width="${W1}"/>`);
+      B.A(`<ellipse cx="${cx}" cy="${cy}" rx="${rx - 4}" ry="${r - 4}" fill="none" stroke="${C.fine}" stroke-width=".48"/>`);
+      B.A(`<ellipse cx="${cx}" cy="${cy}" rx="${rx * .58}" ry="${r * .58}" fill="none" stroke="${C.fine}" stroke-width=".48"/>`);
+      for (let i = 0; i < 6; i++) {
+        const a = (i * 60 + 20) * Math.PI / 180;
+        B.L(cx + Math.cos(a) * rx * .26, cy + Math.sin(a) * r * .26, cx + Math.cos(a) * (rx - 6), cy + Math.sin(a) * (r - 6), C.fine, .45);
+      }
+      B.A(`<ellipse cx="${cx}" cy="${cy}" rx="6.8" ry="8.2" fill="${C.bg}" stroke="${C.main}" stroke-width="${W1}"/>`);
+      B.R(cx - rx - 3, y - 3, rx * 2 + d + 6, (cy + r) - y + 6, 0, 0, 'none', 'none');
+      B.anchor('mag', cx + d * .4, cy + r * .48); return cy + r;
     }
     if (k === 'pistol') {
-      const ext = n >= 30 ? 46 : n > 20 ? 20 : 0;
-      B.P(`M${x},${y} L${x + w},${y} L${x + w - 4},${y + 8 + ext} L${x + 4},${y + 8 + ext} Z`, W1);
-      B.R(x - 1, y + 6 + ext, w + 2, 6, 2, W1);
-      if (ext) for (let yy = y + 6; yy < y + ext; yy += 7) B.L(x + 3, yy, x + w - 3, yy, C.fine, .4);
-      B.anchor('mag', x + w / 2, y + ext + 10); return y + ext + 12;
+      const ext = n >= 30 ? 46 : n > 20 ? 18 : 0;
+      const dx = -ext * 0.16;
+      if (ext > 0) {
+        B.P(`M${x + 2},${y} L${x + w - 2},${y} L${x + w - 2 + dx},${y + ext} L${x + 2 + dx},${y + ext} Z`, W1);
+        for (let yy = y + 6; yy < y + ext - 2; yy += 6.5) {
+          const d = -((yy - y) * 0.16);
+          B.L(x + 4 + d, yy, x + w - 4 + d, yy, C.fine, .4);
+        }
+      }
+      B.P(`M${x - 1 + dx},${y + ext} L${x + w + 2 + dx},${y + ext} L${x + w + 2 + dx},${y + ext + 6.5} Q${x + w + 1 + dx},${y + ext + 9} ${x + w - 3 + dx},${y + ext + 9} L${x + 2 + dx},${y + ext + 9} Q${x - 2 + dx},${y + ext + 9} ${x - 1 + dx},${y + ext + 6.5} Z`, W1);
+      B.anchor('mag', x + w / 2 + dx, y + ext + 8); return y + ext + 10;
     }
     if (k === 'tube') { B.anchor('mag', x, y); return y; }
     if (k === 'belt') {
-      const h = n >= 200 ? 96 : 76;
-      B.P(`M${x},${y} L${x + w},${y} L${x + w},${y + h - 8} Q${x + w},${y + h} ${x + w - 8},${y + h} L${x + 8},${y + h} Q${x},${y + h} ${x},${y + h - 8} Z`);
-      B.R(x + 8, y + 10, w - 16, h - 22, 4, .5, C.fine); B.R(x + w / 2 - 14, y + h - 14, 28, 6, 2, .45, C.fine);
-      for (let i = 0; i < 6; i++) B.Ci(x + w - 18 - i * 9, y - 6 - Math.sin(i / 2) * 6, 3.6, .45, C.main);
-      
-      B.anchor('mag', x + w / 2, y + h * .7); return y + h;
+       
+      const h = n >= 200 ? 88 : 70;
+       
+      for (let i = 0; i < 7; i++) {
+        const t = i / 6;
+        const bx = x + w * .68 - i * 4.2, by = y - 4 - t * 24;
+        B.R(bx, by, 14, 3.6, 1.2, .48, C.main);
+        B.R(bx + 3, by - 0.5, 5.5, 4.6, .8, W2, C.fine);
+      }
+      B.R(x + 14, y - 5, w - 28, 6, 1, W2, C.main);  
+      B.P(`M${x + 4},${y} L${x + w - 4},${y} Q${x + w},${y} ${x + w},${y + 6} L${x + w - 2},${y + h - 8} Q${x + w - 2},${y + h} ${x + w - 10},${y + h} L${x + 10},${y + h} Q${x + 2},${y + h} ${x + 2},${y + h - 8} L${x},${y + 6} Q${x},${y} ${x + 4},${y} Z`, W1);
+      B.R(x + 8, y + 8, w - 16, h - 16, 4, .48, C.fine, 'none');
+      B.L(x + 12, y + 12, x + w - 12, y + h - 12, C.hid, .4);
+      B.L(x + w - 12, y + 12, x + 12, y + h - 12, C.hid, .4);
+      B.R(x + w / 2 - 16, y + 14, 32, h - 28, 2, W2, C.main);
+      B.R(x + w / 2 - 8, y + h - 11, 16, 4.5, 1.5, .45, C.fine);
+      B.anchor('mag', x + w / 2, y + h * .65); return y + h;
     }
     if (k === 'grip') {  
-      const ext = n >= 40 ? 40 : n > 20 ? 18 : 0;
-      B.P(`M${x},${y} L${x + w},${y} L${x + w - 2},${y + 6 + ext} L${x + 2},${y + 6 + ext} Z`, W1);
-      B.R(x - 1, y + 4 + ext, w + 2, 6, 2, W1);
-      B.anchor('mag', x + w / 2, y + ext + 8); return y + ext + 10;
+      const ext = n >= 40 ? 48 : n > 20 ? 28 : 4;
+      const dx = ext * 0.19;
+      B.P(`M${x},${y} L${x + w},${y} Q${x + w + dx * .4},${y + ext * .55} ${x + w + dx},${y + ext} L${x + dx},${y + ext + 4} Q${x + dx * .4},${y + ext * .55} ${x},${y} Z`, W1);
+      B.Ci(x + w * .5 + dx * .5, y + ext * .42, 1.8, .45, C.fine);
+      B.L(x + w * .2 + dx * .12, y + 6, x + w * .2 + dx * .86, y + ext - 4, C.hid, .35);
+      B.P(`M${x + dx - 1.5},${y + ext + 3} L${x + w + dx + 2},${y + ext - 1} L${x + w + dx + 3.5},${y + ext + 5.5} L${x + dx},${y + ext + 9.5} Z`, W1);
+      B.anchor('mag', x + w / 2 + dx * .5, y + ext + 6); return y + ext + 10;
     }
     return y;
   }
@@ -2236,219 +3178,559 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
   const REC = {
      
     AR(B, P) {
-      B.P('M2,12 L196,12 L196,18 Q192,26 182,28 L166,28 L166,64 Q166,68 162,68 L118,68 Q114,68 114,64 L114,30 L56,30 L46,36 L34,36 Q24,36 18,30 L6,30 Q2,28 2,24 Z');
-      B.D('M114,64 L114,72 L166,72 L166,64', C.main, W1);
-      B.D('M46,36 L48,45 Q50,50 57,50 L111,50 L114,40', C.main, 2.2); B.D('M46,36 L48,45 Q50,50 57,50 L111,50 L114,40', C.bg, .9);
-      B.D('M74,30 Q80,38 75,46', C.main, 1.4);
-      B.Ci(36, 20, 4.2, W2, C.main); B.D('M36,20 L47,15', C.main, 1.6);
-      [[14, 19, 2.6], [190, 18, 2.6], [68, 22, 1.8], [86, 22, 1.8]].forEach(([x, y, r]) => B.screw(x, y, r, 'pin'));
-      B.P('M104,15 L114,15 L114,29 L108,29 Q103,24 104,15 Z', W2);
-      B.P('M0,-20 L205,-20 L205,12 L0,12 Z');
-      B.P('M-12,-18 L14,-18 L14,-12 L-12,-12 Z', W2); B.D('M-12,-15 L-18,-15 L-18,-12', C.main, W2);
-      B.P('M84,-12 Q79,-5 84,2 L91,2 L91,-12 Z', W2);
-      B.R(92, -11, 58, 13, 1.2, W1); B.D('M94,-8 L148,-8', C.fine, .4); B.L(88, 5, 156, 5, C.fine, .55);
-      B.DH('M96,-6 L146,-6 L146,0 L96,0 Z');
-      B.Ci(74, -9, 6.8, W1, C.main); B.Ci(74, -9, 4, .45); B.knurl(74, -9, 4, 6.4, 45);
-      B.screw(196, -6, 2.4, 'cross');
-      B.pica(0, 205, -20, true, true);
-      B.DH('M118,30 L164,30 L164,64 L118,64');
-      return { xF: 205, rail: [0, 205, -28], optX: 105, stock: [-6, 0], grip: [20, 30], mag: { x: 118, y: 64, w: 46 }, hg: [-20, 16], barrelR: 7.5, gasDefault: 'fsp', hgOverlap: 4 };
+       
+      B.P('M-4,-15 L2,-15 L2,12 L192,12 L192,19 Q190,27 180,28 L169,28 L171,61 L173,65 L171,69 L114,69 L112,65 L114,61 L114,31 L56,31 L46,36 L32,36 Q22,35 16,28 L2,28 Q-2,27 -2,21 Z');
+       
+      B.L(113, 62, 171, 62, C.fine, .45);
+      B.L(113, 66, 172, 66, C.fine, .5);
+      B.D('M114,31 L116,58 M168,28 L168,58', C.fine, .42);
+       
+      B.D('M2,12 L6,12 L18,22 L28,22 L32,12', C.fine, .45);
+       
+      B.trig(48, 36, 114, 54, { wall: 5.0, yr: 38, round: true, ears: true, tx: 76 });
+       
+      B.Ci(36, 21, 5.2, W2, C.main); B.Ci(36, 21, 2.2, .45, C.fine);
+      B.D('M36,21 L47,16', C.main, 1.8);
+      B.L(28, 17, 29.5, 19, C.fine, .45); B.L(36, 13.5, 36, 15.2, C.fine, .45);
+       
+      B.screw(12, 20, 3.2, 'pin');
+      B.screw(184, 20, 3.2, 'pin');
+      B.screw(64, 23, 2.3, 'pin');
+      B.screw(84, 23, 2.3, 'pin');
+       
+      B.D('M103,15 L125,15 Q128,15 128,19 L128,26 Q128,29 124,29 L104,29', C.fine, .55);
+      B.R(111, 17.5, 12, 8.5, 3.2, W2, C.main);
+      for (let rx = 114; rx <= 120; rx += 3) B.L(rx, 19, rx, 24.5, C.fine, .4);
+      B.screw(106, 22, 1.6, 'pin');
+       
+      B.P('M-2,-20 L190,-20 L190,12 L-2,12 Z');
+       
+      B.L(-2, 11.2, 190, 11.2, C.main, .55);
+       
+      B.P('M-13,-18 L12,-18 L12,-12 L-13,-12 Z', W2);
+      B.D('M-13,-15 L-18,-15 L-18,-10 L-13,-10', C.main, W2);
+       
+      B.P('M54,-14 L74,-14 L76,-3 L60,3 Q53,4 52,-3 L52,-10 Z', W2);
+      B.Ci(55, -5, 4.8, W1, C.main); B.Ci(55, -5, 2.6, .45, C.fine);
+      B.screw(64, -9.5, 1.4, 'pin');
+       
+      B.P('M76,-15 L91,-15 L91,2 L80,2 L73,-4 L73,-10 Z', W1);
+      B.D('M80,-15 L80,2 M73,-10 L80,-6', C.fine, .45);
+       
+      B.R(92, -14, 58, 13, 1.8, W1, C.main, C.bg);
+      B.L(95, -10.5, 147, -10.5, C.fine, .45);
+      B.L(95, -4, 147, -4, C.fine, .4);
+       
+      for (let tx = 98; tx <= 119; tx += 3.5) B.L(tx, -10, tx, -4.5, C.fine, .42);
+      B.Ci(136, -7.2, 1.5, .45, C.fine); B.Ci(142, -7.2, 1.5, .45, C.fine);
+       
+      B.R(94, 0, 54, 9.6, 1.2, W1, C.main, C.bg);
+      B.R(97, 2, 48, 5.6, 0.8, .45, C.fine, 'none');
+      B.R(116, -0.8, 10, 5.4, 0.8, W2, C.main, C.bg);
+      B.Ci(121, 1.9, 1, .35, C.fine);
+      B.R(89, 9.2, 4, 2.8, 0.5, W2, C.main); B.R(149, 9.2, 4, 2.8, 0.5, W2, C.main);
+      B.L(93, 10.6, 149, 10.6, C.main, 1.0);
+      for (let sx = 114; sx <= 128; sx += 2.2) B.L(sx, 9.3, sx + 1, 11.9, C.fine, .4);
+       
+      B.P('M189,-20 L205,-21.5 L205,16.5 L189,13 Z', W1);
+      for (let dx = 191.5; dx < 204; dx += 2.6) B.L(dx, -20.5, dx, 14.5, C.fine, .48);
+      B.L(203, -21, 203, 16, C.main, .65);
+       
+      B.pica(0, 189, -20, true, true);
+      B.DH('M118,31 L164,31 L164,65 L118,65');
+      return { xF: 205, rail: [0, 190, -28], optX: 105, stock: [-4, 0], grip: [18, 30], mag: { x: 117, y: 63, w: 50 }, hg: [-20, 16], barrelR: 7.5, gasDefault: 'fsp', hgOverlap: 0 };
     },
      
     QBZ(B) {
-      B.P('M4,10 L204,10 L204,16 L186,30 L168,30 L170,70 L122,70 L118,32 L58,32 L48,38 L36,38 Q24,38 18,30 L8,30 Q4,28 4,22 Z');
-      B.D('M48,38 L50,48 Q52,52 58,52 L114,52 L118,42', C.main, 2.2); B.D('M48,38 L50,48 Q52,52 58,52 L114,52 L118,42', C.bg, .9);
-      B.D('M78,32 Q84,40 79,48', C.main, 1.4);
-      B.P('M30,18 L44,14 L46,20 L32,24 Z', W2);
-      [[16, 20, 2.6], [194, 20, 2.6], [70, 22, 1.8]].forEach(([x, y, r]) => B.screw(x, y, r, 'pin'));
-      B.P('M106,16 L118,16 L118,30 L110,30 Z', W2);
        
-      B.P('M0,-22 L212,-22 L212,12 L0,12 Z');
-      B.L(4, -2, 206, -2, C.fine, .45);
-      B.P('M8,-17 L36,-17 L36,-10 L8,-10 Z', W2); B.Ci(30, -13.5, 2.2, .45);
-      B.R(100, -14, 56, 12, 1.2, W1); B.L(100, 0, 160, 0, C.fine, .45);
-      B.DH('M104,-10 L152,-10 L152,-4 L104,-4 Z');
-      for (let x = 166; x < 206; x += 9) B.L(x, -18, x - 4, 8, C.fine, .4);
-      B.screw(204, 2, 2.2, 'cross');
+      B.P('M-2,-15 L4,-15 L4,10 L198,10 L198,17 L182,29 L171,29 L173,63 L123,66 L120,33 L58,33 L48,38 L34,38 Q22,37 16,30 L4,30 Q-2,28 -2,21 Z');
+      B.D('M4,10 L18,18 L44,18 L52,10', C.fine, .48);
+       
+      B.D('M123,33 L125,62 M169,30 L171,59 M123,61 L172,58', C.fine, .48);
+      B.R(131, 41, 32, 11, 2, .45, C.fine);
+      B.P('M113,33 L120,33 L121,49 L115,52 L112,47 Z', W2);
+       
+      B.trig(48, 38, 113, 56, { wall: 5.0, yr: 40, round: true, tx: 78 });
+       
+      B.Ci(36, 22, 4.8, W2, C.main); B.D('M36,22 L48,17', C.main, 1.7);
+      [[29, 17], [36, 14], [43, 16]].forEach(([dx, dy]) => B.Ci(dx, dy, .9, .35, C.fine));
+      [[14, 21, 2.8], [188, 17, 3.0], [68, 23, 2.0], [88, 23, 2.0]].forEach(([x, y, r]) => B.screw(x, y, r, 'pin'));
+       
+      B.P('M-2,-22 L212,-22 L212,12 L198,12 L194,10 L-2,10 Z');
+      B.L(-2, 9.4, 212, 9.4, C.main, .55);
+      B.L(6, -15, 206, -15, C.fine, .45);
+       
+      B.P('M84,-14 L96,-14 L96,2 L88,2 L82,-4 L82,-10 Z', W1);
+      B.R(97, -13, 68, 12.5, 2.2, W1, C.main, C.bg);
+      B.L(100, -7, 162, -7, C.fine, .45);
+       
+      B.P('M148,-11 L163,-11 Q167,-11 167,-6.5 Q167,-2 163,-2 L148,-2 Z', W1);
+      B.Ci(161, -6.5, 3.2, W2, C.main);
+       
+      for (let x = 174; x <= 202; x += 7) B.R(x, -12, 3.8, 15, 1.5, .42, C.fine);
+      B.screw(206, 3, 2.2, 'hex');
       B.pica(0, 212, -22, true, true);
-      B.DH('M122,32 L168,32 L168,70 L122,70');
-      return { xF: 212, rail: [0, 212, -30], optX: 104, stock: [-4, -2], grip: [22, 32], mag: { x: 122, y: 70, w: 46 }, hg: [-22, 14], barrelR: 7.5, gasDefault: 'low' };
+      B.DH('M124,33 L170,33 L170,64');
+      return { xF: 212, rail: [0, 212, -30], optX: 104, stock: [-4, -2], grip: [20, 31], mag: { x: 124, y: 63, w: 47 }, hg: [-22, 14], barrelR: 7.5, gasDefault: 'low' };
     },
      
     AK(B, P) {
-      const L = P.recLen || 256;
-      const magX = L - 98, magW = 54;
-      const tgX2 = magX - 10, tgX1 = tgX2 - 58;
-      const gripX = tgX1 - 32;
+      const L = P.recLen || 252;
+      const isRpk = P && P.id === 'RPK-49';
+      const magX = L - 96, magW = 54;
+      const tgX2 = magX - 10, tgX1 = tgX2 - 56;
+      const gripX = tgX1 - 30;
        
-      B.P(`M0,-14 L${L},-14 L${L},26 L${magX + magW + 8},26 L${magX + magW + 4},33 L${magX - 2},33 L${magX - 6},28 L${tgX1 + 4},28 L${gripX + 34},31 L${gripX - 2},31 L${gripX - 10},26 L0,26 Z`);
+      B.P(`M0,-14 L${L},-14 L${L},25 L${magX + magW + 6},25 L${magX + magW + 3},31 L${magX - 2},31 L${magX - 6},27 L${tgX1 + 2},27 L${gripX + 32},29 L${gripX - 2},29 L${gripX - 10},25 L0,25 Z`);
+      if (isRpk) B.P(`M${L - 54},-12 L${L - 4},-12 L${L - 4},18 L${L - 46},18 L${L - 54},8 Z`, W2);
        
-      B.P(`M2,-14 L6,-22 L20,-31 L${L - 22},-31 L${L - 22},-14 Z`, W1);
+      B.P(`M-2,-14 L2,-23 L14,-30 L${L - 44},-30 L${L - 42},-14 Z`, W1);
+      B.R(-7, -20, 7, 7.5, 1.2, W2, C.main);
+      B.L(14, -24, L - 46, -24, C.fine, .45);
+      for (let rx = 42; rx < L - 64; rx += 34) {
+        B.R(rx, -28.5, 5, 12, 2.2, .45, C.fine);
+      }
        
-      B.R(-2, -20, 10, 44, 1.5, W1);
-      B.R(1, -24, 9, 8, 1.5, W2, C.main);
+      B.P(`M${L - 44},-14 L${L - 44},-26 L${L - 36},-31 L${L - 4},-31 L${L},-26 L${L},25 L${L - 44},25 Z`, W1);
+      B.P(`M${L - 42},-31 L${L - 6},-36 L${L - 4},-32 L${L - 40},-29 Z`, W2);  
+      B.R(L - 18, -38.5, 7, 5, 1, W2, C.main);
+      B.L(L - 22, -26, L - 22, 24, C.fine, .45);
        
-      B.L(22, -26, L - 26, -26, C.fine, .5);
-      B.L(16, -20, L - 26, -20, C.hid, .35);
+      B.P(`M${L - 118},-14 L${L - 46},-14 L${L - 46},-1 L${L - 118},-1 Z`, W2);
+      B.L(L - 114, -7.5, L - 50, -7.5, C.fine, .45);
+      B.P(`M${L - 62},-13 L${L - 48},-13 L${L - 44},-22 Q${L - 42},-27 ${L - 37},-25 L${L - 40},-13 L${L - 44},-3 L${L - 62},-3 Z`, W1);
        
-      B.P(`M${L - 22},-32 L${L},-32 L${L},26 L${L - 22},26 Z`, W1);
-      B.L(L - 12, -31, L - 12, 25, C.fine, .45);
-      B.Ci(L - 16, -22, 2.4, W2, C.main);  
+      B.P(`M${gripX + 6},-2 L${L - 92},-6 L${L - 88},-1 L${L - 94},4 L${gripX + 6},7 Q${gripX},3 ${gripX + 6},-2 Z`, W1);
+      B.Ci(gripX + 9, 2.5, 3.6, W2, C.main); B.screw(gripX + 9, 2.5, 1.4, 'pin');
        
-      B.P(`M${L - 118},-14 L${L - 40},-14 L${L - 40},2 L${L - 118},2 Z`, W2);
-      B.L(L - 116, -7, L - 42, -7, C.fine, .45);
-      B.P(`M${L - 134},-8 L${L - 112},-8 L${L - 112},0 L${L - 130},0 Q${L - 138},-2 ${L - 134},-8 Z`, W1);
-      B.Ci(L - 132, -4, 3.8, W1, C.main);
+      B.R(magX + 9, 8, 34, 8.5, 4.2, .52, C.fine);
+      [[12, -4, 2.4], [12, 15, 2.4], [26, 8, 2.1], [tgX1 + 14, 14, 2.1], [tgX1 + 32, 14, 2.1], [L - 34, -4, 2.5], [L - 14, 0, 2.5], [L - 30, 15, 2.5]].forEach(([x, y, r]) => B.screw(x, y, r, 'pin'));
        
-      B.P(`M${gripX + 2},0 L${magX + 4},-4 L${magX + 4},4 L${tgX2 - 6},5 L${tgX2 - 12},14 L${tgX2 - 26},14 L${tgX2 - 22},5 L${gripX + 2},8 Z`, W2);
-      B.Ci(gripX + 8, 4, 3.8, W1, C.main);
-       
-      B.R(magX + 8, 9, 34, 9, 4.5, .55, C.fine);
-       
-      [[14, -4, 2.6], [14, 15, 2.6], [tgX1 + 14, 14, 2.3], [tgX1 + 32, 14, 2.3], [tgX2 - 6, 17, 2.1], [L - 16, -3, 2.6], [L - 7, 1, 2.5], [L - 14, 15, 2.6]].forEach(([x, y, r]) => B.screw(x, y, r, 'pin'));
-       
-      B.D(`M${tgX1},28 L${tgX1 + 3},48 Q${tgX1 + 5},54 ${tgX1 + 13},54 L${tgX2 - 4},54 L${tgX2},32`, C.main, 2.4);
-      B.D(`M${tgX1},28 L${tgX1 + 3},48 Q${tgX1 + 5},54 ${tgX1 + 13},54 L${tgX2 - 4},54 L${tgX2},32`, C.bg, 1);
-      B.D(`M${tgX1 + 26},28 Q${tgX1 + 32},39 ${tgX1 + 26},47`, C.main, 1.6);
-      B.P(`M${tgX2 + 1},28 L${magX - 1},28 L${magX - 1},45 L${tgX2 - 1},43 Z`, W2);  
-      B.DH(`M${magX + 2},24 L${magX + magW - 2},24 L${magX + magW - 2},33`);
-      return { xF: L, rail: null, optX: L * .50, stock: [0, 4], grip: [gripX, 29], mag: { x: magX, y: 31, w: magW }, hg: [-29, 26], barrelR: 9, gasDefault: 'ak', side: [L * .52, -8] };
+      B.trig(tgX1, 27, tgX2, 51, { wall: 4.8, tx: tgX1 + 25 });
+      B.P(`M${tgX2 + 1},27 L${magX - 1},27 L${magX - 1},43 L${tgX2 - 1},41 Z`, W2);
+      return { xF: L, rail: null, optX: L * .48, stock: [0, 4], grip: [gripX, 28], mag: { x: magX, y: 30, w: magW }, hg: [-29, 25], barrelR: isRpk ? 9.5 : 8.5, gasDefault: 'ak', side: [L * .52, -8], ownSights: true };
     },
     SMG(B) {  
-      B.P('M2,8 L176,8 L176,14 L160,22 L150,22 L150,56 L108,56 L106,24 L56,24 L46,30 L36,30 Q26,30 20,24 L8,24 Q2,22 2,18 Z');
-      B.D('M46,30 L48,40 Q50,44 56,44 L102,44 L106,36', C.main, 2); B.D('M46,30 L48,40 Q50,44 56,44 L102,44 L106,36', C.bg, .8);
-      B.D('M72,24 Q78,32 73,38', C.main, 1.3);
-      [[14, 16, 2.2], [168, 15, 2.2]].forEach(([x, y, r]) => B.screw(x, y, r, 'pin'));
-      B.P('M0,-18 L180,-18 L180,8 L0,8 Z'); B.R(86, -10, 44, 11, 1, W1); B.DH('M90,-7 L126,-7 L126,-2 L90,-2 Z');
-      B.P('M-8,-16 L14,-16 L14,-11 L-8,-11 Z', W2); B.Ci(36, 15, 3.6, W2, C.main); B.D('M36,15 L45,11', C.main, 1.4);
+      B.P('M-2,-15 L4,-15 L4,8 L174,8 L174,15 Q172,22 162,23 L153,23 L155,51 L157,55 L155,58 L106,58 L104,55 L106,51 L106,25 L54,25 L44,31 L30,31 Q22,30 16,23 L2,23 Q-2,22 -2,16 Z');
+       
+      B.L(105, 52, 156, 52, C.fine, .45); B.L(105, 55.5, 156, 55.5, C.fine, .5);
+      B.D('M108,26 L109,50 M151,24 L152,50', C.fine, .42);
+       
+      B.trig(46, 31, 106, 48, { wall: 4.8, yr: 34, round: true, tx: 72 });
+       
+      B.Ci(34, 16, 4.4, W2, C.main); B.D('M34,16 L44,11.5', C.main, 1.6);
+      B.R(105, 13, 12, 7.5, 2.5, W2, C.main);
+      for (let rx = 108; rx <= 114; rx += 3) B.L(rx, 14.5, rx, 19, C.fine, .4);
+      B.P('M94,10 L102,10 L102,22 L96,22 Z', W2);
+      [[12, 15, 2.6], [166, 15, 2.6], [62, 18, 1.9], [80, 18, 1.9]].forEach(([x, y, r]) => B.screw(x, y, r, 'pin'));
+       
+      B.P('M-2,-18 L180,-18 L180,8 L-2,8 Z');
+      B.L(-2, 7.2, 180, 7.2, C.main, .55);
+      B.P('M-11,-16 L12,-16 L12,-11 L-11,-11 Z', W2); B.D('M-11,-13.5 L-16,-13.5 L-16,-9', C.main, W2);
+      B.P('M68,-13 L82,-13 L82,2 L72,2 L66,-3 L66,-9 Z', W1);
+      B.R(84, -12, 50, 12, 1.5, W1, C.main, C.bg);
+      B.L(87, -8.5, 131, -8.5, C.fine, .42); B.L(87, -3, 131, -3, C.fine, .42);
+      for (let tx = 90; tx <= 108; tx += 3.5) B.L(tx, -8, tx, -3.5, C.fine, .4);
+      B.R(86, 0.5, 46, 6.2, 0.9, W2, C.main, C.bg);
       B.pica(0, 180, -18, true, false);
-      B.DH('M108,24 L150,24 L150,56');
-      return { xF: 180, rail: [0, 180, -26], optX: 92, stock: [-4, -2], grip: [18, 24], mag: { x: 108, y: 56, w: 40 }, hg: [-18, 12], barrelR: 6.5, gasDefault: null };
+      B.DH('M108,24 L152,24 L152,55');
+      return { xF: 180, rail: [0, 180, -26], optX: 92, stock: [-4, -2], grip: [16, 23], mag: { x: 109, y: 55, w: 42 }, hg: [-18, 12], barrelR: 6.5, gasDefault: null };
     },
-    MP7(B) {
-      B.P('M0,-24 L196,-24 L208,-14 L208,10 L120,10 L112,20 L78,20 L70,10 L0,10 Z');
-      B.pica(14, 190, -24, true, false);
-      B.R(110, -16, 40, 10, 1, W1); B.Ci(30, -6, 4, W2, C.main); B.D('M30,-6 L40,-10', C.main, 1.4);
-      B.D('M78,20 L80,30 Q82,34 88,34 L110,34 L112,24', C.main, 2); B.D('M78,20 L80,30 Q82,34 88,34 L110,34 L112,24', C.bg, .8);
-      B.D('M94,20 Q99,26 95,31', C.main, 1.3);
+    MP7(B) {  
        
-      B.P('M48,10 L76,10 L72,108 L44,108 Q38,108 40,100 Z');
-      for (let y = 22; y <= 96; y += 6) B.L(46 - (y - 10) * .02, y, 72 - (y - 10) * .04, y, C.hid, .35);
-      [[16, 0, 2.2], [196, 0, 2.2]].forEach(([x, y, r]) => B.screw(x, y, r, 'pin'));
-      return { xF: 208, rail: [14, 190, -32], optX: 100, stock: [0, -6], grip: null, mag: { x: 44, y: 108, w: 28, grip: true }, hg: [-16, 10], barrelR: 6.5, gasDefault: null, fixedFore: [178, 10] };
-    },
-    VECTOR(B) {
-      B.P('M0,-20 L224,-20 L224,6 L210,6 L196,62 L160,62 L150,24 L96,24 L86,30 L74,30 Q64,30 58,24 L0,24 Z');
-      B.pica(0, 224, -20, true, false);
-      B.D('M86,30 L88,40 Q90,44 96,44 L144,44 L148,32', C.main, 2); B.D('M86,30 L88,40 Q90,44 96,44 L144,44 L148,32', C.bg, .8);
-      B.D('M112,24 Q118,32 113,38', C.main, 1.3);
-      for (let i = 0; i < 4; i++) B.L(166 + i * 8, 10, 160 + i * 8, 56, C.fine, .4);
-      B.R(150, -12, 40, 10, 1, W1); B.Ci(46, 4, 4, W2, C.main); B.D('M46,4 L56,0', C.main, 1.4);
-      [[12, 8, 2.2], [214, -4, 2.2], [180, 50, 2.2]].forEach(([x, y, r]) => B.screw(x, y, r, 'pin'));
-      return { xF: 224, rail: [0, 224, -28], optX: 110, stock: [-4, -2], grip: [44, 24], mag: { x: 160, y: 62, w: 34 }, hg: [-18, 8], barrelR: 7.5, gasDefault: null };
-    },
-    SCAR(B) {  
-      B.P('M10,8 L196,8 L196,14 L184,26 L174,26 L176,70 L128,70 L124,28 L66,28 L56,34 L44,34 Q32,34 26,28 L14,28 Q10,26 10,20 Z');
-      B.D('M56,34 L58,44 Q60,48 66,48 L120,48 L124,38', C.main, 2.2); B.D('M56,34 L58,44 Q60,48 66,48 L120,48 L124,38', C.bg, .9);
-      B.D('M86,28 Q92,36 87,44', C.main, 1.4); B.Ci(44, 16, 4, W2, C.main); B.D('M44,16 L54,12', C.main, 1.5);
-      B.P('M0,-24 L390,-24 L390,8 L0,8 Z');
-      B.pica(0, 390, -24, true, true);
-      B.sideRail(250, 384, -14, 12);
-      B.R(110, -14, 56, 12, 1.2, W1); B.P('M176,-16 L196,-16 L196,-8 L176,-8 Z', W2); B.L(196, -12, 214, -12, C.main, 1.4);
-      for (let x = 230; x < 380; x += 24) B.R(x, 0, 14, 4.5, 2, .45, C.fine);
-      B.pica(250, 390, 8, false);
+      B.P('M0,-24 L200,-24 L214,-13 L218,8 L142,8 L134,15 L122,15 L112,24 L82,24 L74,14 L0,14 Z');
+      B.R(-4, -22, 6, 36, 1, W1);
+      B.pica(10, 192, -24, true, false);
        
-      B.P('M390,-18 L414,-18 L414,10 L390,10 Z', W1);
-      B.P('M394,-18 L398,-36 L408,-36 L412,-18 Z', W2); B.L(403, -36, 403, -41, C.main, 1.2);
-      [[20, 18, 2.4], [188, 18, 2.4]].forEach(([x, y, r]) => B.screw(x, y, r, 'pin'));
-      B.DH('M128,28 L176,28 L176,70');
-      return { xF: 390, rail: [0, 390, -32], optX: 120, stock: [0, -6], grip: [26, 28], mag: { x: 128, y: 70, w: 48 }, hg: null, hgRails: { top: true, bottom: true, side: true }, underX: 310, sideX: 330, barrelR: 8.5, gasDefault: null };
+      B.R(12, -33, 24, 9, 1.4, W2, C.main); B.screw(24, -28.5, 2.1, 'cross');
+      B.R(164, -33, 24, 9, 1.4, W2, C.main); B.screw(176, -28.5, 2.1, 'cross');
+       
+      B.sideRail(146, 206, -12, 11); B.screw(152, -6.5, 2.1, 'hex'); B.screw(200, -6.5, 2.1, 'hex');
+      B.D('M84,-18 L112,4 L208,4', C.fine, .5);
+      B.R(106, -16, 40, 10, 1.2, W1);
+       
+      B.P('M62,-2 Q70,-6 80,-2 Q86,2 78,6 Q68,4 62,-2 Z', W2);
+      B.R(84, -12, 12, 5, 1, .45, C.fine);
+      B.L(40, 9, 70, 9, C.fine, .45);
+      for (let x = 44; x <= 64; x += 6.5) B.Ci(x, 9, 1.4, .4, C.fine);
+      [[10, -14, 2.4], [10, 8, 2.4], [34, -8, 1.9]].forEach(([x, y, r]) => B.screw(x, y, r, 'pin'));
+       
+      B.trig(78, 24, 122, 44, { wall: 4.8, tx: 96 });
+       
+      B.P('M44,14 L78,14 L77,38 Q75,68 82,92 Q83,98 78,100 L44,100 Q38,98 38,92 Q42,64 40,38 Z', W1);
+      B.D('M45,28 L72,28 L71,86 L44,86 Z', C.fine, .42);
+      B.L(40, 94, 80, 94, C.fine, .5);
+       
+      B.P('M178,8 L194,8 L198,18 L198,92 L182,88 L178,18 Z', W1);
+      B.Ci(188, 17, 4.2, W2, C.main); B.Ci(188, 17, 1.8, .4, C.fine);
+      B.R(183, 28, 3, 42, 1.2, .45, C.fine); B.R(188, 28, 3, 42, 1.2, .45, C.fine);
+      B.R(193, 28, 3, 42, 1.2, .45, C.fine);
+      for (let yy = 62; yy <= 82; yy += 4) B.L(178, yy, 184, yy, C.fine, .45);
+      return { xF: 218, rail: [10, 192, -32], optX: 96, stock: [-4, -4], grip: null, mag: { x: 46, y: 100, w: 30, grip: true }, hg: [-16, 8], barrelR: 6, gasDefault: null, under: [188, 88], fixedFore: null };
     },
-    BOLT(B) {  
-      B.P('M0,-4 L320,-4 L320,14 L230,14 L226,24 L170,24 L166,14 L120,14 L110,22 L96,22 Q86,22 80,14 L0,14 Z');
-      B.P('M10,-26 Q4,-26 4,-16 Q4,-6 10,-6 L240,-6 L240,-26 Z');
-      B.L(14, -22, 236, -22, C.fine, .4); B.R(150, -24, 60, 14, 1.2, W2, C.main);
-      B.D('M50,-16 L70,6', C.main, 2.4); B.Ci(72, 9, 6, W1, C.main); B.knurl(72, 9, 3.5, 5.8, 30);
-      B.pica(20, 240, -26, true, true);
-      B.D('M110,22 L112,32 Q114,36 120,36 L162,36 L166,26', C.main, 2); B.D('M110,22 L112,32 Q114,36 120,36 L162,36 L166,26', C.bg, .8);
-      B.D('M134,22 Q138,28 134,33', C.main, 1.3);
-      [[24, 6, 2.4], [300, 6, 2.4], [244, -14, 2.4]].forEach(([x, y, r]) => B.screw(x, y, r, 'hex'));
-      return { xF: 320, rail: [20, 240, -34], optX: 132, stock: [0, 0], grip: [64, 14], mag: { x: 172, y: 24, w: 52 }, hg: [-22, 14], barrelR: 9.5, gasDefault: null, hgOverlap: 80 };
+    VECTOR(B) {  
+       
+      B.P('M-4,4 L74,4 L82,16 L124,16 L132,4 L224,4 L228,12 L228,22 L214,22 L206,78 L162,84 L138,48 L70,48 L64,22 L-4,20 Z', W1);
+       
+      B.P('M82,20 L126,20 L134,40 L78,40 Z', W1);
+      B.R(112, 21, 7, 14, 1.5, W2, C.main);
+       
+      B.R(142, 16, 24, 12, 2, .5, C.fine); B.R(172, 16, 28, 12, 2, .5, C.fine);
+      B.P('M148,34 L170,34 L176,66 L156,66 Z', W2);
+      B.P('M176,34 L198,34 L196,68 L180,68 Z', W2);
+      B.Ci(152, 22, 4, W2, C.main);
+      B.pica(194, 226, 22, false);  
+       
+      B.P('M-4,-20 L232,-20 L232,-2 L224,6 L-4,6 Z', W1);
+      B.L(-4, 4.5, 224, 4.5, C.main, .6);
+      B.pica(0, 230, -20, true, false);
+      B.R(226, -15, 8, 10, 1.5, W2, C.main);  
+       
+      B.R(138, -12, 42, 11, 1.5, W1);
+      B.P('M174,-14 L194,-14 L190,4 L182,4 Z', W1);
+      B.Ci(36, -7, 4.6, W2, C.main); B.D('M36,-7 L47,-11', C.main, 1.6);
+      B.Ci(96, -7, 4.2, W2, C.main); B.D('M96,-7 L106,-4', C.main, 1.5);
+      [[10, -8, 2.4], [10, 12, 2.4], [132, 10, 2.6], [216, -8, 2.4], [194, 72, 2.2]].forEach(([x, y, r]) => B.screw(x, y, r, 'pin'));
+      return { xF: 228, rail: [0, 230, -28], optX: 108, stock: [-4, -8], grip: [38, 18], mag: { x: 164, y: 80, w: 36, rake: true }, hg: [-16, 18], barrelR: 6.8, gasDefault: null };
+    },
+    SCAR(B, ctx) {  
+      const ov = (ctx && ctx.V && ctx.V('optic')) || {};
+      const ironsUp = !ov.k || ov.k === 'iron' || ov.k === 'none';
+       
+      B.P('M6,14 L188,14 Q196,14 196,21 Q196,27 188,28 L180,29 L181,64 L183,68 L116,74 L114,70 L114,42 L56,42 L48,38 L34,38 Q22,36 16,28 L6,28 Z', W1);
+      B.L(115, 69, 182, 63, C.main, .65);
+      B.D('M114,42 L116,66 M178,29 L179,62', C.fine, .45);
+       
+      B.trig(56, 42, 114, 63, { wall: 5.0, square: true, bLean: 0, fLean: 0, tx: 78 });
+       
+      B.Ci(48, 26, 5.8, W2, C.main); B.L(48, 22, 48, 33, C.main, 1.8);
+      B.R(88, 20, 26, 17, 3, .5, C.fine, 'none');
+      B.Ci(105, 28, 4.8, W2, C.main); B.Ci(105, 28, 2.1, .4, C.fine);
+      B.R(91, 23, 9, 6, 1.5, W2, C.main); B.Ci(104, 17, 2.2, .45, C.fine);
+      [[34, 19, 1.8], [62, 34, 1.7], [186, 21, 2.8]].forEach(([x, y, r]) => B.screw(x, y, r, 'pin'));
+
+       
+      B.P('M0,-32 L332,-32 L332,14 L0,14 Z', W1);
+      B.pica(26, 330, -32, true, true);
+      B.pica(194, 328, 14, false);  
+       
+      if (ironsUp) {
+        B.P('M8,-32 L30,-32 L30,-39 L24,-39 L23,-58 Q19,-63 14,-58 L12,-39 L8,-39 Z', W1);
+        B.Ci(18.5, -51, 3.4, W2, C.main); B.Ci(18.5, -51, 1.2, .4, C.fine);
+        B.R(24, -55, 3.2, 8, .8, W2, C.main); B.screw(14, -35.5, 1.6, 'pin');
+      } else {
+        B.P('M4,-32 L30,-32 L30,-39 L20,-39 L16,-43 L6,-43 L4,-39 Z', W1);
+        B.Ci(12, -37.5, 2.0, .45, C.fine); B.screw(23, -35.5, 1.5, 'pin');
+      }
+       
+      B.R(16, -24, 216, 4.4, 2.0, .48, C.fine);
+      B.Ci(242, -21.8, 2.4, .48, C.fine);
+      B.R(258, -24, 24, 4.4, 2.0, .5, C.fine);
+      B.R(292, -24, 24, 4.4, 2.0, .5, C.fine);
+       
+      B.P('M240,-5 L248,-5 L248,8 L240,8 Z', W2);
+      B.sideRail(248, 322, -5, 13);
+      B.P('M322,-5 L329,-5 L329,8 L322,8 Z', W2);
+      B.screw(244, 1.5, 1.8, 'hex'); B.screw(325, 1.5, 1.8, 'hex');
+      B.screw(325, -22, 2.2, 'hex');
+       
+      B.P('M86,-11 L138,-11 L138,-13 L196,-13 L196,-3 L138,-3 L138,-5 L86,-5 Z', W2);
+      B.P('M114,-13 Q96,-13 88,-8 Q96,-3 114,-3 Z', W1);
+      B.Ci(110, -8, 3.0, W2, C.main); B.Ci(110, -8, 1.2, .4, C.fine);
+      B.Ci(152, -8, 2.0, .45, C.fine); B.Ci(176, -8, 1.9, .45, C.fine);
+      [[8, -8, 2.3], [16, -8, 2.3]].forEach(([x, y, r]) => B.screw(x, y, r, 'hex'));
+
+       
+      B.P('M332,-20 L362,-20 L362,11 L332,11 Z', W1);
+      B.R(362, -18, 8, 8, 1, W2, C.main);
+      B.L(332, -8, 362, -8, C.fine, .5);
+      B.P('M335,11 L347,11 L345,19 L337,19 Z', W2);  
+      B.P('M338,-20 L356,-20 L354,-31 L340,-31 Z', W1);
+      B.Ci(347, -25.5, 2.6, .45, C.fine);
+      B.P('M341,-31 L340,-62 L354,-62 L351,-31 Z', W1);
+      B.L(347, -50, 347, -60, C.main, 1.6);
+      return { xF: 362, rail: [26, 330, -40], optX: 122, stock: [0, -6], grip: [24, 35], mag: { x: 120, y: 69, w: 56, slant: true }, hg: null, hgRails: { top: true, bottom: true, side: true }, underX: 256, sideX: 286, barrelR: 8.4, gasDefault: null, ownIron: true };
+    },
+    BOLT(B, P) {  
+      const isAx = P && P.id === 'AXMC-49';
+       
+      B.P('M0,-4 L224,-4 L224,16 L208,16 L204,36 L146,36 L140,18 L82,18 L72,24 L42,24 Q28,24 22,18 L0,18 Z', W1);
+      if (isAx) {
+        B.D('M148,16 L150,34 M200,16 L198,34', C.fine, .45);
+        B.R(156, 20, 36, 9, 2, .45, C.fine);
+      } else {
+        for (let yy = 18; yy <= 33; yy += 3.8) B.L(204, yy, 208, yy, C.fine, .45);  
+        B.P('M152,18 L196,18 L192,32 L156,32 Z', W2);
+      }
+       
+      B.P('M137,18 L144,18 L143,39 L138,41 Z', W2);
+      B.trig(84, 20, 137, 42, { wall: 4.8, flat: true, tx: 110 });
+       
+      B.P('M6,-26 L224,-26 L224,-4 L6,-4 Z', W1);
+      B.P('M-10,-22 Q-14,-22 -14,-15 Q-14,-8 -10,-8 L6,-6 L6,-24 Z', W1);  
+      B.R(-18, -17, 4, 4, .8, W2, C.main);  
+      B.L(10, -20, 220, -20, C.fine, .45);
+       
+      B.R(112, -21, 78, 12, 1.8, W1, C.main, C.bg);
+      for (let xx = 118; xx < 182; xx += 11) B.L(xx, -20, xx + 7, -10, C.fine, .45);
+       
+      B.P('M34,-14 L44,-14 L58,7 L50,11 Z', W1);
+      B.Ci(58, 11, 6.8, W1, C.main); B.knurl(58, 11, 3.8, 6.3, 30);
+      B.pica(14, 224, -26, true, true);
+      [[18, 8, 2.2], [74, 10, 2.0], [212, 6, 2.3], [212, -14, 2.1]].forEach(([x, y, r]) => B.screw(x, y, r, 'hex'));
+      return { xF: 224, rail: [14, 224, -34], optX: 122, stock: [0, 2], grip: [44, 22], mag: { x: 148, y: 36, w: 54 }, hg: [-26, 16], barrelR: 9.6, gasDefault: null, hgOverlap: 0 };
     },
     SVD(B) {  
-      const r = REC.AK(B, { recLen: 272, isSVD: true });
-      B.sideRail(r.xF - 186, r.xF - 96, -12, 10);
-      return Object.assign(r, { rail: [r.xF - 186, r.xF - 96, -34], side: null, gasDefault: 'ak', optSide: true, barrelR: 8.8 });
+      const L = 272;
+       
+      B.P(`M0,-12 L${L},-12 L${L},22 L238,22 L234,28 L174,28 L168,22 L130,22 L126,26 L78,26 L72,22 L0,22 Z`, W1);
+       
+      B.R(134, 4, 30, 12, 2.5, .5, C.fine);
+      B.R(178, 5, 48, 11, 2.5, .5, C.fine);
+       
+      B.P(`M0,-12 L6,-23 L20,-29 L${L - 40},-29 L${L - 38},-12 Z`, W1);
+      B.L(20, -23, L - 42, -23, C.fine, .45);
+      for (let rx = 44; rx < L - 56; rx += 38) B.R(rx, -27.5, 16, 4.5, 2, .45, C.fine);
+      B.Ci(16, -2, 3.6, W2, C.main); B.D('M16,-2 L26,6', C.main, 1.5);  
+      B.P(`M${L - 40},-12 L${L - 40},-25 L${L - 32},-30 L${L - 4},-30 L${L},-24 L${L},22 L${L - 40},22 Z`, W1);
+      B.P(`M${L - 38},-30 L${L - 6},-35 L${L - 4},-31 L${L - 36},-28 Z`, W2);
+       
+      B.P(`M142,-12 L222,-12 L222,1 L142,1 Z`, W2);
+      B.P(`M198,-11 L214,-11 L218,-20 Q220,-24 225,-22 L221,-11 L218,-1 L198,-1 Z`, W1);
+      B.P('M76,0 L162,-3 L164,3 L76,7 Z', W2); B.Ci(80, 3.5, 3.4, W2, C.main);
+       
+      B.sideRail(46, 134, -10, 9);
+      B.trig(78, 26, 124, 50, { wall: 4.8, tx: 100 });
+      B.P('M162,24 L170,24 L170,38 L164,40 Z', W2);
+      return { xF: L, rail: [46, 134, -33], optX: 112, stock: [0, 3], grip: [38, 22], mag: { x: 176, y: 28, w: 54, slant: true }, hg: [-26, 22], barrelR: 8.4, gasDefault: 'ak', optSide: true, side: null, ownSights: true };
     },
     SHOT(B, P) {  
       if (P.pump) {
-        B.P('M0,-24 L200,-24 L200,16 L120,16 L114,24 L70,24 L60,16 L0,16 Z');
-        B.R(80, -16, 70, 18, 1.5, W1); B.Ci(40, -4, 4, W2, C.main);
-        B.D('M60,16 L62,28 Q64,32 70,32 L110,32 L114,22', C.main, 2); B.D('M60,16 L62,28 Q64,32 70,32 L110,32 L114,22', C.bg, .8);
-        B.D('M84,16 Q89,23 85,28', C.main, 1.3);
-        [[16, 4, 2.4], [186, 4, 2.4]].forEach(([x, y, r]) => B.screw(x, y, r, 'pin'));
-        return { xF: 200, rail: null, optX: 100, stock: [0, -6], grip: null, mag: { x: 200, y: 16, w: 0, tube: true }, hg: null, barrelR: 13.5, gasDefault: null, tubeY: 24, pump: true, ironTop: -24 };
+         
+        B.P('M-8,-14 L6,-22 L204,-22 L204,18 L118,18 L110,24 L54,24 L46,18 L0,18 Z', W1);
+        B.L(8, -17, 200, -17, C.fine, .45);
+        B.P('M24,-22 L44,-22 L42,-27 L26,-27 Z', W2);  
+         
+        B.R(84, -14, 78, 17, 1.8, W1, C.main, C.bg);
+        B.L(88, -8, 158, -8, C.fine, .45); B.R(136, -12, 18, 6, 1, .45, C.fine);
+         
+        B.R(116, 13, 58, 5, 1, W2, C.main);
+        B.P('M108,22 L115,22 L113,31 L107,30 Z', W2);
+        B.trig(54, 24, 106, 43, { wall: 4.8, tx: 78 });
+        B.Ci(61, 22, 2.6, W2, C.main);
+        [[18, 6, 2.2], [44, 8, 1.8], [190, 6, 2.2]].forEach(([x, y, r]) => B.screw(x, y, r, 'pin'));
+        return { xF: 204, rail: null, optX: 102, stock: [0, -4], grip: null, mag: { x: 204, y: 18, w: 0, tube: true }, hg: null, barrelR: 13.5, gasDefault: null, tubeY: 23, pump: true, ironTop: -22 };
       }
-      B.P('M0,-22 L210,-22 L210,14 L124,14 L118,22 L74,22 L64,14 L0,14 Z');
-      B.P('M150,-22 L176,-22 L176,-14 L150,-14 Z', W2);
-      B.R(84, -14, 66, 20, 2, W1); B.L(86, 2, 148, 2, C.fine, .45);
-      B.P('M96,14 L144,14 L142,20 L98,20 Z', W2);
-      B.D('M64,14 L66,26 Q68,30 74,30 L114,30 L118,20', C.main, 2); B.D('M64,14 L66,26 Q68,30 74,30 L114,30 L118,20', C.bg, .8);
-      B.D('M88,14 Q93,21 89,26', C.main, 1.3);
-      B.pica(10, 150, -22, true, false);
-      [[18, 4, 2.4], [196, 4, 2.4]].forEach(([x, y, r]) => B.screw(x, y, r, 'pin'));
-      return { xF: 210, rail: [10, 150, -30], optX: 80, stock: [0, -4], grip: [36, 14], mag: { x: 210, y: 14, w: 0, tube: true }, hg: null, barrelR: 12.5, gasDefault: null, tubeY: 22 };
+       
+      B.P('M0,-12 L12,-22 L206,-22 L212,-15 L212,16 L122,16 L114,23 L58,23 L50,16 L0,16 Z', W1);
+      B.L(12, -16, 208, -16, C.fine, .45);
+       
+      B.P('M10,-22 L38,-22 L36,-33 L28,-33 L26,-28 L18,-28 L16,-33 L12,-33 Z', W1);
+      B.Ci(29, -27.5, 3.2, W2, C.main); B.screw(16, -25, 1.5, 'pin');
+      B.pica(40, 188, -22, true, false);
+       
+      B.R(94, -13, 76, 17, 2, W1, C.main, C.bg);
+      B.L(98, -6, 166, -6, C.fine, .45);
+      B.Ci(146, -5, 5.2, W1, C.main); B.knurl(146, -5, 2.8, 4.8, 36);
+      B.Ci(162, 10, 2.8, W2, C.main);
+      B.R(106, 12, 60, 4, .8, W2, C.main);  
+       
+      B.trig(58, 23, 112, 42, { wall: 4.8, tx: 82 });
+      B.Ci(65, 21, 2.6, W2, C.main); B.R(108, 19, 8, 4, 1, W2, C.main);
+      [[20, 6, 2.2], [50, 8, 1.9], [198, 6, 2.2]].forEach(([x, y, r]) => B.screw(x, y, r, 'pin'));
+      return { xF: 212, rail: [40, 188, -30], optX: 108, stock: [0, -2], grip: [18, 16], mag: { x: 212, y: 16, w: 0, tube: true }, hg: null, barrelR: 11.8, gasDefault: null, tubeY: 22 };
     },
-    LMG(B) {
-      B.P('M0,-28 L300,-28 L300,16 L104,16 L96,26 L78,26 Q66,26 60,18 L0,18 Z');
-      B.P('M40,-28 L40,-40 Q40,-46 48,-46 L196,-46 L210,-36 L210,-28 Z', W1);
-      B.L(44, -40, 204, -40, C.fine, .45); B.Ci(204, -32, 3.4, W2, C.main);
-      B.pica(48, 196, -46, true, true);
-      B.P('M140,-46 L150,-66 L230,-66 L240,-46', W1); B.R(150, -66, 80, 6, 2, .45, C.fine);
-      B.R(210, -18, 70, 14, 1, W1); B.Ci(250, 6, 6, W2, C.main);
-      B.D('M60,18 L62,30 Q64,34 70,34 L92,34 L96,24', C.main, 2); B.D('M60,18 L62,30 Q64,34 70,34 L92,34 L96,24', C.bg, .8);
-      [[16, 4, 2.6], [290, 4, 2.6], [120, -10, 2.4]].forEach(([x, y, r]) => B.screw(x, y, r, 'hex'));
-      return { xF: 300, rail: [48, 196, -54], optX: 120, stock: [0, -8], grip: [30, 18], mag: { x: 110, y: 16, w: 100 }, hg: [-22, 16], barrelR: 9.5, gasDefault: null };
+    LMG(B) {  
+       
+      B.P('M-6,-16 L4,-16 L4,-20 L268,-20 L268,18 L214,18 L208,22 L114,22 L108,28 L52,28 L44,20 L-6,20 Z', W1);
+      B.L(4, 2, 264, 2, C.fine, .48);
+       
+      B.P('M20,-20 L24,-31 L212,-31 L218,-23 L218,-20 Z', W1);
+      B.L(26, -25, 212, -25, C.fine, .45);
+      B.pica(26, 210, -31, true, true);
+      B.R(30, -24, 14, 5, 1.2, W2, C.main);  
+      B.Ci(213, -24, 3.4, W2, C.main); B.screw(213, -24, 1.5, 'pin');
+       
+      B.R(120, -18, 82, 11, 1.5, W1, C.main, C.bg);
+      B.Ci(136, -12.5, 3.2, W2, C.fine); B.Ci(184, -12.5, 3.2, W2, C.fine);
+      B.L(142, -12.5, 178, -12.5, C.fine, .45);
+       
+      B.R(146, -4, 96, 5.5, 2.2, .48, C.fine);
+      B.P('M220,-7 L236,-7 L238,3 L222,3 Z', W1);
+      for (let yy = -5; yy <= 1; yy += 2.2) B.L(224, yy, 234, yy, C.fine, .38);
+      B.P('M236,-26 L268,-26 L268,-20 L236,-20 Z', W2);
+       
+      B.Ci(36, 15, 4.6, W2, C.main); B.D('M36,15 L47,10', C.main, 1.6);
+      B.trig(54, 28, 104, 46, { wall: 4.8, tx: 75 });
+      [[10, -6, 2.2], [12, 12, 2.4], [64, 18, 1.8], [84, 18, 1.8], [254, 10, 2.4]].forEach(([x, y, r]) => B.screw(x, y, r, 'hex'));
+      return { xF: 268, rail: [26, 210, -39], optX: 112, stock: [-6, 0], grip: [18, 22], mag: { x: 118, y: 22, w: 88 }, hg: [-24, 16], barrelR: 8.8, gasDefault: 'adj' };
     },
     BULLPUP(B, P) {  
-      const L = P.recLen || 520, big = P.big;
-      B.P(`M0,-26 L${L},-26 L${L},${big ? 18 : 14} L${L * .56},${big ? 18 : 14} L${L * .54},${big ? 30 : 26} L${L * .44},${big ? 30 : 26} L${L * .42},${big ? 18 : 14} L${L * .36},${big ? 18 : 14} L${L * .36},40 L10,60 Q0,62 0,52 Z`);
-      B.R(-10, -30, 12, 94, 3, W1); for (let y = -24; y <= 56; y += 6) B.L(-8, y, 0, y, C.fine, .4);
-      B.D(`M${L * .42},${big ? 18 : 14} L${L * .43},${big ? 30 : 26} Q${L * .44},${big ? 34 : 30} ${L * .46},${big ? 34 : 30} L${L * .53},${big ? 34 : 30} L${L * .54},${big ? 24 : 20}`, C.main, 2.2);
-      B.P(`M${L * .5},-26 L${L * .52},-46 L${L * .9},-46 L${L * .92},-26`, W1);
-      B.pica(L * .52, L * .9, -46, true, true);
-      B.R(L * .1, -16, L * .2, 16, 2, W2, C.main); B.L(30, 4, L * .34, 4, C.fine, .45);
-      for (let x = L * .62; x < L - 26; x += 24) B.R(x, -14, 16, 12, 3, .45, C.fine);  
-      if (P.bolt) { B.D(`M${L * .3},-10 L${L * .34},6`, C.main, 2.4); B.Ci(L * .345, 9, 5.6, W1, C.main); }
-      [[20, 0, 2.4], [L - 14, 0, 2.4], [L * .7, 6, 2.2]].forEach(([x, y, r]) => B.screw(x, y, r, 'pin'));
-      return { xF: L, rail: [L * .52, L * .9, -54], optX: L * .7, stock: null, grip: [L * .42, big ? 18 : 14], mag: { x: L * .16, y: 40, w: big ? 56 : 48 }, hg: [-16, 12], barrelR: big ? 11.5 : 10, gasDefault: null, bullpup: true, gripK: 'ak' };
+      if (!P.bolt) {
+         
+        const L = 398;
+        B.P(`M0,-28 L142,-28 L152,-24 L${L},-24 L${L},26 L276,26 L266,30 L210,30 L202,26 L166,26 L156,38 L114,38 L112,46 L52,46 L46,58 L8,62 Q0,62 0,52 Z`, W1);
+        B.P('M-11,-28 Q-13,-30 -8,-30 L0,-29 L0,62 L-8,62 Q-13,60 -12,52 Z', W1);
+        for (let yy = -22; yy <= 54; yy += 6) B.L(-11, yy, -2, yy, C.fine, .42);
+        B.P('M4,-28 L138,-28 L134,-33 L10,-33 Z', W2);
+        B.L(2, 5, L - 4, 5, C.main, .55);
+         
+        B.R(40, -18, 68, 17, 1.8, W1, C.main, C.bg);
+        B.L(44, -9.5, 104, -9.5, C.fine, .45);
+        B.R(32, -16, 7, 13, 1.2, W2, C.main);
+        B.Ci(130, 18, 4.6, W2, C.main); B.D('M130,18 L142,13', C.main, 1.7);
+        B.P('M44,44 L52,44 L50,57 L43,55 Z', W2);
+         
+        for (let x = 282; x < L - 24; x += 34) {
+          B.R(x, -16, 24, 7.5, 3.2, .5, C.main, '#1E242C');
+          B.R(x, 11, 24, 6.5, 2.8, .48, C.fine, '#1E242C');
+        }
+        B.sideRail(314, 388, -3, 10);
+        B.pica(280, 394, 26, false);
+        B.R(198, -16, 72, 6, 2.5, .48, C.fine);
+        B.P('M248,-19 L264,-19 L266,-9 L250,-9 Z', W1);
+        B.Ci(230, 17, 3.2, W2, C.main);
+         
+        B.P('M144,-24 L156,-52 L372,-52 L382,-24 L360,-24 L352,-41 L176,-41 L168,-24 Z', W1);
+        B.pica(156, 372, -52, true, true);
+        B.R(160, -57, 16, 5, 1, W2, C.main); B.R(354, -57, 16, 5, 1, W2, C.main);
+         
+        B.trig(210, 30, 266, 52, { wall: 5.0, tx: 236 });
+        [[18, -8, 2.3], [144, 14, 2.3], [274, 14, 2.3], [386, -12, 2.2]].forEach(([x, y, r]) => B.screw(x, y, r, 'pin'));
+        return { xF: L, rail: [156, 372, -60], optX: 258, stock: null, grip: [170, 24], mag: { x: 54, y: 46, w: 56 }, hg: null, hgRails: { top: true, bottom: true, side: true }, underX: 334, sideX: 350, barrelR: 10.6, gasDefault: null, bullpup: true, gripK: 'ak' };
+      }
+       
+      const L = 436;
+       
+      B.P(`M0,-24 L248,-24 L256,-18 L${L},-18 L${L},12 L258,12 L248,18 L214,18 L202,32 L126,32 L124,38 L58,38 L52,58 L10,66 Q0,66 0,54 Z`, W1);
+      B.L(6, 6, 246, 6, C.fine, .48);
+       
+      B.P('M-18,-26 L0,-24 L0,66 L-15,66 Q-19,64 -19,56 L-19,-20 Q-19,-26 -18,-26 Z', W1);
+      B.L(-9, -25, -9, 66, C.fine, .48);
+      for (let yy = -18; yy <= 58; yy += 6.5) B.L(-18, yy, -10, yy, C.fine, .4);
+      B.P('M36,-24 L148,-24 L144,-32 L42,-32 Z', W1);
+       
+      B.R(60, -16, 88, 17, 1.8, W1, C.main, C.bg);
+      B.L(64, -8, 144, -8, C.fine, .45);
+      B.P('M138,-10 L148,-10 L166,8 L158,12 Z', W1);
+      B.Ci(165, 11, 6.8, W1, C.main); B.knurl(165, 11, 3.8, 6.3, 30);
+       
+      B.P('M124,33 L132,33 L206,88 L198,92 Z', W2);
+      B.P('M50,36 L58,36 L55,52 L48,50 Z', W2);  
+       
+      B.P('M320,12 L430,12 L426,29 L326,29 Z', W1);
+      B.R(334, 16, 84, 4, 2, .45, C.fine); B.R(336, 22.5, 80, 3.5, 1.7, .45, C.fine);
+      B.trig(264, 18, 315, 42, { wall: 4.8, tx: 286 });
+       
+      B.P('M184,-24 L198,-42 L362,-42 L352,-35 L212,-35 L202,-20 Z', W1);
+      B.P('M316,-18 L328,-35 L344,-35 L334,-18 Z', W2);
+      B.pica(198, 362, -42, true, true);
+       
+      B.P('M368,-18 L374,-34 L412,-34 L416,-27 L380,-27 L376,-18 Z', W1);
+      B.P(`M${L},-23 L${L + 136},-23 L${L + 136},-15 L${L},-15 Z`, W1);
+      B.Ci(L + 132, -19, 4.2, W2, C.main);
+      B.P(`M${L + 128},-16 L${L + 18},-13 L${L + 18},-7 L${L + 128},-10 Z`, W1);  
+      B.R(L + 10, -15, 10, 10, 1.5, W2, C.main);
+      [[18, -10, 2.4], [18, 22, 2.4], [182, 8, 2.2], [244, -8, 2.4], [420, 0, 2.2]].forEach(([x, y, r]) => B.screw(x, y, r, 'pin'));
+      return { xF: L, rail: [198, 362, -50], optX: 278, stock: null, grip: [222, 18], mag: { x: 60, y: 38, w: 62 }, hg: null, hgRails: { top: false, bottom: false, side: false }, barrelR: 11.2, gasDefault: null, bullpup: true, gripK: 'ak' };
     },
-    PISTOL(B, P) {
-      const L = P.slide || 190;
-      B.P(`M0,-16 L${L},-16 L${L},6 L0,6 Z`);
-      for (let x = 8; x < 40; x += 4.4) B.L(x, -14, x, 4, C.fine, .45);
-      for (let x = L - 34; x < L - 8; x += 4.4) B.L(x, -14, x, 4, C.fine, .4);
-      B.R(L * .46, -14, L * .22, 8, 1, W2, C.main);
-      B.P(`M${L - 10},-22 L${L - 4},-22 L${L - 4},-16 L${L - 10},-16 Z`, W2); B.P('M8,-22 L22,-22 L22,-16 L8,-16 Z', W2);
-      B.P(`M4,6 L${L - 6},6 L${L - 6},20 L${L * .54},20 L${L * .5},26 L${L * .36},26 Q${L * .34},34 ${L * .3},34 L${L * .22},34 L${L * .2},26 L40,26 L36,20 L4,20 Z`);
-      B.D(`M${L * .2},26 L${L * .21},40 Q${L * .22},46 ${L * .28},46 L${L * .46},46 L${L * .5},28`, C.main, 2); B.D(`M${L * .2},26 L${L * .21},40 Q${L * .22},46 ${L * .28},46 L${L * .46},46 L${L * .5},28`, C.bg, .8);
-      B.D(`M${L * .33},26 Q${L * .36},34 ${L * .33},40`, C.main, 1.3);
-      for (let x = L * .62; x < L - 14; x += 10) B.R(x, 18, 5, 3, .4, .4, C.fine);
-      B.P(`M8,20 L${L * .22},20 L${L * .2},28 L${L * .12},118 Q${L * .1},126 ${L * .02},126 L-10,126 Q-18,125 -17,118 L0,30 Q-4,24 -8,24 Q-4,18 8,20 Z`);
-      B.hatch(`M2,34 L${L * .18},34 L${L * .1},112 L-10,112 Z`, 'd');
-      B.screw(L * .28, 12, 1.8, 'pin'); B.screw(L * .7, 12, 1.8, 'pin');
-      return { xF: L, rail: [L * .2, L * .52, -16], optX: L * .34, stock: P.brace ? [-14, 30] : null, grip: null, mag: { x: -15, y: 124, w: L * .02 + 14, pistol: true }, hg: null, barrelR: 5.5, under: [L * .74, 20], barrelY: -5, pistol: true };
+    PISTOL(B, P) {  
+      const L = P.slide || 186;
+      if (P.brace || (P && P.id === 'P365-Flux49')) {
+         
+        B.P(`M10,-14 L${L - 4},-14 L${L},-10 L${L},11 L10,11 Z`, W1);
+        for (let x = 24; x <= 44; x += 4.5) B.L(x, -11, x - 3, 8, C.fine, .45);
+        for (let x = L - 34; x <= L - 14; x += 4.5) B.L(x, -11, x - 3, 8, C.fine, .45);
+        B.R(78, -14, 38, 10, 1, W2, C.main);
+        B.P(`M${L - 12},-19 L${L - 5},-19 L${L - 6},-14 L${L - 12},-14 Z`, W2);
+         
+        B.P(`M-10,-19 L34,-19 L44,-4 L44,11 L${L + 4},11 L${L + 4},24 L148,24 L158,68 L126,72 L112,26 L48,26 L38,32 L22,94 L-15,94 L-2,28 Q-12,22 -12,12 Z`, W1);
+        B.P('M-4,-15 L26,-15 L32,-4 L-4,-4 Z', W2);
+        B.pica(-6, 32, -19, true, false);
+        B.pica(144, L + 2, 24, false);
+        B.P('M120,33 L140,33 L147,63 L128,65 Z', W2);
+        B.R(112, 29, 6.5, 12, 1.4, W2, C.main);
+        B.P('M125,72 L160,68 L161,74 Q160,77 155,77 L129,80 Q125,80 125,76 Z', W1);
+         
+        B.trig(48, 26, 110, 47, { wall: 5.2, square: true, flat: true, fLean: 0, bLean: 2, tx: 78 });
+        const gp = 'M1,36 L34,37 L20,87 L-11,87 Z';
+        B.hatch(gp, 'd'); B.D(gp, C.fine, .45);
+        B.P('M-19,92 L25,92 L26,98 L-21,98 Z', W1);
+        [[18, 17, 2], [110, 17, 2.0], [146, 17, 1.9]].forEach(([x, y, r]) => B.screw(x, y, r, 'pin'));
+        return { xF: L, rail: [-6, 32, -27], optX: 13, optY: -27, stock: [-12, 14], grip: null, mag: { x: -17, y: 98, w: 36, pistol: true }, hg: null, barrelR: 5.2, under: [L - 8, 26], barrelY: 0, pistol: true };
+      }
+      if (P && P.id === 'FN-57 Mk5') {
+         
+        B.P(`M0,-15 L${L - 8},-15 L${L},-8 L${L},12 L0,12 Z`, W1);
+        B.L(4, -10.5, L - 6, -10.5, C.fine, .45);
+        for (let x = 10; x <= 32; x += 7) B.R(x, -11, 4.2, 20, 1, .48, C.fine);
+        for (let x = L - 44; x <= L - 18; x += 7) B.R(x, -8, 4.2, 17, 1, .48, C.fine);
+        B.L(36, -15, 78, -15, C.main, .8); B.L(36, -12, 78, -12, C.fine, .45);
+        B.R(L * .46, -15, 48, 12, 1, W1, C.main, C.bg);
+        B.P('M6,-15 L20,-15 L19,-22 L8,-22 Z', W1);
+        B.P(`M${L - 16},-15 L${L - 7},-15 L${L - 8},-22 L${L - 15},-22 Z`, W1);
+         
+        const a = L * .25, gh = 96;
+        B.P(`M-8,12 L${L - 3},12 L${L - 3},24 L${L * .53},24 L${L * .50},26 L${a},26 L${a - 2},28 L${a - 18},91 Q${a - 19},96 ${a - 25},96 L-15,96 Q-21,95 -19,88 L-4,26 Q-12,21 -12,16 Q-12,12 -8,12 Z`, W1);
+        for (let x = 128; x < L - 12; x += 14) B.R(x, 20.5, 7, 3.5, .5, .45, C.fine);
+        B.R(84, 14, 14, 5, 1.5, W2, C.main); B.L(88, 14, 94, 11, C.main, 1.3);
+        B.R(52, 13, 22, 4, 1, W2, C.main); B.R(112, 14.5, 9, 4.5, 1, W2, C.main);
+         
+        B.trig(a - 1, 26, L * .53, 49, { wall: 5.4, square: true, fLean: 1, bLean: 2, tx: L * .36 });
+        const gp = `M1,33 L${a - 8},35 L${a - 22},88 L-12,88 Z`;
+        B.hatch(gp, 'd'); B.D(gp, C.fine, .46);
+        for (let yy = 37; yy <= 84; yy += 6.5) B.L(a - 6 - (yy - 32) * .26, yy, a - 1 - (yy - 32) * .26, yy, C.fine, .4);
+        B.R(a - 11, 28, 7, 8, 1.2, W2, C.main);
+        B.Ci(-14, gh - 5, 1.8, .45, C.fine);
+        return { xF: L, rail: [36, 78, -15], optX: 57, optY: -15, stock: null, grip: null, mag: { x: -16, y: gh, w: 40, pistol: true }, hg: null, barrelR: 5, under: [152, 26], barrelY: 0, pistol: true };
+      }
+       
+      B.P(`M0,-14 L${L - 7},-14 Q${L},-14 ${L},-7 L${L},7 Q${L},12 ${L - 5},12 L0,12 Z`, W1);
+      B.L(2, -11, L - 6, -11, C.fine, .45);
+      for (let x = 8; x <= 28; x += 3.8) B.L(x, -10, x, 9.5, C.fine, .48);
+      for (let x = L - 28; x <= L - 13; x += 3.8) B.L(x, -10, x, 9.5, C.fine, .45);
+      B.R(L * .42, -14, 38, 12, .8, W1, C.main, C.bg);
+      B.R(L * .42 - 14, -5, 14, 3.4, .6, W2, C.fine);
+      B.P('M6,-14 L20,-14 L19,-20 L7,-20 Z', W1);
+      B.P(`M${L - 14},-14 L${L - 7},-14 L${L - 8},-20 L${L - 13},-20 Z`, W1);
+      const a = L * .26, gh = 86;
+      B.P(`M-6,12 L${L - 3},12 L${L - 3},23 L${L * .59},23 L${L * .56},25 L${a},25 L${a - 2},27 L${a - 16},81 Q${a - 17},86 ${a - 23},86 L-12,86 Q-18,85 -16,78 L-4,25 Q-10,20 -10,16 Q-10,12 -6,12 Z`, W1);
+      B.R(44, 12.5, 17, 4, .8, W2, C.main); B.R(80, 15, 5, 6, .8, W2, C.main);
+      B.screw(52, 18.5, 1.6, 'pin'); B.screw(70, 17.5, 1.6, 'pin');
+      B.trig(a - 1, 25, L * .57, 47, { wall: 5.2, square: true, serr: true, blade: true, fLean: 1, bLean: 2, tx: L * .41 });
+      const gp = `M0,33 L${a - 8},35 L${a - 21},78 L-10,78 Z`;
+      B.hatch(gp, 'd'); B.D(gp, C.fine, .48);
+      B.R(a - 10, 27, 7, 8, 1.2, W2, C.main);
+      B.screw(-3, 25, 1.5, 'pin');
+      return { xF: L, rail: [22, 62, -14], optX: 42, optY: -14, stock: null, grip: null, mag: { x: -13, y: gh, w: 34, pistol: true }, hg: null, barrelR: 5, under: [L - 20, 25], barrelY: 0, pistol: true };
     },
-    REVOLVER(B) {
-      B.P('M0,-24 L130,-24 L130,22 L84,22 L78,30 L46,30 L40,22 L0,22 Z');
-      B.P('M44,-22 L120,-22 L120,20 L44,20 Z');
-      for (let y = -16; y <= 14; y += 10) B.R(50, y - 2, 64, 5, 2.5, .45, C.fine);
-      B.Ci(36, -12, 4, W2, C.main); B.P('M2,-24 L10,-36 L20,-36 L18,-24 Z', W1); B.L(8, -32, 17, -32, C.fine, .4);
-      B.D('M46,30 L48,44 Q50,48 56,48 L74,48 L78,32', C.main, 2); B.D('M46,30 L48,44 Q50,48 56,48 L74,48 L78,32', C.bg, .8);
-      B.D('M60,30 Q64,37 60,42', C.main, 1.3);
-      B.P('M2,22 L40,22 L34,36 L22,118 Q20,128 8,128 L-12,128 Q-22,126 -18,116 L-4,36 Q-8,28 2,22 Z');
-      B.hatch('M0,40 L30,40 L20,112 L-8,112 Z', 'd');
-      return { xF: 130, rail: null, optX: 200, stock: null, grip: null, mag: null, hg: null, barrelR: 9, revolver: true };
+    REVOLVER(B) {  
+      B.P('M-2,-20 L124,-20 L124,20 L90,20 L84,27 L48,27 L36,20 L-8,20 Q-14,4 -2,-20 Z', W1);
+      B.D('M44,16 L44,20 L88,20 L96,16', C.main, .65);
+      B.D('M4,18 Q8,-4 38,-12 L38,18', C.fine, .5);
+      [[12, 13], [32, 15], [34, -6]].forEach(([sx, sy]) => B.screw(sx, sy, 1.7, 'slot'));
+      B.P('M-3,-16 L-15,-30 Q-11,-35 -2,-29 L11,-20 Z', W1);
+      for (let i = 0; i < 4; i++) B.L(-13 + i * 2.2, -31 + i * .8, -10 + i * 2.2, -27 + i * .8, C.fine, .4);
+      B.P('M8,-20 L38,-20 L36,-26 L10,-26 Z', W1); B.screw(15, -23, 1.6, 'slot');
+      B.P('M16,-9 L33,-9 Q36,-9 36,-4 Q36,0 32,0 L18,0 Z', W1);
+      B.hatch('M18,-8 L30,-8 L30,-1 L18,-1 Z', 'k');
+      B.R(41, -15, 3, 28, .6, W2, C.main);
+      B.P('M44,-17.5 L116,-17.5 L116,15.5 L44,15.5 Z', W1);
+      [-11.5, 0, 11.5].forEach(yy => {
+        B.P(`M50,${yy - 2.6} L98,${yy - 2.6} Q106,${yy - 2.6} 106,${yy} Q106,${yy + 2.6} 98,${yy + 2.6} L50,${yy + 2.6} Z`, W2);
+      });
+      [-5.8, 5.8].forEach(yy => {
+        B.R(52, yy - 1.6, 8, 3.2, 1.6, .48, C.main);
+        B.L(48, yy, 114, yy, C.hid, .35);
+      });
+       
+      B.trig(48, 27, 87, 50, { wall: 5.0, round: true, fLean: 1, bLean: 2, tx: 65 });
+       
+      B.P('M-6,20 L32,20 Q30,30 25,40 Q20,46 24,53 Q19,60 22,68 Q17,75 19,82 L14,98 Q11,104 0,104 L-19,100 Q-26,97 -23,85 L-11,40 Q-13,26 -6,20 Z', W1);
+      const rgp = 'M-4,32 L19,34 L9,93 L-15,90 Z';
+      B.D(rgp, C.fine, .48); B.hatch(rgp, 'd');
+      B.Ci(3, 46, 4.2, W2, C.main); B.Ci(3, 46, 1.8, .42, C.fine);
+      return { xF: 124, rail: null, optX: 196, stock: null, grip: null, mag: null, hg: null, barrelR: 9, revolver: true };
     },
      
     P90(B) {
@@ -2528,8 +3810,7 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
       B.P('M0,-20 L236,-20 L236,16 L186,16 L176,56 L128,56 L124,20 L62,20 L52,28 L38,28 Q26,28 20,20 L0,20 Z');
       B.pica(0, 236, -20, true, true);
       B.R(106, -12, 62, 13, 1.2, W1);
-      B.D('M52,28 L54,40 Q56,44 62,44 L118,44 L124,30', C.main, 2.2); B.D('M52,28 L54,40 Q56,44 62,44 L118,44 L124,30', C.bg, .9);
-      B.D('M82,20 Q88,30 83,38', C.main, 1.4);
+      B.trig(52, 28, 124, 44, { wall: 4.8, tx: 82 });
       [[14, 2, 2.4], [224, 2, 2.4], [190, 6, 2.2]].forEach(([x, y, r]) => B.screw(x, y, r, 'pin'));
       B.DH('M130,20 L174,20 L174,56 L130,56');
       return { xF: 236, rail: [0, 236, -28], optX: 118, stock: [0, 0], grip: [22, 20], mag: { x: 128, y: 56, w: 48 }, hg: [-20, 16], barrelR: 8.6, gasDefault: 'low' };
@@ -2546,12 +3827,1794 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
       B.P('M12,-26 L292,-26 L292,-10 L12,-10 Z', W1);
       B.pica(16, 290, -26, true, true);
       B.R(128, -20, 74, 14, 1.5, W2, C.main);
-      B.D('M66,24 L68,36 Q70,40 76,40 L126,40 L130,26', C.main, 2.2); B.D('M66,24 L68,36 Q70,40 76,40 L126,40 L130,26', C.bg, .9);
-      B.D('M94,16 Q100,26 95,34', C.main, 1.4);
+      B.trig(66, 24, 130, 40, { wall: 4.8, tx: 94 });
       [[20, 2, 2.4], [278, 2, 2.4], [218, 4, 2.2]].forEach(([x, y, r]) => B.screw(x, y, r, 'hex'));
       return { xF: 292, rail: [16, 290, -34], optX: 152, stock: [0, 0], grip: [34, 16], mag: { x: 138, y: 26, w: 54 }, hg: [-22, 16], barrelR: 9.2, gasDefault: null };
     }
   };
+
+  
+
+  const GUNS = {};
+   
+  const GH = {
+    slot(B, x, y, w, h) { B.R(x, y, w, h, Math.min(w, h) / 2, .5, C.main); },
+    slots(B, x1, x2, y, w, h, gap) { for (let x = x1; x + w <= x2 + .01; x += w + gap) GH.slot(B, x, y, w, h); },
+    serr(B, x1, x2, y1, y2, step = 3.2, lean = 0) { for (let x = x1; x <= x2 + .01; x += step) B.L(+x.toFixed(2), y1, +(x + lean).toFixed(2), y2, C.fine, .45); },
+    hserr(B, y1, y2, x1, x2, step = 3.2) { for (let y = y1; y <= y2 + .01; y += step) B.L(x1, +y.toFixed(2), x2, +y.toFixed(2), C.fine, .42); },
+    pin(B, x, y, r = 1.8) { B.screw(x, y, r, 'pin'); },
+    hex(B, x, y, r = 2.2) { B.screw(x, y, r, 'hex'); },
+    edge(B, d, w = .5) { B.D(d, C.fine, w); },
+    shade(B, d) { B.hatch(d, 'h'); },
+    stip(B, d) { B.hatch(d, 'd'); B.D(d, C.fine, .4); },
+    knurl(B, d) { B.hatch(d, 'k'); B.D(d, C.fine, .4); },
+    qd(B, x, y, r = 4.2) { B.Ci(x, y, r, W2, C.main); B.Ci(x, y, r * .5, .4); },
+    back(B, geo, ctx, fns) {
+      for (const sl of ['stock', 'grip', 'mag']) {
+        const v = ctx.V(sl);
+        const ok = ctx.isDefault(sl) || (sl === 'mag' && fns.mag && (fns.magOk ? fns.magOk(v) : (v.k !== 'drum' && v.k !== 'dual')));
+        if (fns[sl] && ok) fns[sl]();
+        else ctx['gen' + sl[0].toUpperCase() + sl.slice(1)]();
+      }
+    },
+    front(B, geo, ctx, fn) {
+      if (!ctx.isDefault('barrel') || !ctx.isDefault('handguard') || !ctx.isDefault('gas')) return ctx.genFront();
+      const muz = (x, own) => (own && ctx.isDefault('muzzle')) ? own(x) : ctx.gen.drawMuzzle(B, x, ctx.V('muzzle'), ctx.calKind);
+      return fn(muz);
+    },
+     
+    barrel(B, x0, x1, r, step) {
+      const s = step || 0;
+      B.P(`M${x0},${-r - s} L${x0 + 14},${-r - s} L${x0 + 18},${-r} L${x1},${-r} L${x1},${r} L${x0 + 18},${r} L${x0 + 14},${r + s} L${x0},${r + s} Z`);
+      B.L(x1 - 3, -r, x1 - 3, r, C.fine, .45);
+      B.anchor('barrel', x0 + (x1 - x0) * .7, r);
+    },
+     
+    pmag(B, x, y, w, n, curve) {
+      const len = n <= 10 ? 52 : n <= 20 ? 84 : 124, c = curve == null ? 1 : curve;
+      const bx = 22 * c, x2 = x + w;
+      B.P(`M${x},${y} L${x2},${y} L${x2 + 1},${y + len * .3} Q${x2 + 4},${y + len * .78} ${x2 + bx},${y + len} L${x + bx + 4},${y + len + 8} Q${x + 3},${y + len * .74} ${x},${y + len * .28} Z`);
+       
+      [.36, .66].forEach(t => { for (let i = 0; i < 4; i++) { const tt = t + i * .028; B.D(`M${(x + 3 + bx * tt * tt * .9).toFixed(1)},${(y + len * tt + 4 * tt).toFixed(1)} L${(x2 - 12 + bx * tt * tt * .92).toFixed(1)},${(y + len * tt).toFixed(1)}`, C.fine, .45); } });
+       
+      B.R(x2 - 10, y + 10, 5, len * .5, 2.5, .45, C.fine);
+      for (let i = 1; i < 5; i++) B.L(x2 - 10, y + 10 + i * len * .1, x2 - 5, y + 10 + i * len * .1, C.fine, .3);
+       
+      B.P(`M${x + bx + 1},${y + len + 4} L${x2 + bx + 3},${y + len - 6} L${x2 + bx + 5},${y + len + 2} L${x + bx + 4},${y + len + 13} Z`, W1);
+      B.L(x + 4, y + 6, x2 - 14, y + 6, C.fine, .4);
+      B.anchor('mag', x + w / 2 + bx * .5, y + len * .7);
+    }
+  };
+
+   
+  GUNS['MCX Spear-LT'] = {
+    rec(B) {
+       
+      B.P('M0,-22 L202,-22 L202,12 L4,12 Q0,12 0,8 Z', W1);
+      B.L(0, 11.2, 202, 11.2, C.main, .55);
+      B.P('M52,-14 L72,-14 L74,-3 L58,3 Q51,4 50,-3 L50,-10 Z', W2);
+      B.Ci(53, -5, 4.4, W1, C.main); B.Ci(53, -5, 2.2, .42, C.fine);
+      B.P('M76,-15 L90,-15 L90,2 L80,2 L73,-4 L73,-10 Z', W1);
+      B.D('M80,-15 L80,2 M73,-10 L80,-6', C.fine, .45);
+      B.R(92, -14, 58, 13, 1.6, W1, C.main, C.bg);
+      B.L(95, -10, 147, -10, C.fine, .42); B.L(95, -4, 147, -4, C.fine, .4);
+      for (let tx = 98; tx <= 119; tx += 3.5) B.L(tx, -9.5, tx, -4.5, C.fine, .42);
+      B.R(94, 0, 54, 9.2, 1.2, W1, C.main, C.bg);
+      B.R(97, 2, 48, 5.2, 0.8, .45, C.fine, 'none');
+      B.R(116, -0.8, 10, 5.0, 0.8, W2, C.main, C.bg);
+      B.L(93, 10.4, 149, 10.4, C.main, .95);
+       
+      B.R(158, -17, 36, 4, 2, .45, C.fine);
+      B.P('M186,-22 L202,-22 L202,-12 L190,-12 Z', W2);
+      GH.pin(B, 14, -4, 2); GH.pin(B, 194, 6, 2);
+       
+      B.P('M6,12 L176,12 L176,22 L170,24 L170,62 Q170,66 166,66 L116,66 Q112,66 112,62 L112,30 L58,30 L48,36 L36,36 Q26,36 20,30 L10,30 Q6,28 6,22 Z', W1);
+      B.P('M108,59 L174,59 L176,69 L106,69 Z', W2);
+      GH.edge(B, 'M115,32 L115,58 M167,25 L167,58');
+      B.trig(48, 36, 113, 53, { wall: 4.8, yr: 38, round: true, tx: 76 });
+      B.Ci(36, 20, 4.6, W2, C.main); B.D('M36,20 L48,14', C.main, 1.7);
+      B.D('M103,14 L125,14 Q128,14 128,18 L128,25 Q128,28 124,28 L104,28', C.fine, .52);
+      B.R(111, 16.5, 11, 8, 2.8, W2, C.main);
+      for (let rx = 114; rx <= 119; rx += 2.5) B.L(rx, 18, rx, 23, C.fine, .38);
+      B.P('M148,30 L160,30 L160,46 L154,50 L148,46 Z', W2); GH.serr(B, 150, 158, 33, 44, 2.6);
+      GH.pin(B, 16, 18, 2.4); GH.pin(B, 64, 22, 1.7); GH.pin(B, 86, 22, 1.7);
+       
+      B.P('M-14,-16 L2,-16 L2,22 L-14,22 Z', W1); B.Ci(-6, 13, 4, W2, C.main); GH.pin(B, -6, 13, 1.6);
+      GH.serr(B, -12, 0, -13, -5, 3);
+      B.pica(0, 202, -22, true, true);
+      return { xF: 202, rail: [0, 442, -30], optX: 108, stock: [-14, 2], grip: [20, 30], mag: { x: 116, y: 66, w: 50 }, hg: [-22, 18], barrelR: 7.2, gasDefault: 'low', hgOverlap: 0 };
+    },
+    back(B, geo, ctx) {
+      GH.back(B, geo, ctx, {
+        stock() {  
+          const x = -14;
+          B.R(x - 16, -13, 16, 26, 2, W1);
+          B.P(`M${x - 16},-12 L${x - 178},-15 L${x - 178},-5 L${x - 16},-2 Z`, W1);
+          B.P(`M${x - 16},8 L${x - 178},50 L${x - 178},40 L${x - 16},-1 Z`, W1);
+          B.P(`M${x - 102},-6 L${x - 90},-6 L${x - 90},26 L${x - 102},26 Z`, W2);
+          GH.qd(B, x - 96, 10, 3.4);
+          B.P(`M${x - 188},-17 L${x - 177},-17 L${x - 177},54 L${x - 188},54 Q${x - 190},52 ${x - 190},46 L${x - 190},-11 Z`, W1);
+          GH.hserr(B, -12, 48, x - 188, x - 181, 5.5);
+          B.anchor('stock', x - 110, 18);
+        },
+        grip() { drawGrip(B, 20, 30, { k: 'moe', _id: 'gp_k2' }); },
+        mag() { drawMag(B, { x: 116, y: 66, w: 50 }, { k: 'stanag', n: ctx.V('mag').n || 30 }); }
+      });
+    },
+    front(B, geo, ctx) {
+      return GH.front(B, geo, ctx, muz => {
+        const x0 = 202, x1 = 442, mx = 480;
+        GH.barrel(B, x0, mx, 7.2, 1.2);
+         
+        B.P(`M${x0},-22 L${x1 - 4},-22 L${x1},-16 L${x1},12 L${x1 - 6},18 L${x0},18 Z`, W1);
+        B.pica(x0, x1 - 4, -22, true);
+        GH.edge(B, `M${x0},-14 L${x1 - 2},-14`); GH.edge(B, `M${x0 + 18},13 L${x1 - 8},13`);
+        GH.slots(B, x0 + 26, x1 - 36, -9, 22, 5, 8); GH.slots(B, x0 + 26, x1 - 36, 2, 22, 5, 8);
+        B.R(x1, -16, 10, 7, 1, W2, C.main);  
+        B.P(`M${x1 - 6},18 L${x1 - 18},18 L${x1 - 16},23 L${x1 - 6},21 Z`, W2);
+        GH.hex(B, x0 + 9, -4, 2.2); GH.hex(B, x0 + 9, 7, 2.2); GH.qd(B, x1 - 14, 0, 3.6);
+        B.H(x0, -7.2, x1, -7.2); B.H(x0, 7.2, x1, 7.2);
+        B.anchor('handguard', x0 + 120, 18); B.anchor('gas', x1 + 4, -14);
+        const endX = muz(mx, x => {  
+          B.P(`M${x},-10.5 L${x + 15},-10.5 L${x + 15},10.5 L${x},10.5 Z`, W1);
+          GH.knurl(B, `M${x + 2},-9 L${x + 13},-9 L${x + 13},9 L${x + 2},9 Z`);
+          B.P(`M${x + 15},-9 L${x + 48},-9 L${x + 48},-5 L${x + 19},-5 L${x + 19},5 L${x + 48},5 L${x + 48},9 L${x + 15},9 Z`, W1);
+          B.P(`M${x + 19},-2 L${x + 48},-2 L${x + 48},2 L${x + 19},2 Z`, W2);
+          B.anchor('muzzle', x + 26, -10.5); return x + 48;
+        });
+        return { muzzleX: mx, endX, hgInfo: { x1, rails: { top: true, bottom: true, side: true }, bot: 18, top: -22 } };
+      });
+    }
+  };
+
+   
+  const AKX = {
+     
+    body(B, o) {
+      const L = o.L, magX = o.magX, magW = o.magW, mx2 = magX + magW;
+      const tgX2 = magX - 8, tgX1 = tgX2 - 56, gripX = tgX1 - 30;
+      B.P(`M0,-14 L${L},-14 L${L},24 L${mx2 + 6},24 L${mx2 + 3},30 L${magX - 3},30 L${magX - 5},24 L${gripX + 36},24 L${gripX + 32},29 L${gripX - 2},29 L${gripX - 8},24 L0,24 Z`);
+      GH.edge(B, `M2,20 L${L - 2},20`);
+       
+      [[L - 14, -6], [L - 14, 8], [L - 24, 1], [10, 2], [18, 10]].forEach(([x, y]) => GH.pin(B, x, y, 1.6));
+       
+      B.P(`M${magX + 4},4 L${mx2 - 8},4 L${mx2 - 12},14 L${magX + 8},14 Z`, .5); GH.shade(B, `M${magX + 6},6 L${mx2 - 10},6 L${mx2 - 13},12 L${magX + 9},12 Z`);
+       
+      GH.pin(B, tgX1 + 10, 12, 1.9); GH.pin(B, tgX1 + 30, 12, 1.9); B.D(`M${tgX1 + 8},6 L${tgX1 + 34},6`, C.fine, .6);
+       
+      B.trig(tgX1, 24, tgX2, 44, { wall: 4.6, tx: tgX1 + 24 });
+      B.D(`M${tgX2 - 1},34 L${tgX2 + 6},34 L${tgX2 + 6},24`, C.main, 1.6);
+       
+      B.P(`M${magX - 8},24 L${magX - 2},24 L${magX - 2},36 L${magX - 8},38 Z`, W2);
+      return { tgX1, tgX2, gripX };
+    },
+     
+    selector(B, L, kind) {
+      const sx = 22, ex = L * .62;
+      B.P(`M${sx},-10 L${ex},-10 L${ex + 6},-6 L${ex},-2 L${sx + 30},-2 L${sx + 26},6 L${sx},6 Z`, W1);
+      if (kind === 'tab') B.P(`M${sx + 22},6 L${sx + 34},6 L${sx + 30},16 L${sx + 22},16 Z`, W2);
+      GH.edge(B, `M${sx + 4},-6 L${ex - 2},-6`); B.Ci(sx + 6, 0, 3.4, W2, C.main); GH.pin(B, sx + 6, 0, 1.3);
+       
+      B.R(ex + 4, -13, L - ex - 30, 9, 1, W2, C.main);
+      B.P(`M${L - 34},-12 L${L - 26},-12 L${L - 24},-22 Q${L - 22},-27 ${L - 16},-26 L${L - 14},-24 L${L - 18},-12 L${L - 20},-6 L${L - 34},-6 Z`, W1);
+      GH.serr(B, L - 23, L - 16, -25, -21, 2.2);
+    },
+     
+    cover74(B, L) {
+      B.P(`M-6,-14 L-6,-20 L4,-22 L10,-31 L${L - 4},-31 L${L - 2},-14 Z`, W1);
+      for (let x = 30; x < L - 20; x += 34) B.D(`M${x},-30 L${x + 18},-30`, C.fine, .5);
+      GH.edge(B, `M10,-24 L${L - 6},-24`); B.R(-10, -20, 8, 8, 1.6, W2, C.main);
+    },
+     
+    rearSight(B, x) {
+      B.P(`M${x},-14 L${x + 36},-14 L${x + 36},14 L${x},14 Z`, W1);
+      B.L(x + 12, -14, x + 12, 14, C.fine, .45); GH.pin(B, x + 18, 2, 1.6);
+      B.P(`M${x},-14 L${x + 36},-14 L${x + 36},-24 L${x + 28},-30 L${x + 4},-30 L${x},-24 Z`, W1);
+      B.P(`M${x + 2},-30 L${x + 32},-36 L${x + 34},-32 L${x + 6},-28 Z`, W2); B.R(x + 28, -40, 6, 6, 1, W2, C.main);
+      GH.serr(B, x + 8, x + 26, -34.5, -32, 3, 0);
+      B.P(`M${x + 28},-30 L${x + 36},-30 L${x + 36},-26 L${x + 28},-26 Z`, .5);
+    },
+     
+    gasFront(B, gx, r) {
+      B.P(`M${gx},-24 L${gx + 26},-24 L${gx + 30},-18 L${gx + 30},${r + 2} L${gx},${r + 2} Z`, W1);
+      GH.pin(B, gx + 8, -18, 1.4); B.R(gx + 3, -22, 6, 8, 1, .45, C.fine);
+      B.P(`M${gx + 6},${r + 2} L${gx + 22},${r + 2} L${gx + 20},${r + 9} L${gx + 8},${r + 9} Z`, W2);
+    },
+    frontSight(B, fx, r) {
+      B.P(`M${fx},${-r - 1} L${fx + 26},${-r - 1} L${fx + 26},${r + 2} L${fx},${r + 2} Z`, W1);
+      B.P(`M${fx + 6},${-r - 1} L${fx + 8},${-r - 24} Q${fx + 13},${-r - 28} ${fx + 18},${-r - 24} L${fx + 20},${-r - 1} Z`, W1);
+      B.L(fx + 13, -r - 3, fx + 13, -r - 21, C.main, 1.2);
+      B.P(`M${fx + 4},${r + 2} L${fx + 14},${r + 2} L${fx + 12},${r + 14} L${fx + 6},${r + 14} Z`, W2); B.Ci(fx + 9, r + 10, 2, .4);
+    },
+     
+    brake74(B, x) {
+      B.P(`M${x},-9 L${x + 12},-9 L${x + 14},-10.5 L${x + 58},-10.5 L${x + 60},-8 L${x + 60},8 L${x + 58},10.5 L${x + 14},10.5 L${x + 12},9 L${x},9 Z`);
+      B.R(x + 20, -7, 12, 7, 3.5, .5, C.main); B.R(x + 38, -7, 12, 7, 3.5, .5, C.main);
+      B.P(`M${x + 54},-10.5 L${x + 60},-10.5 L${x + 60},-3 L${x + 54},-3 Z`, .5); GH.edge(B, `M${x + 14},-10.5 L${x + 14},10.5`);
+      B.anchor('muzzle', x + 30, -10.5); return x + 60;
+    },
+     
+    brake12(B, x) {
+      B.P(`M${x},-10 L${x + 8},-10 L${x + 10},-12 L${x + 56},-12 L${x + 62},-8 L${x + 62},8 L${x + 56},12 L${x + 10},12 L${x + 8},10 L${x},10 Z`);
+      for (let i = 0; i < 3; i++) B.P(`M${x + 16 + i * 13},-9 L${x + 24 + i * 13},-9 L${x + 22 + i * 13},5 L${x + 14 + i * 13},5 Z`, .5);
+      GH.knurl(B, `M${x + 1},-9 L${x + 8},-9 L${x + 8},9 L${x + 1},9 Z`);
+      B.anchor('muzzle', x + 30, -12); return x + 62;
+    },
+     
+    grip(B, gx, gy, kind) {
+      drawGrip(B, gx, gy, { k: kind === 'plum' ? 'wood' : 'ak' });
+    },
+     
+    mag545(B, x, y, w, n) {
+      drawMag(B, { x, y, w }, { k: 'ak', n: n || 30 });
+    }
+  };
+
+   
+  GUNS['AK-12M2'] = {
+    rec(B) {
+      const L = 246;
+      const t = AKX.body(B, { L, magX: L - 96, magW: 54 });
+       
+      B.P(`M-4,-14 L-4,-22 L8,-31 L${L - 22},-31 L${L - 22},-14 Z`, W1);
+      GH.edge(B, `M14,-25 L${L - 26},-25`); B.R(-8, -22, 10, 10, 2, W2, C.main);
+       
+      B.P(`M${L - 22},-32 L${L},-32 L${L},24 L${L - 22},24 Z`, W1); GH.edge(B, `M${L - 11},-31 L${L - 11},22`);
+      B.Ci(L - 16, -24, 2.4, W2, C.main);
+      AKX.selector(B, L, 'tab');
+       
+      B.P(`M${L - 104},20 L${L - 96},20 L${L - 94},30 L${L - 102},30 Z`, W2);
+       
+      B.P('M18,-31 L46,-31 L44,-38 L20,-38 Z', W1); B.R(28, -44, 8, 6, 1.4, W2, C.main); B.Ci(32, -41, 1.4, .4);
+       
+      B.P('M-14,-16 L2,-16 L2,22 L-14,22 Z', W1); B.Ci(-6, 14, 4, W2, C.main); GH.pin(B, -6, 14, 1.5); GH.serr(B, -12, 0, -13, -4, 3);
+      return { xF: L, rail: null, optX: L * .5, stock: [-14, 2], grip: [t.gripX, 29], mag: { x: L - 96, y: 30, w: 54 }, hg: [-29, 26], barrelR: 8.5, gasDefault: 'ak', side: [L * .52, -8] };
+    },
+    back(B, geo, ctx) {
+      GH.back(B, geo, ctx, {
+        stock() {  
+          const x = -14;
+          B.R(x - 62, -10, 62, 18, 3, W1); for (let i = 0; i < 4; i++) B.Ci(x - 52 + i * 12, -1, 1.8, .45);
+          B.P(`M${x - 50},-15 L${x - 174},-17 Q${x - 182},-17 ${x - 182},-9 L${x - 182},46 Q${x - 182},54 ${x - 174},54 L${x - 160},54 L${x - 94},20 Q${x - 86},16 ${x - 74},16 L${x - 50},14 Z`);
+          B.P(`M${x - 166},-17 L${x - 68},-16 L${x - 68},-25 L${x - 160},-28 Q${x - 166},-28 ${x - 166},-22 Z`, W2);
+          GH.serr(B, x - 156, x - 78, -25.5, -18.5, 8);
+          B.P(`M${x - 162},7 L${x - 122},7 Q${x - 114},7 ${x - 120},14 L${x - 152},33 Q${x - 162},38 ${x - 162},29 Z`, W2);
+          GH.qd(B, x - 86, 5, 3.8); B.R(x - 192, -18, 10, 74, 3, W1); GH.hserr(B, -12, 50, x - 190, x - 184, 5);
+          B.anchor('stock', x - 122, 24);
+        },
+        grip() { AKX.grip(B, geo.grip[0], geo.grip[1], 'ak12'); },
+        mag() { AKX.mag545(B, geo.mag.x, geo.mag.y, geo.mag.w, ctx.V('mag').n || 30); }
+      });
+    },
+    front(B, geo, ctx) {
+      return GH.front(B, geo, ctx, muz => {
+        const x0 = geo.xF, r = 8.5, mx = x0 + 330, gx = x0 + 214;
+        GH.barrel(B, x0, mx, r, 1);
+         
+        B.P(`M${x0},-32 L${x0 + 206},-32 L${x0 + 210},-26 L${x0 + 210},18 Q${x0 + 206},26 ${x0 + 196},26 L${x0 + 10},26 L${x0},24 Z`);
+        B.pica(x0 + 4, x0 + 204, -32, true);
+        GH.edge(B, `M${x0 + 4},-22 L${x0 + 206},-22`); GH.edge(B, `M${x0 + 8},18 L${x0 + 200},18`);
+        GH.slots(B, x0 + 22, x0 + 190, -16, 24, 5, 10); GH.slots(B, x0 + 22, x0 + 190, 6, 24, 5, 10);
+        GH.serr(B, x0 + 18, x0 + 196, -8, 2, 6, -3);
+        GH.shade(B, `M${x0 + 10},18 L${x0 + 200},18 Q${x0 + 200},24 ${x0 + 192},24 L${x0 + 10},24 Z`);
+        GH.hex(B, x0 + 8, -28, 1.8);
+        B.H(x0, -r, x0 + 210, -r); B.H(x0, r, x0 + 210, r); B.H(x0 + 10, -16, gx, -16);
+         
+        B.P(`M${x0 + 210},-22 L${gx},-22 L${gx},-11 L${x0 + 210},-11 Z`, W1);
+        B.P(`M${gx},-24 L${gx + 24},-24 L${gx + 32},-12 L${gx + 32},${r + 3} L${gx},${r + 3} Z`, W1); GH.pin(B, gx + 7, -17, 1.5);
+        B.P(`M${gx + 6},-24 L${gx + 8},-42 Q${gx + 14},-46 ${gx + 20},-42 L${gx + 22},-24 Z`, W1); B.L(gx + 14, -25, gx + 14, -39, C.main, 1.3);
+        B.P(`M${gx + 6},${r + 3} L${gx + 22},${r + 3} L${gx + 20},${r + 10} L${gx + 8},${r + 10} Z`, W2);
+        const bx = gx + 62; B.P(`M${bx},${-r - 1.5} L${bx + 12},${-r - 1.5} L${bx + 12},${r + 2} L${bx},${r + 2} Z`, W1); B.P(`M${bx + 2},${r + 2} L${bx + 10},${r + 2} L${bx + 9},${r + 10} L${bx + 3},${r + 10} Z`, W2);
+        B.anchor('handguard', x0 + 110, 26); B.anchor('gas', gx + 14, -36);
+        const endX = muz(mx, x => AKX.brake12(B, x));
+        return { muzzleX: mx, endX, hgInfo: { x1: x0 + 210, rails: { top: true, bottom: true, side: true }, bot: 26, top: -32 } };
+      });
+    }
+  };
+
+   
+  GUNS['AK-29M'] = {
+    rec(B) {
+      const L = 244;
+      const t = AKX.body(B, { L, magX: L - 94, magW: 52 });
+       
+      B.P(`M-4,-14 L-4,-22 L6,-31 L${L - 4},-31 L${L - 2},-14 Z`, W1);
+      GH.edge(B, `M10,-25 L${L - 8},-25`); B.R(-8, -22, 10, 10, 2, W2, C.main);
+      B.R(L * .36, -6, 76, 6, 1, .48, C.fine);  
+      AKX.selector(B, L, 'tab');
+      B.P('M-14,-16 L2,-16 L2,22 L-14,22 Z', W1); B.Ci(-6, 14, 4, W2, C.main); GH.pin(B, -6, 14, 1.5); GH.serr(B, -12, 0, -13, -4, 3);
+      return { xF: L, rail: null, optX: L * .5, stock: [-14, 2], grip: [t.gripX, 29], mag: { x: L - 94, y: 30, w: 52 }, hg: [-29, 25], barrelR: 8.6, gasDefault: 'ak', side: [L * .52, -8], ownSights: true };
+    },
+    back(B, geo, ctx) {
+      GH.back(B, geo, ctx, {
+        stock() {  
+          const x = -14;
+          B.R(x - 58, -11, 58, 22, 2, W1);
+          B.L(x - 56, 6, x - 2, 6, C.fine, .45);
+          for (let i = 0; i < 4; i++) B.Ci(x - 48 + i * 11, -1, 1.7, .42, C.fine);
+          B.P(`M${x - 48},-15 L${x - 196},-19 Q${x - 204},-19 ${x - 204},-11 L${x - 204},56 Q${x - 204},64 ${x - 196},64 L${x - 180},64 L${x - 104},22 Q${x - 92},16 ${x - 76},16 L${x - 48},14 Z`, W1);
+          B.P(`M${x - 184},8 L${x - 122},8 L${x - 172},44 L${x - 184},42 Z`, W2);
+          B.D(`M${x - 188},-11 L${x - 62},-9`, C.fine, .48);
+          GH.qd(B, x - 88, 4, 3.8); B.R(x - 146, -12, 32, 5.5, 2, .45, C.fine);
+          B.P(`M${x - 214},-21 L${x - 203},-21 L${x - 203},66 L${x - 214},66 Z`, W1);
+          GH.hserr(B, -16, 60, x - 212, x - 206, 5);
+          B.anchor('stock', x - 128, 26);
+        },
+        grip() { AKX.grip(B, geo.grip[0], geo.grip[1], 'ak12'); },
+        mag() { AKX.mag545(B, geo.mag.x, geo.mag.y, geo.mag.w, ctx.V('mag').n || 30); }
+      });
+    },
+    front(B, geo, ctx) {
+      return GH.front(B, geo, ctx, muz => {
+        const x0 = geo.xF, r = 8.6, mx = x0 + 306, h2 = x0 + 186;
+        AKX.rearSight(B, x0);
+        GH.barrel(B, x0, mx, r, 1);
+         
+        B.P(`M${x0},-12 L${h2},-12 L${h2 + 4},-6 L${h2 + 4},18 Q${h2},25 ${h2 - 8},25 L${x0 + 4},25 Q${x0},25 ${x0},18 Z`, W1);
+        B.R(x0, -12, 6, 37, .5, W1); B.R(h2 - 4, -12, 7, 37, .6, W1);
+        for (let i = 0; i < 3; i++) B.R(x0 + 18, -5 + i * 8.5, h2 - x0 - 36, 4.2, 2, .48, C.fine);
+        B.pica(x0 + 78, h2 - 8, 25, false);
+         
+        B.P(`M${x0 + 36},-30 L${h2 - 4},-30 L${h2},-25 L${h2},-12 L${x0 + 36},-12 Z`, W1);
+        for (let x = x0 + 48; x < h2 - 14; x += 22) B.R(x, -24.5, 13, 6.5, 2.8, .48, C.fine);
+        const gx = x0 + 228;
+        B.P(`M${h2},-26 L${gx},-26 L${gx},-14 L${h2},-14 Z`, W1); GH.edge(B, `M${h2 + 2},-20 L${gx - 2},-20`);
+        AKX.gasFront(B, gx, r);
+        AKX.frontSight(B, mx - 32, r);
+        B.R(h2, r + 1.5, mx - 24 - h2, 2.2, .5, .42, C.main);  
+        B.H(x0, -r, h2, -r); B.H(x0, r, h2, r);
+        B.anchor('handguard', x0 + 106, 25); B.anchor('gas', gx + 14, -24);
+        const endX = muz(mx, x => AKX.brake12(B, x));
+        return { muzzleX: mx, endX, hgInfo: { x1: h2, rails: { top: false, bottom: true, side: true }, bot: 25, top: -30 } };
+      });
+    }
+  };
+
+   
+  GUNS['AK-74M3'] = {
+    rec(B) {
+      const L = 240;
+      const t = AKX.body(B, { L, magX: L - 92, magW: 50 });
+      AKX.cover74(B, L);
+      AKX.selector(B, L, 'plain');
+      B.R(L * .38, -8, 70, 5, 1, .45, C.fine);
+      B.P('M-12,-16 L2,-16 L2,22 L-12,22 Z', W1); B.Ci(-5, -6, 3.6, W2, C.main); GH.pin(B, -5, 12, 1.8);
+      return { xF: L, rail: null, optX: L * .5, stock: [-12, 2], grip: [t.gripX, 29], mag: { x: L - 92, y: 30, w: 50 }, hg: [-29, 26], barrelR: 8, gasDefault: 'ak', side: [L * .52, -8], ownSights: true };
+    },
+    back(B, geo, ctx) {
+      GH.back(B, geo, ctx, {
+        stock() {  
+          const x = -12;
+          B.P(`M${x},-12 L${x - 194},-10 Q${x - 202},-10 ${x - 202},-2 L${x - 202},54 Q${x - 202},62 ${x - 194},62 L${x - 182},62 L${x - 38},24 L${x},20 Z`, W1);
+          GH.edge(B, `M${x - 6},-6 L${x - 192},-4`);
+          B.P(`M${x - 170},10 L${x - 68},7 Q${x - 58},7 ${x - 62},13 L${x - 160},42 Q${x - 170},44 ${x - 170},36 Z`, .55);
+          B.R(x - 212, -12, 10, 76, 3, W1); GH.hserr(B, -6, 58, x - 210, x - 204, 5);
+          GH.pin(B, x - 28, 4, 1.8); B.R(x - 122, -5, 22, 4.5, 2, .45, C.fine);
+          B.anchor('stock', x - 114, 24);
+        },
+        grip() { AKX.grip(B, geo.grip[0], geo.grip[1], 'plum'); },
+        mag() { AKX.mag545(B, geo.mag.x, geo.mag.y, geo.mag.w, ctx.V('mag').n || 30, true); }
+      });
+    },
+    front(B, geo, ctx) {
+      return GH.front(B, geo, ctx, muz => {
+        const x0 = geo.xF, r = 7.5, mx = x0 + 320, h2 = x0 + 180;
+        AKX.rearSight(B, x0);
+        GH.barrel(B, x0, mx, r, 0);
+         
+        B.P(`M${x0},-12 L${h2},-12 L${h2 + 4},-6 L${h2 + 4},18 Q${h2},24 ${h2 - 8},24 L${x0 + 4},24 Q${x0},24 ${x0},16 Z`, W1);
+        for (let i = 0; i < 3; i++) B.R(x0 + 18, -4 + i * 8, h2 - x0 - 34, 4, 2, .45, C.fine);
+        B.R(x0, -12, 7, 36, .6, W2, C.main); B.R(h2 - 4, -12, 8, 36, 1, W2, C.main);
+         
+        B.P(`M${x0 + 36},-30 L${h2 - 4},-30 L${h2},-26 L${h2},-12 L${x0 + 36},-12 Z`, W1);
+        for (let x = x0 + 48; x < h2 - 14; x += 22) B.R(x, -25, 12, 6, 3, .45, C.fine);
+        const gx = x0 + 232;
+        B.P(`M${h2},-26 L${gx},-26 L${gx},-14 L${h2},-14 Z`, W1); GH.edge(B, `M${h2 + 2},-20 L${gx - 2},-20`);
+        AKX.gasFront(B, gx, r);
+        AKX.frontSight(B, mx - 34, r);
+        B.R(h2, r + 1.5, mx - 28 - h2, 2.0, .5, .42, C.main);  
+        B.H(x0, -r, h2, -r); B.H(x0, r, h2, r);
+        B.anchor('handguard', x0 + 104, 24); B.anchor('gas', gx + 14, -24);
+        const endX = muz(mx, x => AKX.brake74(B, x));
+        return { muzzleX: mx, endX, hgInfo: { x1: h2, rails: { top: false, bottom: false, side: false }, bot: 24, top: -30 } };
+      });
+    }
+  };
+
+   
+  GUNS['FN P90 TR'] = {
+    rec(B) {
+       
+      B.P('M2,-26 L104,-26 L104,-6 L232,-6 L232,10 L344,10 L344,44 L328,44 L328,28 Q317,19 306,28 L302,60 Q299,64 292,64 L256,64 Q236,64 226,42 Q166,66 104,48 L96,52 L2,52 Q0,52 0,46 L0,-20 Q0,-26 2,-26 Z', W1);
+       
+      B.D('M108,42 Q166,59 224,36 M234,38 Q242,57 258,57 L294,57 M328,12 L328,24', C.fine, .52);
+       
+      for (let i = 0; i < 12; i++) {
+        const xx = 10 + i * 7.2;
+        B.L(xx, -25, xx + 4.5, -18, C.fine, .48);
+      }
+      for (let i = 0; i < 11; i++) {
+        const xx = 14 + i * 7.2;
+        B.L(xx, 45, xx + 4.5, 51.5, C.fine, .48);
+      }
+      B.L(2, 12, 104, 12, C.main, .6);  
+      B.L(104, -6, 104, 48, C.main, .55);  
+      B.R(12, 43, 18, 4, 1.5, .45, C.fine);  
+      B.P('M-6,-24 Q-7,-26 -2,-26 L2,-26 L2,52 L-3,52 Q-7,50 -7,44 L-7,-18 Z', W1);
+      for (let y = -18; y <= 46; y += 6) B.L(-6, y, 0, y, C.fine, .42);
+       
+      B.P('M134,7 Q136,4 166,4 Q216,4 218,22 Q216,42 186,44 Q146,45 134,26 Q130,15 134,7 Z', W2);
+      B.P('M140,11 Q143,9 166,9 Q210,9 212,23 Q210,38 184,39 Q150,40 140,26 Q136,18 140,11 Z', W1);
+       
+      B.P('M240,12 Q240,-1 262,-1 L282,-1 Q298,-1 298,17 Q298,38 278,38 L258,38 Q240,38 240,12 Z', W1);
+      B.P('M241,11 L256,11 L258,24 L242,26 Z', W1);  
+      B.L(246, 12, 246, 25, C.fine, .45);
+      B.R(246, 39, 18, 5.5, 2.2, W2, C.main);  
+      [[24, -8], [84, -10], [156, 52], [200, 54], [258, 52]].forEach(([x, y]) => B.screw(x, y, 1.8, 'hex'));
+       
+      B.P('M104,-26 L242,-26 L246,-17 L246,-6 L104,-6 Z', W1);
+      B.R(128, -23.5, 96, 14, 1.5, .45, C.glass);
+      for (let x = 132; x < 220; x += 5.5) B.L(x, -22.5, x, -10.5, C.fine, .38);
+      B.Ci(234, -16.5, 5.2, W2, C.glass); B.Ci(234, -16.5, 2.0, .4, C.fine);
+      B.R(104, -26, 22, 20, 1, W2, C.main); GH.serr(B, 108, 122, -23, -10, 3.2);
+       
+      B.P('M232,-6 L232,-12 L248,-48 L330,-48 L344,-26 L344,10 L232,10 Z', W1);
+      B.L(232, -6, 232, 10, C.main, .6);
+      B.pica(250, 330, -48, true);
+      B.sideRail(262, 326, -38, 7.5);
+      B.R(252, -45, 10, 7, 1.2, W2, C.main);  
+      B.R(322, -24, 16, 11, 1.5, W2, C.main);  
+       
+      B.R(248, -10, 82, 6, 3, .48, C.fine);
+      B.P('M296,-13 L312,-13 L316,-7 L312,-1 L296,-1 Z', W1);
+      B.anchor('mag', 175, -26);
+      return { xF: 344, rail: [250, 330, -56], optX: 290, stock: null, grip: null, mag: { x: 104, y: -26, w: 142, p90Top: true }, hg: null, hgRails: { top: false, bottom: false, side: true }, sideX: 312, barrelR: 6, gasDefault: null, bullpup: true };
+    },
+    front(B, geo, ctx) {
+      return GH.front(B, geo, ctx, muz => {
+        const x0 = geo.xF, mx = x0 + 8;
+        B.P(`M${x0},-6.5 L${mx},-6.5 L${mx},6.5 L${x0},6.5 Z`, W1);
+        const endX = muz(mx, x => {
+           
+          B.P(`M${x},-8 L${x + 28},-8 L${x + 23},8 L${x},8 Z`, W1);
+          B.L(x + 6, -8, x + 6, 8, C.fine, .48);
+          B.R(x + 11, -3, 11, 6, 1.6, .45, C.fine);
+          B.anchor('muzzle', x + 15, -8); return x + 28;
+        });
+        B.anchor('handguard', x0 - 28, 44); B.anchor('barrel', x0 + 4, 6.5);
+        return { muzzleX: mx, endX, hgInfo: { x1: x0, rails: geo.hgRails, bot: 44, top: -48 } };
+      });
+    }
+  };
+
+   
+  GUNS['AUG A4'] = {
+    rec(B) {
+      B.P('M8,-16 L236,-16 L246,-22 L426,-22 L434,-12 L434,12 Q430,20 416,21 L336,23 L316,96 Q313,104 303,104 L248,104 Q238,104 236,94 L224,42 L152,42 L144,54 L44,72 L10,72 Q0,72 0,62 L0,-6 Q0,-16 8,-16 Z', W1);
+       
+      B.P('M12,-16 L186,-16 L180,-20 L18,-20 Z', W2);
+      B.R(52, -8, 66, 16, 2, W1); B.R(57, -4.5, 56, 9, 1, .45, C.fine);
+      B.P('M43,-8 L52,-8 L52,8 L45,8 L40,2 Z', W2);  
+      B.R(118, -3, 14, 6, 1, W2, C.main);  
+      B.P('M16,45 L36,45 Q41,45 41,51 Q41,57 36,57 L16,57 Q11,57 11,51 Q11,45 16,45 Z', W2);  
+      B.L(214, -16, 214, 42, C.fine, .48);
+      B.R(218, -10, 7, 26, 1.5, W2, C.main);
+       
+      for (let rx = 248; rx <= 296; rx += 16) B.L(rx, -14, rx, 10, C.fine, .42);
+      B.P('M264,26 L320,26 L304,90 Q302,94 295,94 L258,94 Q252,94 253,87 L261,32 Z', W1);
+      B.P('M263,28 L275,28 L275,41 Q269,46 263,41 Z', W2);
+      for (let yy = 38; yy <= 84; yy += 5) B.L(235 + (yy - 38) * .16, yy, 252 + (yy - 38) * .12, yy, C.fine, .42);
+      B.R(252, 9, 11, 8, 1.2, W2, C.main); B.Ci(257.5, 13, 1.8, .4, C.fine);
+      B.P('M143,42 L154,42 L152,53 L141,51 Z', W2);
+      B.D('M10,-7 L232,-7 M14,62 L140,44', C.fine, .45);
+      B.P('M-7,-15 L2,-15 L2,71 L-7,71 Q-10,69 -10,62 L-10,-8 Z', W1);
+      for (let y = -8; y <= 64; y += 6) B.L(-9, y, 0, y, C.fine, .42);
+      B.Ci(26, 51, 4.0, W2, C.main); B.Ci(26, 51, 1.6, .4, C.fine);
+      B.P('M216,-22 L228,-38 L452,-38 L456,-32 L456,-22 Z', W1);
+      B.pica(230, 450, -38, true, true);
+      B.sideRail(382, 438, -30, 7);
+      B.R(316, -15, 126, 6.5, 3, .48, C.fine);
+      B.P('M324,-19 L342,-19 L346,-11 L340,-5 L324,-5 Z', W1);
+      [[238, -28, 1.9], [442, -28, 1.9], [176, 14, 2], [408, 8, 2.2]].forEach(([x, y, r]) => B.screw(x, y, r, 'pin'));
+      return { xF: 456, rail: [230, 450, -46], optX: 336, stock: null, grip: null, mag: { x: 158, y: 42, w: 52 }, hg: null, hgRails: { top: false, bottom: false, side: true }, sideX: 416, barrelR: 7.6, gasDefault: null, bullpup: true };
+    },
+    back(B, geo, ctx) {
+      GH.back(B, geo, ctx, {
+        stock() {}, grip() {},
+        mag() {  
+          const x = 160, y = 42, w = 50, n = ctx.V('mag').n || 30, len = n > 30 ? 126 : 94;
+          const arcAng = 0.27 * (len / 94), rad = len / arcAng, cx = x + w + rad, cy = y;
+          const pt = (u, t) => { const a = arcAng * t, rr = rad + w * (1 - u); return [cx - Math.cos(a) * rr, cy + Math.sin(a) * rr]; };
+          const fp = v => v.toFixed(1);
+          const L = [], R = [];
+          for (let i = 0; i <= 10; i++) { L.push(pt(0, i / 10)); R.push(pt(1, i / 10)); }
+          B.P(`M${fp(L[0][0])},${fp(L[0][1])} L${fp(R[0][0])},${fp(R[0][1])} ` + R.slice(1).map(p => `L${fp(p[0])},${fp(p[1])}`).join(' ') + ' ' + L.slice(0, -1).reverse().map(p => `L${fp(p[0])},${fp(p[1])}`).join(' ') + ' Z', W1);
+          const rows = n > 30 ? 6 : 5;
+          for (let r = 0; r < rows; r++) {
+            const ta = 0.10 + r * (0.78 / rows), tb = ta + (0.56 / rows);
+            for (let c = 0; c < 3; c++) {
+              const ua = 0.11 + c * 0.28, ub = ua + 0.20;
+              const p1 = pt(ua, ta), p2 = pt(ub, ta), p3 = pt(ub, tb), p4 = pt(ua, tb);
+              B.D(`M${fp(p1[0])},${fp(p1[1])} L${fp(p2[0])},${fp(p2[1])} L${fp(p3[0])},${fp(p3[1])} L${fp(p4[0])},${fp(p4[1])} Z`, C.fine, .44);
+            }
+          }
+          const bl = pt(-0.04, 1), br = pt(1.04, 1), tx = Math.sin(arcAng), ty = Math.cos(arcAng);
+          B.P(`M${fp(bl[0])},${fp(bl[1])} L${fp(br[0])},${fp(br[1])} L${fp(br[0] + tx * 7.5)},${fp(br[1] + ty * 7.5)} L${fp(bl[0] + tx * 7.5)},${fp(bl[1] + ty * 7.5)} Z`, W1);
+          B.anchor('mag', x + w / 2, y + len * .6);
+        }
+      });
+    },
+    front(B, geo, ctx) {
+      return GH.front(B, geo, ctx, muz => {
+        const x0 = geo.xF, mx = x0 + 96, r = 7.6;
+        GH.barrel(B, x0 - 4, mx, r, 2);
+        B.P(`M${x0 + 2},-18 L${x0 + 40},-18 L${x0 + 44},-8 L${x0 + 2},-8 Z`, W1);
+        B.R(x0 + 40, -16, 7, 6, 1, W2, C.main); B.Ci(x0 + 30, -13, 2.4, .45, C.fine);
+        B.P(`M${x0 + 4},${r} L${x0 + 34},${r} L${x0 + 32},${r + 12} L${x0 + 6},${r + 12} Z`, W1);
+        B.screw(x0 + 19, r + 6, 2.0, 'pin');
+        B.P(`M${x0 + 7},${r + 12} L${x0 + 31},${r + 12} L${x0 + 33},${r + 70} Q${x0 + 33},${r + 77} ${x0 + 25},${r + 77} L${x0 + 13},${r + 77} Q${x0 + 5},${r + 77} ${x0 + 6},${r + 70} Z`, W1);
+        for (let yy = r + 22; yy <= r + 66; yy += 5.5) B.L(x0 + 9, yy, x0 + 30, yy, C.fine, .45);
+        B.anchor('handguard', x0 + 19, r + 48); B.anchor('gas', x0 + 22, -18);
+        const endX = muz(mx, x => {
+          B.P(`M${x},-8.5 L${x + 10},-8.5 L${x + 12},-9.5 L${x + 48},-9.5 L${x + 50},-7.5 L${x + 50},7.5 L${x + 48},9.5 L${x + 12},9.5 L${x + 10},8.5 L${x},8.5 Z`, W1);
+          B.L(x + 12, -9.5, x + 12, 9.5, C.fine, .5);
+          B.R(x + 18, -3, 26, 6, 2, .5, C.main);
+          B.R(x + 18, -8.2, 24, 2.4, 1, .42, C.fine); B.R(x + 18, 5.8, 24, 2.4, 1, .42, C.fine);
+          B.anchor('muzzle', x + 28, -9.5); return x + 50;
+        });
+        return { muzzleX: mx, endX, hgInfo: { x1: x0, rails: geo.hgRails, bot: 26, top: -40 } };
+      });
+    }
+  };
+
+   
+  GUNS['MP5SD6'] = {
+    rec(B, ctx) {
+       
+      B.P('M0,-20 L216,-20 L216,14 L0,14 Z', W1);
+      GH.edge(B, 'M4,-7 L212,-7'); GH.edge(B, 'M4,-3 L212,-3');
+      B.R(128, -14, 48, 11, 1.5, W1, C.main, C.bg);  
+      B.L(132, -8.5, 172, -8.5, C.fine, .42);
+      B.P('M-12,-18 L0,-18 L0,12 L-12,12 Z', W1); GH.pin(B, -6, -3, 2);
+       
+      B.P('M18,-20 L48,-20 L44,-28 L22,-28 Z', W1); B.Ci(33, -34, 6.5, W1, C.main); B.Ci(33, -34, 2.2, .45); B.knurl(33, -34, 3.8, 6.1, 30);
+       
+      B.P('M44,14 L154,14 L154,24 L146,27 L94,27 L86,34 L68,86 Q65,93 57,92 L38,87 Q32,85 35,78 L50,33 Q46,25 44,19 Z', W1);
+      B.trig(90, 27, 146, 47, { wall: 4.8, tx: 115 });
+      GH.stip(B, 'M54,37 L78,39 L63,80 L42,76 Z');
+      B.Ci(80, 20, 4.6, W2, C.main); B.D('M80,20 L92,15', C.main, 1.7);
+      [[72, 15], [80, 12], [88, 13]].forEach(([dx, dy]) => B.Ci(dx, dy, .9, .4, C.fine));
+      GH.pin(B, 52, 20, 2.0); GH.pin(B, 148, 20, 2.0);
+       
+      B.P('M158,14 L204,14 L204,31 L158,31 Z', W1); B.P('M150,29 L158,29 L158,39 L152,41 Z', W2);
+      B.R(164, 17, 34, 5, 1.5, .45, C.fine);
+      const ironOnly = ctx.isDefault('optic') && ctx.isDefault('mount');
+      if (!ironOnly) { B.P('M58,-20 L62,-32 L152,-32 L156,-20 Z', W1); B.pica(64, 150, -32, true); }
+      return { xF: 216, rail: ironOnly ? null : [64, 150, -40], optX: 107, stock: [-12, -3], grip: null, mag: { x: 162, y: 31, w: 40 }, hg: [-18, 18], barrelR: 6.5, gasDefault: null, ownSights: true };
+    },
+    back(B, geo, ctx) {
+      GH.back(B, geo, ctx, {
+        stock() {  
+          const x = -12;
+          B.R(x - 108, -12, 108, 5, 2.2, W1); B.R(x - 108, 4, 108, 5, 2.2, W1);
+          B.P(`M${x - 108},-16 L${x - 99},-16 Q${x - 93},-16 ${x - 93},-10 L${x - 95},36 Q${x - 97},44 ${x - 106},44 L${x - 112},44 Q${x - 118},42 ${x - 116},36 L${x - 114},-10 Q${x - 114},-16 ${x - 108},-16 Z`, W1);
+          GH.hserr(B, -10, 38, x - 113, x - 103, 5.5); B.Ci(x - 7, -1, 2.8, W2, C.main);
+          B.anchor('stock', x - 58, 0);
+        },
+        grip() {},
+        mag() { drawMag(B, { x: 162, y: 31, w: 40 }, { k: 'smg', n: ctx.V('mag').n || 30 }); }
+      });
+    },
+    front(B, geo, ctx) {
+      return GH.front(B, geo, ctx, () => {
+        const x0 = geo.xF, sx = x0 + 236, sr = 15.5, hgEnd = x0 + 150;
+         
+        B.P(`M${x0},-${sr} L${sx},-${sr} Q${sx + 3},-${sr} ${sx + 3},-${sr - 3} L${sx + 3},${sr - 3} Q${sx + 3},${sr} ${sx},${sr} L${x0},${sr} Z`, W1);
+        GH.edge(B, `M${sx - 12},-${sr} L${sx - 12},${sr}`); B.R(sx, -5, 3, 10, 1, .45, C.fine);
+        B.DH(`M${x0 + 6},-6 L${x0 + 100},-6 M${x0 + 6},6 L${x0 + 100},6`);
+        for (let i = 0; i < 4; i++) B.DH(`M${hgEnd + 10 + i * 16},-${sr - 3} L${hgEnd + 20 + i * 16},0 L${hgEnd + 10 + i * 16},${sr - 3}`);
+         
+        B.P(`M${x0 - 2},-18.5 L${hgEnd - 4},-18.5 Q${hgEnd},-18.5 ${hgEnd},-14 L${hgEnd},14 Q${hgEnd},18.5 ${hgEnd - 4},18.5 L${x0 - 2},18.5 Z`, W1);
+        B.L(x0 + 8, -18.5, x0 + 8, 18.5, C.fine, .48);
+        B.L(hgEnd - 10, -18.5, hgEnd - 10, 18.5, C.fine, .48);
+        for (let xx = x0 + 16; xx <= hgEnd - 18; xx += 9.5) B.L(xx, -17.5, xx, 17.5, C.fine, .46);
+        B.R(x0 + 12, -18.5, hgEnd - x0 - 26, 4.5, 1, W2, C.main);
+         
+        B.P(`M${x0},-26 L${hgEnd - 10},-26 L${hgEnd - 10},-18.5 L${x0},-18.5 Z`, W1);
+        B.P(`M${x0 + 20},-26 L${x0 + 17},-37 Q${x0 + 17},-42 ${x0 + 23},-42 L${x0 + 28},-42 L${x0 + 30},-26 Z`, W2);
+        const fx = hgEnd - 12;
+        B.P(`M${fx},-26 L${fx + 22},-26 L${fx + 22},-15.5 L${fx},-15.5 Z`, W1);
+        B.P(`M${fx + 3},-26 Q${fx + 3},-44 ${fx + 11},-44 Q${fx + 19},-44 ${fx + 19},-26`, W1); B.L(fx + 11, -27, fx + 11, -39, C.main, 1.2);
+        B.anchor('handguard', x0 + 74, 18.5); B.anchor('barrel', x0 + 120, 6); B.anchor('muzzle', sx - 26, -sr);
+        return { muzzleX: sx, endX: sx + 3, hgInfo: { x1: hgEnd, rails: { top: false, bottom: false, side: false }, bot: 18.5, top: -26 } };
+      });
+    }
+  };
+
+   
+  const PX = {
+    geo(L, railX1) { return { xF: L, rail: [L * .18, L * .5, -15], optX: L * .32, optY: -15, stock: null, grip: null, mag: { x: -16, y: 94, w: 36, pistol: true }, hg: null, barrelR: 5.2, under: [Math.round((railX1 + L - 6) / 2), 26], barrelY: 0, pistol: true }; },
+    frame(B, L, o) {
+      const fy = 12, tk = o.tang || 11, gh = o.gh || 82;  
+      const a = L * .25, b = L * .53;
+      const gW = o.gripW || 41;  
+      const gDx = o.lean || 18;  
+      const xF0 = a, xB0 = xF0 - gW;
+      const xF1 = xF0 - gDx, xB1 = xB0 - gDx;
+       
+      const frontEdge = o.fingers
+        ? `L${(xF0 - 2).toFixed(1)},${fy + 22} Q${(xF0 - 8).toFixed(1)},${fy + 30} ${(xF0 - 6).toFixed(1)},${fy + 38} Q${(xF0 - 13).toFixed(1)},${fy + 46} ${(xF0 - 11).toFixed(1)},${fy + 54} Q${(xF0 - 17).toFixed(1)},${fy + 63} ${(xF0 - 15).toFixed(1)},${fy + 71} L${xF1.toFixed(1)},${fy + gh - 5}`
+        : `L${(xF0 - 2).toFixed(1)},${fy + 22} L${xF1.toFixed(1)},${fy + gh - 5}`;
+      B.P(`M2,${fy} L${L - 3},${fy} L${L - 3},${fy + 12} L${b},${fy + 12} L${b - 3},${fy + 14} L${xF0},${fy + 14} ${frontEdge} Q${(xF1 - 1).toFixed(1)},${fy + gh} ${(xF1 - 7).toFixed(1)},${fy + gh} L${(xB1 + 5).toFixed(1)},${fy + gh} Q${(xB1 - 1).toFixed(1)},${fy + gh - 1} ${(xB1 + 1).toFixed(1)},${fy + gh - 7} Q${(xB0 - gDx * .5).toFixed(1)},${fy + gh * .52} ${xB0 - 2},${fy + 16} Q${-tk * .75},${fy + 10} ${-tk},${fy + 6} Q${-tk * .5},${fy - 1} 2,${fy} Z`, W1);
+       
+      for (let x = o.railX1 + 4; x < L - 12; x += 12) B.R(x, fy + 8.5, 6, 3.5, .4, .45, C.fine);
+       
+      B.trig(xF0 - 1, fy + 14, b, fy + 37, {
+        wall: 5.4,
+        square: o.tg === 'square',
+        undercut: o.tg === 'undercut',
+        hook: o.tg === 'hook',
+        serr: o.tg === 'square',
+        blade: o.tg === 'square',
+        fLean: o.tg === 'square' ? 1 : 2,
+        bLean: 2,
+        yr: fy + 12,
+        tx: L * .37
+      });
+      return { a, b, fy, g: gDx, gh, xF0, xB0, xF1, xB1 };
+    },
+    mag(B, L, f, n, cap) {
+      const gh = f.gh || 82, ext = n >= 30 ? 48 : n > 17 ? 18 : 0, y = f.fy + gh;
+      const x1 = f.xB1 + 1, x2 = f.xF1 - 2;
+      if (ext) {
+        B.P(`M${x1 + 1},${y} L${x2},${y} L${x2 - ext * .22},${y + ext} L${x1 + 1 - ext * .22},${y + ext} Z`, W1);
+        for (let yy = y + 7; yy < y + ext - 3; yy += 7) B.L(x1 + 3 - (yy - y) * .22, yy, x2 - 2 - (yy - y) * .22, yy, C.fine, .4);
+      }
+      const dx = -ext * .22;
+      if (cap === 'hk') {
+        B.P(`M${x1 - 2 + dx},${y + ext} L${x2 + 2 + dx},${y + ext} L${x2 + 6 + dx},${y + ext + 5.5} Q${x2 + 5 + dx},${y + ext + 8.5} ${x2 - 1 + dx},${y + ext + 8.5} L${x1 + 1 + dx},${y + ext + 8} Q${x1 - 3 + dx},${y + ext + 7} ${x1 - 2 + dx},${y + ext + 4} Z`, W1);
+        B.L(x1 + 1 + dx, y + ext + 4, x2 + 3 + dx, y + ext + 4, C.fine, .45);
+      } else {
+        B.P(`M${x1 - 1 + dx},${y + ext} L${x2 + 2 + dx},${y + ext} L${x2 + 2 + dx},${y + ext + 4.5} Q${x2 + 1 + dx},${y + ext + 6.5} ${x2 - 3 + dx},${y + ext + 6.5} L${x1 + 2 + dx},${y + ext + 6.5} Q${x1 - 2 + dx},${y + ext + 6.5} ${x1 - 1 + dx},${y + ext + 4.5} Z`, W1);
+        if (cap) B.L(x2 - 4 + dx, y + ext + 2, x2 + 3 + dx, y + ext + 4.5, C.fine, .48);
+      }
+      B.anchor('mag', (x1 + x2) / 2 + dx, y + ext + 5);
+    },
+    threaded(B, x, len) {
+      B.P(`M${x},-5.5 L${x + len},-5.5 L${x + len},5.5 L${x},5.5 Z`, W1);
+      B.R(x + 3, -6.2, len - 4, 12.4, .8, W2, C.main);
+      B.hatch(`M${x + 4.5},-5.5 L${x + len - 2.5},-5.5 L${x + len - 2.5},5.5 L${x + 4.5},5.5 Z`, 'k');
+    }
+  };
+
+   
+  GUNS['HK45CT'] = {
+    rec(B, ctx) {
+      const L = ctx.art.slide || 184;
+      const f = PX.frame(B, L, { railX1: L * .59, tg: 'hook', lean: 17, tang: 12, gh: 82, gripW: 41, fingers: true });
+      B.D(`M${f.xB0 - 1},${f.fy + 22} Q${f.xB0 - f.g * .45},${f.fy + 50} ${f.xB1 + 3},${f.fy + f.gh - 3}`, C.fine, .45);
+      GH.stip(B, `M${f.xB0 + 6},${f.fy + 26} L${f.xF0 - 10},${f.fy + 29} L${f.xF1 - 5},${f.fy + f.gh - 8} L${f.xB1 + 7},${f.fy + f.gh - 8} Z`);
+       
+      B.P('M-9,-12 Q-12,-7 -7,-2 L2,1 L2,-9 Z', W1);
+       
+      B.P(`M0,-15 L${L - 8},-15 L${L},-8 L${L},12 L0,12 Z`, W1);
+      GH.edge(B, `M3,-9.5 L${L - 6},-9.5 M2,5.5 L${L - 2},5.5`);
+      for (let x = 12; x <= 42; x += 5.5) B.L(x, -9, x - 5, 10, C.fine, .52);
+      for (let x = L - 36; x <= L - 14; x += 5.5) B.L(x, -9, x - 5, 10, C.fine, .48);
+      B.R(L * .43, -15, L * .25, 13, 1, W1, C.main, C.bg);
+      B.L(L * .45, -7.5, L * .66, -7.5, C.fine, .45);
+       
+      B.P('M8,-15 L27,-15 L26,-23 L12,-23 L8,-19 Z', W1); B.Ci(20, -19, 1.2, .4);
+      B.P(`M${L - 20},-15 L${L - 8},-15 L${L - 10},-23 L${L - 18},-23 Z`, W1); B.Ci(L - 14, -19, 1.2, .4);
+       
+      B.P(`M${L * .27},10 L${L * .53},10 L${L * .54},14.5 L${L * .27},14.5 Z`, W2);
+      B.P('M8,13 L26,13 L28,20 L14,22 L6,18 Z', W1); B.Ci(14, 17, 2.2, .45, C.fine);
+      B.P(`M${f.xF0 - 2},${f.fy + 13} L${f.xF0 + 11},${f.fy + 16} L${f.xF0 + 8},${f.fy + 21} L${f.xF0 - 3},${f.fy + 18} Z`, W2);
+      GH.pin(B, L * .56, 18.5, 1.9); GH.pin(B, 8, 22, 1.5);
+      ctx._pisFrame = f;
+      return PX.geo(L, L * .59);
+    },
+    back(B, geo, ctx) {
+      const L = geo.xF, f = ctx._pisFrame || { fy: 12, xB1: -12, xF1: 29, gh: 82 };
+      GH.back(B, geo, ctx, { stock() {}, grip() {}, mag() { PX.mag(B, L, f, ctx.V('mag').n || 10, 'hk'); } });
+    },
+    front(B, geo, ctx) {
+      return GH.front(B, geo, ctx, muz => {
+        const L = geo.xF, mx = L + 16;
+        PX.threaded(B, L, 16); B.anchor('barrel', L - 18, 4);
+        const endX = muz(mx, null);
+        return { muzzleX: mx, endX, hgInfo: null };
+      });
+    }
+  };
+
+   
+  GUNS['G18C Gen6'] = {
+    rec(B, ctx) {
+      const L = ctx.art.slide || 186;
+      const f = PX.frame(B, L, { railX1: L * .63, tg: 'square', lean: 18, tang: 10, gh: 82, gripW: 40 });
+      GH.stip(B, `M${f.xB0 + 6},${f.fy + 25} L${f.xF0 - 9},${f.fy + 27} L${f.xF1 - 5},${f.fy + f.gh - 8} L${f.xB1 + 7},${f.fy + f.gh - 8} Z`);
+      B.R(f.xF0 - 11, f.fy + 14, 7.5, 8.5, 1.2, W2, C.main);
+       
+      B.P(`M0,-15 L${L - 5},-15 Q${L},-15 ${L},-8 L${L},7 Q${L},12 ${L - 4},12 L0,12 Z`, W1);
+      B.L(2, -11.5, L - 5, -11.5, C.fine, .45);
+      GH.serr(B, 28, 44, -10.5, 9.5, 3.6); GH.serr(B, L - 42, L - 22, -10.5, 9.5, 3.6);
+      B.R(L - 36, -15, 18, 4.6, 1, W2, C.main);
+      B.R(L * .45, -15, L * .23, 12, .8, W1, C.main, C.bg);
+      B.R(L * .45 - 14, -6, 14, 3.2, .6, W2, C.fine);
+       
+      B.Ci(15, -1.5, 5.6, W1, C.main);
+      B.P('M15,-3.8 L25,-1.5 L24,2.2 L14,1.6 Z', W1);
+      B.Ci(25, -6.5, .9, .4, C.fine); B.Ci(25, 4.5, .9, .4, C.fine);
+      B.P('M6,-15 L21,-15 L20,-21 L8,-21 Z', W1);
+      B.P(`M${L - 13},-15 L${L - 6},-15 L${L - 7},-21 L${L - 12},-21 Z`, W1);
+      B.P(`M${L * .3},10.5 L${L * .44},10.5 L${L * .44},14.5 L${L * .3},14.5 Z`, W2);
+      B.R(L * .5, 15, 5, 6, .8, W2, C.main);
+      GH.pin(B, L * .3, 17.5, 1.6); GH.pin(B, L * .41, 16.5, 1.5); GH.pin(B, 4, 24, 1.5);
+      ctx._pisFrame = f;
+      return PX.geo(L, L * .63);
+    },
+    back(B, geo, ctx) {
+      const L = geo.xF, f = ctx._pisFrame || { fy: 12, xB1: -12, xF1: 28, gh: 82 };
+      GH.back(B, geo, ctx, { stock() {}, grip() {}, mag() { PX.mag(B, L, f, ctx.V('mag').n || 17, false); } });
+    },
+    front(B, geo, ctx) {
+      return GH.front(B, geo, ctx, muz => { const L = geo.xF; B.anchor('barrel', L - 18, 4); return { muzzleX: L, endX: muz(L, null), hgInfo: null }; });
+    }
+  };
+
+   
+  GUNS['MPL-1'] = {
+    rec(B, ctx) {
+      const L = ctx.art.slide || 186;
+      const f = PX.frame(B, L, { railX1: L * .57, tg: 'undercut', lean: 19, tang: 14, gh: 82, gripW: 41 });
+      const panel = `M${f.xB0 + 6},${f.fy + 25} Q${f.xB0 + 18},${f.fy + 22} ${f.xF0 - 9},${f.fy + 28} L${f.xF1 - 5},${f.fy + f.gh - 8} L${f.xB1 + 7},${f.fy + f.gh - 8} Z`;
+      GH.knurl(B, panel);
+      B.R(f.xF0 - 11, f.fy + 14, 7, 7, 1.4, W2, C.main);
+       
+      B.P(`M0,-14 L${L - 8},-14 L${L},-7 L${L},5 L${L - 9},12 L0,12 Z`, W1);
+      GH.edge(B, `M3,-9 L${L - 7},-9`);
+      for (let x = 12; x <= 40; x += 4.6) B.L(x, -8, x + 5.5, 10, C.fine, .48);
+      for (let x = L - 44; x <= L - 20; x += 4.6) B.L(x, -8, x + 5.5, 10, C.fine, .48);
+      B.R(L * .44, -14, L * .22, 11.5, .8, W1, C.main, C.bg);
+      B.R(L * .44 - 18, -5, 18, 3, .6, W2, C.fine);
+      B.P('M7,-14 L23,-14 L21,-20 L11,-20 Z', W1);
+      B.P(`M${L - 17},-14 L${L - 9},-14 L${L - 10},-19.5 L${L - 16},-19.5 Z`, W1);
+      B.P('M10,13.5 L26,13.5 L28,18 L12,18 Z', W2); B.Ci(15, 15.8, 2, .45, C.fine);
+      B.P(`M${L * .29},10.5 L${L * .47},10.5 L${L * .48},14.5 L${L * .29},14.5 Z`, W2);
+      B.Ci(L * .53, 18, 3.4, W2, C.main); B.Ci(L * .53, 18, 1.4, .4, C.fine);
+      ctx._pisFrame = f;
+      return PX.geo(L, L * .57);
+    },
+    back(B, geo, ctx) {
+      const L = geo.xF, f = ctx._pisFrame || { fy: 12, xB1: -14, xF1: 27, gh: 82 };
+      GH.back(B, geo, ctx, { stock() {}, grip() {}, mag() { PX.mag(B, L, f, ctx.V('mag').n || 16, true); } });
+    },
+    front(B, geo, ctx) {
+      return GH.front(B, geo, ctx, muz => { const L = geo.xF; B.anchor('barrel', L - 18, 4); return { muzzleX: L, endX: muz(L, null), hgInfo: null }; });
+    }
+  };
+
+   
+  AKX.stock74 = (B, x, L) => {  
+    L = L || 236;
+    B.P(`M${x},-14 L${x - L},-10 Q${x - L - 8},-10 ${x - L - 8},-2 L${x - L - 8},64 Q${x - L - 8},72 ${x - L},72 L${x - L + 12},72 L${x - 40},26 L${x},22 Z`);
+    GH.edge(B, `M${x - 6},-8 L${x - L + 4},-4`);
+    B.P(`M${x - L + 26},12 L${x - 70},8 Q${x - 60},8 ${x - 64},14 L${x - L + 36},50 Q${x - L + 26},52 ${x - L + 26},44 Z`, .55);
+    GH.shade(B, `M${x - L + 30},16 L${x - 74},12 L${x - L + 36},46 L${x - L + 30},44 Z`);
+    B.R(x - L - 18, -14, 11, 90, 3, W1); GH.hserr(B, -8, 70, x - L - 16, x - L - 9, 5);
+    GH.pin(B, x - 30, 4, 1.8); B.anchor('stock', x - L / 2, 30);
+  };
+  AKX.tubeFold = (B, x, L) => {  
+    L = L || 230;
+    B.P(`M${x},-12 L${x - L},-12 L${x - L},-2 L${x},-2 Z`, W1);
+    B.P(`M${x},10 L${x - L + 16},56 L${x - L + 22},48 L${x + 2},2 Z`, W1);
+    B.P(`M${x - L - 6},-22 L${x - L + 14},-22 Q${x - L + 22},-22 ${x - L + 22},-14 L${x - L + 22},64 Q${x - L + 22},72 ${x - L + 14},72 L${x - L - 6},72 Z`);
+    GH.hserr(B, -16, 66, x - L - 4, x - L + 2, 5);
+    B.R(x - 10, -18, 12, 34, 2, W1); B.Ci(x - 4, 10, 3.6, W2, C.main);
+    B.anchor('stock', x - L / 2, 20);
+  };
+   
+  AKX.mag939 = (B, x, y, w, n) => {
+    const len = n <= 10 ? 64 : n <= 20 ? 118 : 156, bx = len * .16;
+    B.P(`M${x},${y} L${x + w},${y} L${x + w + bx},${y + len} L${x + w + bx - 2},${y + len + 8} L${x + bx + 4},${y + len + 10} L${x + bx},${y + len + 2} Z`);
+    for (let i = 0; i < (n <= 10 ? 2 : 5); i++) { const t = (i + .7) / (n <= 10 ? 3 : 6); const xx = x + bx * t; B.P(`M${(xx + 6).toFixed(1)},${(y + len * t).toFixed(1)} L${(xx + w - 16).toFixed(1)},${(y + len * t).toFixed(1)} L${(xx + w - 12).toFixed(1)},${(y + len * t + 9).toFixed(1)} L${(xx + 10).toFixed(1)},${(y + len * t + 9).toFixed(1)} Z`, .45); }
+    B.anchor('mag', x + w / 2 + bx / 2, y + len * .6);
+  };
+  const VALX = {
+    rec(B, ctx, L) {
+      const magX = L - 64, t = AKX.body(B, { L, magX, magW: 52 });
+      B.P(`M-6,-14 L-6,-22 L6,-28 L${L},-28 L${L},-14 Z`, W1); GH.edge(B, `M8,-22 L${L - 4},-22`); B.R(-10, -22, 8, 10, 2, W2, C.main);
+      AKX.selector(B, L, 'plain');
+       
+      const sx = L + 266;
+      B.P(`M${L},-19 L${sx},-19 Q${sx + 4},-19 ${sx + 4},-15 L${sx + 4},8 Q${sx + 4},12 ${sx},12 L${L},12 Z`, W1);
+      GH.edge(B, `M${L + 190},-19 L${L + 190},12`); B.Ci(sx + 4, -3.5, 2.8, .45);
+      for (let xx = L + 142; xx < sx - 20; xx += 18) B.DH(`M${xx},-15 L${xx + 10},-3.5 L${xx},8`);
+       
+      B.P(`M${sx - 28},-19 L${sx - 10},-19 L${sx - 12},-24 L${sx - 26},-24 Z`, W1); B.P(`M${sx - 24},-24 L${sx - 22},-33 L${sx - 16},-33 L${sx - 14},-24`, W2);
+      B.P(`M${L + 10},-19 L${L + 46},-19 L${L + 46},-25 L${L + 14},-27 Z`, W1); B.P(`M${L + 14},-27 L${L + 42},-31 L${L + 44},-27`, W2);
+      return { xF: L, rail: null, optX: L * .5, stock: [-6, 0], grip: [t.gripX, 29], mag: { x: magX, y: 30, w: 52 }, hg: [-18, 22], barrelR: 9, gasDefault: null, side: [L * .52, -8], integralTubeEnd: sx, ownSights: true };
+    },
+    front(B, geo, ctx) {
+      return GH.front(B, geo, ctx, () => {
+        const x0 = geo.xF, x1 = x0 + 124;
+         
+        B.P(`M${x0},-7 L${x1 - 4},-7 L${x1},-2 L${x1},18 Q${x1 - 4},23 ${x1 - 10},23 L${x0 + 4},23 L${x0},21 Z`, W1);
+        for (let x = x0 + 14; x < x1 - 14; x += 15) B.R(x, -1, 7.5, 17, 3.2, .46, C.fine);
+        B.L(x0 + 2, 18, x1 - 8, 18, C.fine, .45);
+        B.P(`M${x1 - 18},23 L${x1 - 9},23 L${x1 - 11},31 L${x1 - 16},31 Z`, W2); B.Ci(x1 - 13.5, 28.5, 1.8, .4);
+        B.anchor('handguard', x0 + 60, 23); B.anchor('barrel', x0 + 210, 12); B.anchor('muzzle', geo.integralTubeEnd - 24, -19);
+        return { muzzleX: geo.integralTubeEnd, endX: geo.integralTubeEnd + 4, hgInfo: { x1, rails: { top: false, bottom: false, side: false }, bot: 23, top: -19 } };
+      });
+    }
+  };
+
+  GUNS['ASM Val'] = {
+    rec(B, ctx) { return VALX.rec(B, ctx, 224); },
+    back(B, geo, ctx) {
+      GH.back(B, geo, ctx, {
+        stock() {  
+          const x = -6;
+          B.R(x - 10, -14, 12, 28, 2, W1); B.Ci(x - 4, 6, 3.2, W2, C.main);
+          B.P(`M${x - 10},-12 L${x - 184},-14 L${x - 184},-6 L${x - 10},-4 Z`, W1);
+          B.P(`M${x - 10},8 L${x - 184},48 L${x - 184},40 L${x - 12},0 Z`, W1);
+          B.P(`M${x - 196},-16 L${x - 184},-16 L${x - 184},52 L${x - 196},52 Z`, W1); GH.hserr(B, -10, 46, x - 194, x - 186, 6);
+          GH.pin(B, x - 130, -10, 1.6);
+          B.anchor('stock', x - 104, 12);
+        },
+        grip() { AKX.grip(B, geo.grip[0], geo.grip[1], 'plum'); },
+        mag() { AKX.mag939(B, geo.mag.x, geo.mag.y, geo.mag.w, ctx.V('mag').n || 20); }
+      });
+    },
+    front(B, geo, ctx) { return VALX.front(B, geo, ctx); }
+  };
+
+  GUNS['VSSM Vintorez'] = {
+    rec(B, ctx) { return VALX.rec(B, ctx, 224); },
+    back(B, geo, ctx) {
+      const thumb = ctx.isDefault('stock');
+      GH.back(B, geo, ctx, {
+        stock() {  
+          const x = -6;
+          B.P(`M${x},-10 L${x - 208},-8 Q${x - 216},-8 ${x - 216},2 L${x - 216},58 Q${x - 216},64 ${x - 208},64 L${x - 182},60 Q${x - 134},34 ${x - 94},34 L${x - 68},66 Q${x - 62},72 ${x - 52},70 L${x - 10},70 Q${x - 2},70 ${x - 4},58 L${x - 12},24 L${x},22 Z`, W1);
+           
+          B.P(`M${x - 194},6 L${x - 118},5 Q${x - 108},5 ${x - 110},16 L${x - 122},25 L${x - 194},48 Z`, W1);
+          B.P(`M${x - 92},6 L${x - 36},6 L${x - 30},56 L${x - 54},56 Q${x - 86},34 ${x - 92},6 Z`, W1);
+          B.hatch(`M${x - 30},24 L${x - 12},24 L${x - 8},60 L${x - 26},60 Z`, 'd');
+          for (let i = 0; i < 3; i++) B.D(`M${x - 16},${-3 + i * 4} Q${x - 112},${-2 + i * 4} ${x - 204},${0 + i * 4}`, C.hid, .35);
+          B.R(x - 226, -12, 10, 76, 2.5, W1);
+          for (let y = -6; y <= 58; y += 6) B.L(x - 224, y, x - 218, y, C.fine, .42);
+          GH.hex(B, x - 14, 10, 1.8);
+          B.anchor('stock', x - 138, 28);
+        },
+        grip() { if (!thumb || !ctx.isDefault('grip')) { if (ctx.isDefault('grip')) AKX.grip(B, geo.grip[0], geo.grip[1], 'plum'); else ctx.genGrip(); } },
+        mag() { AKX.mag939(B, geo.mag.x, geo.mag.y, geo.mag.w, ctx.V('mag').n || 10); }
+      });
+    },
+    front(B, geo, ctx) { return VALX.front(B, geo, ctx); }
+  };
+
+   
+  GUNS['PP-19-01M'] = {
+    rec(B) {
+      const L = 230, magX = L - 84;
+      const t = AKX.body(B, { L, magX, magW: 38 });
+      B.P(`M-6,-14 L-6,-20 L4,-22 L10,-31 L${L - 4},-31 L${L - 2},-14 Z`, W1); B.R(-10, -20, 8, 8, 1.6, W2, C.main);
+      B.pica(18, L - 10, -31, true);
+      AKX.selector(B, L, 'tab');
+      B.P('M-12,-16 L2,-16 L2,22 L-12,22 Z', W1); B.Ci(-5, -6, 3.6, W2, C.main); GH.pin(B, -5, 12, 1.8);
+      return { xF: L, rail: [18, L - 10, -39], optX: L * .5, stock: [-12, 2], grip: [t.gripX, 29], mag: { x: magX, y: 30, w: 38 }, hg: [-28, 24], barrelR: 6.5, gasDefault: null, ownSights: true };
+    },
+    back(B, geo, ctx) {
+      GH.back(B, geo, ctx, {
+        stock() {  
+          const x = -12;
+          B.P(`M${x - 14},-14 L${x + 2},-14 L${x + 2},18 L${x - 14},18 Z`, W1);
+          B.Ci(x - 6, 2, 3.8, W2, C.main);
+          B.P(`M${x - 14},-12 L${x - 164},-10 L${x - 164},-2 L${x - 14},-4 Z`, W1);
+          B.P(`M${x - 14},12 L${x - 164},44 L${x - 164},36 L${x - 14},4 Z`, W1);
+          B.L(x - 92, -3, x - 92, 22, C.main, 2.2);
+          B.P(`M${x - 174},-14 L${x - 164},-14 L${x - 164},48 L${x - 174},48 Z`, W1);
+          GH.hserr(B, -9, 43, x - 172, x - 166, 5);
+          B.anchor('stock', x - 92, 12);
+        },
+        grip() { AKX.grip(B, geo.grip[0], geo.grip[1], 'plum'); },
+        mag() {  
+          drawMag(B, { x: geo.mag.x, y: geo.mag.y, w: 38 }, { k: 'smg', n: ctx.V('mag').n || 30 });
+        }
+      });
+    },
+    front(B, geo, ctx) {
+      return GH.front(B, geo, ctx, muz => {
+        const x0 = geo.xF, r = 6.5, mx = x0 + 210, h2 = x0 + 158;
+        AKX.rearSight(B, x0);
+        GH.barrel(B, x0, mx, r, 0);
+         
+        B.P(`M${x0},-14 L${h2},-14 L${h2 + 4},-8 L${h2 + 4},18 Q${h2},24 ${h2 - 8},24 L${x0 + 4},24 Q${x0},24 ${x0},16 Z`, W1);
+        B.R(x0, -14, 7, 38, .6, W2, C.main);
+        GH.slots(B, x0 + 18, h2 - 8, -6, 20, 5, 8); GH.slots(B, x0 + 18, h2 - 8, 8, 20, 5, 8);
+        B.P(`M${x0 + 36},-30 L${h2 - 6},-30 L${h2},-24 L${h2},-14 L${x0 + 36},-14 Z`, W1); GH.serr(B, x0 + 48, h2 - 10, -28, -17, 6);
+         
+        const fx = mx - 28;
+        B.P(`M${fx},${-r - 2} L${fx + 26},${-r - 2} L${fx + 26},${r + 2} L${fx},${r + 2} Z`, W1);
+        B.P(`M${fx + 4},${-r - 2} L${fx + 6},${-r - 24} L${fx + 10},${-r - 24} L${fx + 10},${-r - 10} L${fx + 16},${-r - 10} L${fx + 16},${-r - 24} L${fx + 20},${-r - 24} L${fx + 22},${-r - 2} Z`, W1);
+        B.L(fx + 13, -r - 3, fx + 13, -r - 16, C.main, 1.1);
+        B.Ci(fx + 13, r + 10, 6, W2, C.main);
+        B.anchor('handguard', x0 + 100, 24);
+        const endX = muz(mx, x => {
+          B.P(`M${x},-9 L${x + 40},-9 L${x + 42},-7 L${x + 42},7 L${x + 40},9 L${x},9 Z`);
+          for (let i = 0; i < 3; i++) B.R(x + 12 + i * 9, -6, 5, 7, 2.5, .45, C.fine); B.anchor('muzzle', x + 20, -9); return x + 42;
+        });
+        return { muzzleX: mx, endX, hgInfo: { x1: h2, rails: { top: false, bottom: true, side: true }, bot: 24, top: -30 } };
+      });
+    }
+  };
+
+   
+  GUNS['Saiga-12K-030'] = {
+    rec(B) {
+      const L = 272, magX = L - 100;
+      const t = AKX.body(B, { L, magX, magW: 70 });
+      AKX.cover74(B, L); AKX.selector(B, L, 'tab');
+      B.P('M-10,-16 L2,-16 L2,22 L-10,22 Z', W1);
+      return { xF: L, rail: null, optX: L * .5, stock: [-10, 2], grip: [t.gripX, 29], mag: { x: magX, y: 30, w: 70 }, hg: [-30, 26], barrelR: 11, gasDefault: null, side: [L * .52, -8], ownSights: true };
+    },
+    back(B, geo, ctx) {
+      GH.back(B, geo, ctx, {
+        stock() { AKX.tubeFold(B, -10, 236); },
+        grip() { AKX.grip(B, geo.grip[0], geo.grip[1], 'plum'); },
+        mag() {  
+          const x = geo.mag.x, y = geo.mag.y, w = 70, n = ctx.V('mag').n || 8, len = n <= 5 ? 84 : n <= 8 ? 122 : 170, bx = len * .26;
+          B.P(`M${x},${y} L${x + w},${y} L${x + w + bx},${y + len} L${x + bx + 4},${y + len + 12} Z`);
+          for (let i = 1; i <= 6; i++) { const tt = i / 7; B.L(x + bx * tt + 6, y + len * tt + 10 * tt, x + w + bx * tt - 6, y + len * tt, C.fine, .5); }
+          B.P(`M${x + bx + 2},${y + len + 6} L${x + w + bx - 2},${y + len - 6} L${x + w + bx + 2},${y + len + 2} L${x + bx + 6},${y + len + 16} Z`, W1);
+          B.anchor('mag', x + w / 2 + bx / 2, y + len * .6);
+        }
+      });
+    },
+    front(B, geo, ctx) {
+      return GH.front(B, geo, ctx, muz => {
+        const x0 = geo.xF, r = 11, mx = x0 + 296, h2 = x0 + 184;
+        AKX.rearSight(B, x0);
+        GH.barrel(B, x0, mx, r, 0);
+         
+        B.P(`M${x0},-14 L${h2},-14 L${h2 + 4},-8 L${h2 + 4},20 Q${h2},26 ${h2 - 8},26 L${x0 + 4},26 Q${x0},26 ${x0},18 Z`, W1);
+        B.R(x0, -14, 7, 40, .6, W2, C.main);
+        for (let x = x0 + 18; x < h2 - 8; x += 12) B.L(x, -10, x, 22, C.fine, .45);
+        B.P(`M${x0 + 36},-32 L${h2 - 4},-32 L${h2},-28 L${h2},-14 L${x0 + 36},-14 Z`, W1); for (let x = x0 + 50; x < h2 - 12; x += 26) B.R(x, -27, 14, 7, 3.5, .45, C.fine);
+        const gx = x0 + 212;
+        B.P(`M${h2},-28 L${gx},-28 L${gx},-16 L${h2},-16 Z`, W1);
+        B.P(`M${gx},-30 L${gx + 34},-30 L${gx + 38},-22 L${gx + 38},${r + 2} L${gx},${r + 2} Z`, W1);
+        B.Ci(gx + 22, -21, 5, W2, C.main); B.L(gx + 18, -21, gx + 26, -21, C.fine, .6);
+        B.P(`M${gx + 8},-30 L${gx + 10},-46 Q${gx + 15},-50 ${gx + 20},-46 L${gx + 22},-30 Z`, W1); B.L(gx + 15, -31, gx + 15, -44, C.main, 1.2);
+        B.H(x0, -r, h2, -r); B.H(x0, r, h2, r);
+        B.anchor('handguard', x0 + 110, 26); B.anchor('gas', gx + 18, -30);
+        const endX = muz(mx, x => { B.P(`M${x},-12 L${x + 16},-12 L${x + 16},12 L${x},12 Z`, W1); GH.knurl(B, `M${x + 2},-11 L${x + 14},-11 L${x + 14},11 L${x + 2},11 Z`); B.anchor('muzzle', x + 8, -12); return x + 16; });
+        return { muzzleX: mx, endX, hgInfo: { x1: h2, rails: { top: false, bottom: false, side: false }, bot: 26, top: -32 } };
+      });
+    }
+  };
+
+   
+  GUNS['VPO-135M'] = {
+    rec(B) {
+       
+      B.P('M0,-12 Q0,-20 10,-20 L172,-20 L172,12 L0,12 Z');
+      GH.edge(B, 'M4,-12 L168,-12');
+      B.R(36, -9, 86, 6, 3, .5, C.main); B.P('M110,-12 L120,-12 L124,-6 L120,0 L110,0 Z', W2);
+      B.P('M126,-20 L150,-20 L148,-30 L130,-30 Z', W1); B.R(134, -34, 10, 4, 1, W2, C.main);
+      B.Ci(166, 8, 4, W2, C.main); GH.pin(B, 166, 8, 1.6);
+      B.P('M6,-20 L22,-20 L20,-26 L8,-26 Z', W2);
+      return { xF: 172, rail: null, optX: 98, stock: [0, 4], grip: null, mag: { x: 124, y: 34, w: 30 }, hg: [-16, 16], barrelR: 6.8, gasDefault: null, side: [98, -4], ownSights: true };
+    },
+    back(B, geo, ctx) {
+      GH.back(B, geo, ctx, {
+        stock() {  
+          B.P('M166,12 L166,28 L108,28 L102,34 L42,34 L34,28 L-8,28 Q-24,28 -44,18 Q-60,10 -78,10 L-188,2 Q-196,2 -196,10 L-196,60 Q-196,68 -188,68 L-80,46 Q-58,42 -42,32 Q-26,22 -8,22 L-8,12 Z', W1);
+          for (let i = 0; i < 3; i++) B.D(`M${-16 - i * 4},${14 + i * 3} Q-104,${14 + i * 6} -186,${12 + i * 16}`, C.hid, .35);
+          B.R(-204, 0, 9, 70, 2.2, W1); GH.pin(B, -199.5, 8, 1.4); GH.pin(B, -199.5, 62, 1.4);
+          B.P('M108,28 L156,28 L156,38 L108,38 Z', W1); GH.edge(B, 'M112,33 L152,33'); GH.pin(B, 148, 22, 1.6);
+          B.trig(42, 34, 94, 52, { wall: 4.6, round: true, tx: 66 });
+          B.Ci(-120, 42, 3.6, W2, C.main); GH.hex(B, -18, 14, 1.8);
+          B.anchor('stock', -116, 30);
+        },
+        grip() {},
+        mag() {  
+          drawMag(B, { x: 116, y: 38, w: 32 }, { k: 'smg', n: ctx.V('mag').n || 35 });
+        }
+      });
+    },
+    front(B, geo, ctx) {
+      return GH.front(B, geo, ctx, muz => {
+        const x0 = geo.xF, x1 = x0 + 262;
+         
+        B.P(`M${x0},-16 L${x1},-16 L${x1 + 22},-16 L${x1 + 10},16 L${x0},16 Z`);
+        for (let row = 0; row < 3; row++) for (let x = x0 + 14 + (row % 2) * 12; x < x1 - 20; x += 24) B.R(x, -11 + row * 8, 14, 5, 2.5, .5, C.main);
+        GH.edge(B, `M${x1},-16 L${x1},16`); B.R(x1 + 2, -6, 8, 6, 3, .45, C.fine);
+        B.DH(`M${x0},-6 L${x1},-6 M${x0},6 L${x1},6`);
+        B.P(`M${x1 - 14},-16 L${x1 + 2},-16 L${x1},-24 L${x1 - 12},-24 Z`, W1); B.P(`M${x1 - 12},-24 Q${x1 - 12},-34 ${x1 - 6},-34 Q${x1},-34 ${x1},-24`, W2); B.L(x1 - 6, -24, x1 - 6, -31, C.main, 1.1);
+        B.anchor('handguard', x0 + 120, 16); B.anchor('barrel', x0 + 180, 6); B.anchor('muzzle', x1 + 6, -16);
+        const endX = ctx.isDefault('muzzle') ? x1 + 22 : ctx.gen.drawMuzzle(B, x1 + 22, ctx.V('muzzle'), 'smg');
+        return { muzzleX: x1 + 22, endX, hgInfo: { x1, rails: { top: false, bottom: false, side: false }, bot: 16, top: -16 } };
+      });
+    }
+  };
+
+   
+  GUNS['OP-SKS'] = {
+    rec(B) {
+      B.P('M0,-18 L232,-18 L232,12 L0,12 Z');
+      B.P('M-2,-18 L-2,-26 L12,-28 L196,-28 L204,-18 Z', W1); GH.edge(B, 'M14,-23 L194,-23');
+      B.P('M-10,-24 L4,-24 L4,-10 L-6,-10 Z', W2);  
+      B.R(120, -16, 92, 10, 1.5, W2, C.main); B.P('M196,-16 L210,-16 L214,-6 Q214,2 206,2 L200,-6 Z', W1); B.Ci(208, -2, 4, W2, C.main);
+      GH.edge(B, 'M4,4 L228,4'); GH.pin(B, 20, 0, 1.8); GH.pin(B, 226, 6, 1.6);
+      return { xF: 232, rail: null, optX: 120, stock: [0, 0], grip: null, mag: { x: 100, y: 22, w: 72 }, hg: [-28, 22], barrelR: 7, gasDefault: null, side: [140, -4], ownSights: true };
+    },
+    back(B, geo, ctx) {
+      GH.back(B, geo, ctx, {
+        stock() {  
+          B.P('M232,12 L232,22 L176,22 L172,26 L100,26 L96,22 L40,26 L-28,34 L-210,64 Q-218,66 -218,58 L-218,12 Q-218,4 -210,4 L-50,-4 L0,-8 L0,12 Z', W1);
+          for (let i = 0; i < 3; i++) B.D(`M${190 - i * 10},${14 + i * 2} Q-40,${10 + i * 6} -208,${12 + i * 12}`, C.hid, .35);
+          B.R(-227, 2, 10, 68, 2.2, W1); GH.pin(B, -222, 10, 1.5); GH.pin(B, -222, 62, 1.5);
+          B.trig(44, 26, 90, 48, { wall: 4.8, tx: 65 });
+          B.Ci(-54, 16, 3.6, W2, C.main); B.R(-132, 42, 24, 5.5, 2.5, .45, C.fine);
+          B.anchor('stock', -126, 30);
+        },
+        grip() {},
+        magOk: v => v.k === 'box',
+        mag() {  
+          const x = 100, y = 22, w = 72, n = ctx.V('mag').n || 10, h = n > 10 ? 70 : 32;
+          B.P(`M${x},${y} L${x + w},${y} L${x + w - 4},${y + h} Q${x + w - 6},${y + h + 6} ${x + w - 14},${y + h + 6} L${x + 10},${y + h + 6} Q${x + 2},${y + h + 6} ${x},${y + h} Z`);
+          GH.edge(B, `M${x + 6},${y + h - 4} L${x + w - 8},${y + h - 4}`); GH.pin(B, x + w - 10, y + 8, 1.6);
+          B.anchor('mag', x + w / 2, y + h * .6);
+        }
+      });
+    },
+    front(B, geo, ctx) {
+      return GH.front(B, geo, ctx, muz => {
+        const x0 = geo.xF, r = 7, mx = x0 + 312, h2 = x0 + 154;
+        GH.barrel(B, x0, mx, r, 1.5);
+         
+        B.P(`M${x0},-18 L${x0 + 40},-18 L${x0 + 40},12 L${x0},12 Z`, W1);
+        B.P(`M${x0},-18 L${x0 + 40},-18 L${x0 + 40},-25 L${x0 + 32},-29 L${x0 + 4},-29 L${x0},-25 Z`, W1);
+        B.P(`M${x0 + 4},-29 L${x0 + 36},-34 L${x0 + 38},-30 L${x0 + 8},-27 Z`, W2); GH.serr(B, x0 + 10, x0 + 30, -32.5, -29.5, 3.5);
+         
+        B.P(`M${x0},22 L${h2 - 14},20 Q${h2 + 6},18 ${h2 + 6},6 L${h2 + 6},-6 L${x0 + 40},-8 L${x0},-8 Z`, W1);
+        B.R(x0 + 18, 4, h2 - x0 - 42, 6, 3, .46, C.fine);
+        B.R(h2 - 14, -9, 9, 24, 1, W2, C.main);
+        B.P(`M${x0 + 40},-26 L${h2 - 8},-26 Q${h2},-26 ${h2},-20 L${h2},-10 L${x0 + 40},-10 Z`, W1);
+        for (let i = 0; i < 2; i++) B.D(`M${x0 + 46},${-21 + i * 5} L${h2 - 6},${-21 + i * 5}`, C.hid, .35);
+        const gx = x0 + 194;
+        B.P(`M${h2},-24 L${gx},-24 L${gx},-12 L${h2},-12 Z`, W1);
+        B.P(`M${gx},-26 L${gx + 26},-26 L${gx + 26},${r + 2} L${gx},${r + 2} Z`, W1); B.Ci(gx + 13, -18, 3.2, W2, C.main);
+        B.P(`M${gx + 44},${r} L${gx + 62},${r} L${gx + 60},${r + 10} L${gx + 46},${r + 10} Z`, W2);  
+        const fx = mx - 30;
+        B.P(`M${fx},${-r - 1} L${fx + 24},${-r - 1} L${fx + 24},${r + 2} L${fx},${r + 2} Z`, W1);
+        B.P(`M${fx + 4},${-r - 1} Q${fx + 4},${-r - 22} ${fx + 12},${-r - 22} Q${fx + 20},${-r - 22} ${fx + 20},${-r - 1}`, W1); B.L(fx + 12, -r - 3, fx + 12, -r - 16, C.main, 1.2);
+        B.anchor('handguard', x0 + 82, 14); B.anchor('gas', gx + 13, -26);
+        const endX = muz(mx, null);
+        return { muzzleX: mx, endX, hgInfo: { x1: h2, rails: { top: false, bottom: false, side: false }, bot: 20, top: -26 } };
+      });
+    }
+  };
+
+   
+  const ARX = {
+    ctr(B, x, y) { drawStock(B, x, y, { k: 'ctr' }); },
+    moe(B, gx, gy) { drawGrip(B, gx, gy, { k: 'a2' }); },
+    upper(B, L, o) {
+      B.P(`M0,-20 L${L},-20 L${L},12 L4,12 Q0,12 0,8 Z`);
+      B.L(0, 11.2, L, 11.2, C.main, .55);
+      B.P('M-13,-18 L12,-18 L12,-12 L-13,-12 Z', W2);
+      B.D('M-13,-15 L-18,-15 L-18,-10 L-13,-10', C.main, W2);
+      if (o.fa) {
+        B.P('M54,-14 L74,-14 L76,-3 L60,3 Q53,4 52,-3 L52,-10 Z', W2);
+        B.Ci(55, -5, 4.8, W1, C.main); B.Ci(55, -5, 2.6, .45, C.fine);
+        B.screw(64, -9.5, 1.4, 'pin');
+      }
+      B.P('M76,-15 L91,-15 L91,2 L80,2 L73,-4 L73,-10 Z', W1);
+      B.D('M80,-15 L80,2 M73,-10 L80,-6', C.fine, .45);
+      B.R(92, -14, 58, 13, 1.8, W1, C.main, C.bg);
+      B.L(95, -10.5, 147, -10.5, C.fine, .45); B.L(95, -4, 147, -4, C.fine, .4);
+      for (let tx = 98; tx <= 119; tx += 3.5) B.L(tx, -10, tx, -4.5, C.fine, .42);
+      B.Ci(136, -7.2, 1.5, .45, C.fine); B.Ci(142, -7.2, 1.5, .45, C.fine);
+      B.R(94, 0, 54, 9.6, 1.2, W1, C.main, C.bg);
+      B.R(97, 2, 48, 5.6, 0.8, .45, C.fine, 'none');
+      B.R(116, -0.8, 10, 5.4, 0.8, W2, C.main, C.bg);
+      B.L(93, 10.6, 149, 10.6, C.main, 1.0);
+      B.P(`M${L - 16},-20 L${L},-21.5 L${L},16.5 L${L - 16},13 Z`, W1);
+      for (let dx = L - 13.5; dx < L - 1; dx += 2.6) B.L(dx, -20.5, dx, 14.5, C.fine, .48);
+      B.pica(0, L - 16, -20, true, true);
+    }
+  };
+  GH.screw = (B, x, y, r) => B.screw(x, y, r, 'cross');
+
+   
+  GUNS['Mk47 Resolute'] = {
+    rec(B) {
+      ARX.upper(B, 206, { fa: true });
+       
+      B.P('M6,12 L180,12 L180,26 L176,30 L174,54 L118,54 L114,30 L58,30 L48,36 L36,36 Q26,36 20,30 L10,30 Q6,28 6,22 Z', W1);
+      B.P('M114,47 L178,47 L180,56 L112,56 Z', W2);
+      B.trig(48, 36, 113, 52, { wall: 4.8, yr: 38, round: true, tx: 76 });
+      B.P('M102,30 L114,30 L114,46 L108,55 L102,51 Z', W2); GH.serr(B, 104, 112, 34, 47, 2.5);
+      B.Ci(36, 20, 4.2, W2, C.main); B.D('M36,20 L48,15', C.main, 1.6);
+      GH.pin(B, 16, 18, 2.4); GH.pin(B, 174, 18, 2.4); GH.pin(B, 64, 22, 1.7); GH.pin(B, 86, 22, 1.7);
+      GH.edge(B, 'M118,30 L174,30'); B.L(122, 34, 122, 46, C.fine, .45); B.L(168, 34, 168, 46, C.fine, .45);
+      return { xF: 206, rail: [0, 446, -28], optX: 108, stock: [-6, 0], grip: [20, 30], mag: { x: 120, y: 54, w: 54 }, hg: [-20, 18], barrelR: 7.5, gasDefault: 'low', hgOverlap: 0 };
+    },
+    back(B, geo, ctx) {
+      GH.back(B, geo, ctx, {
+        stock() { ARX.ctr(B, -6, 0); },
+        grip() { drawGrip(B, 20, 30, { k: 'moe', _id: 'gp_k2' }); },
+        mag() { AKX.mag545(B, 120, 54, 54, ctx.V('mag').n || 30); }
+      });
+    },
+    front(B, geo, ctx) {
+      return GH.front(B, geo, ctx, muz => {
+        const x0 = 206, x1 = 446, mx = 486, r = 7.5;
+        GH.barrel(B, x0, mx, r, 1.2);
+         
+        B.P(`M${x0},-20 L${x1 - 4},-20 L${x1},-15 L${x1},13 L${x1 - 6},18 L${x0},18 Z`, W1);
+        B.pica(x0, x1 - 4, -20, true);
+        GH.edge(B, `M${x0},-12 L${x1 - 2},-12`); GH.edge(B, `M${x0 + 18},13 L${x1 - 6},13`);
+        GH.slots(B, x0 + 22, x1 - 18, -7, 20, 5, 8); GH.slots(B, x0 + 22, x1 - 18, 3, 20, 5, 8);
+        GH.hex(B, x0 + 9, -2, 2); GH.hex(B, x0 + 9, 8, 2); GH.qd(B, x1 - 12, 0, 3.4);
+        B.H(x0, -r, x1, -r); B.H(x0, r, x1, r); B.DH(`M${x1 - 54},-12 L${x1 - 30},-12 L${x1 - 30},10 L${x1 - 54},10 Z`);
+        B.anchor('handguard', x0 + 120, 18); B.anchor('gas', x1 - 42, -12);
+        const endX = muz(mx, x => {  
+          B.P(`M${x},-10.5 L${x + 48},-10.5 L${x + 51},-8 L${x + 51},8 L${x + 48},10.5 L${x},10.5 Z`, W1);
+          [8, 23, 38].forEach(d => B.R(x + d, -7.5, 9, 15, 2, .5, C.main));
+          B.anchor('muzzle', x + 25, -10.5); return x + 51;
+        });
+        return { muzzleX: mx, endX, hgInfo: { x1, rails: { top: true, bottom: true, side: true }, bot: 18, top: -20 } };
+      });
+    }
+  };
+
+   
+  GUNS['QCQ-241'] = {
+    rec(B) {
+       
+      B.P('M0,-23 L192,-23 L192,10 L0,10 Z', W1);
+      B.pica(0, 192, -23, true, true); GH.edge(B, 'M4,-14 L188,-14');
+      B.P('M74,-12 L86,-12 L86,2 L76,2 L71,-4 Z', W2);  
+      B.R(88, -11, 52, 12, 1.5, W1); B.DH('M92,-8 L136,-8 L136,-1 L92,-1 Z');
+       
+      B.P('M4,10 L166,10 L166,22 L160,40 L114,40 L110,26 L56,26 L46,32 L36,32 Q26,32 20,26 L10,26 Q4,24 4,18 Z', W1);
+      B.P('M112,35 L162,35 L163,41 L111,41 Z', W2);
+      B.trig(46, 32, 111, 47, { wall: 4.5, round: true, tx: 74 });
+      B.Ci(36, 17, 3.8, W2, C.main); B.D('M36,17 L46,12', C.main, 1.6);
+      GH.pin(B, 14, 16, 2.2); GH.pin(B, 162, 16, 2.2);
+      B.R(98, 14, 8, 8, 1.6, W2, C.main);
+      B.P('M-10,-18 L2,-18 L2,18 L-10,18 Z', W1); GH.pin(B, -4, 10, 1.8);
+      return { xF: 192, rail: [0, 302, -31], optX: 96, stock: [-10, 0], grip: [20, 26], mag: { x: 118, y: 40, w: 36 }, hg: [-23, 14], barrelR: 6.4, gasDefault: null };
+    },
+    back(B, geo, ctx) {
+      GH.back(B, geo, ctx, {
+        stock() {  
+          const x = -10;
+          B.R(x - 148, -10, 148, 6.5, 2, W1);
+          B.R(x - 148, 10, 148, 5.5, 2, W1);
+          for (let px = x - 34; px >= x - 130; px -= 24) B.Ci(px, -6.8, 1.5, .42, C.fine);
+          B.P(`M${x - 158},-16 L${x - 146},-16 L${x - 146},40 L${x - 158},40 Q${x - 160},38 ${x - 160},33 L${x - 160},-11 Z`, W1);
+          GH.hserr(B, -10, 34, x - 158, x - 150, 5);
+          B.anchor('stock', x - 88, 10);
+        },
+        grip() { drawGrip(B, 20, 26, { k: 'moe', _id: 'gp_k2' }); },
+        mag() { drawMag(B, { x: 118, y: 40, w: 36 }, { k: 'smg', n: ctx.V('mag').n || 30 }); }
+      });
+    },
+    front(B, geo, ctx) {
+      return GH.front(B, geo, ctx, muz => {
+        const x0 = 192, x1 = 302, mx = 326, r = 6.4;
+        GH.barrel(B, x0, mx, r, 1);
+         
+        B.P(`M${x0},-23 L${x1},-23 L${x1},8 L${x1 - 8},14 L${x0},14 Z`, W1);
+        B.pica(x0, x1, -23, true);
+        B.R(x0 + 6, -12, 50, 5.5, 2.5, .5, C.main);  
+        B.P(`M${x0 + 14},-15 L${x0 + 28},-15 L${x0 + 31},-9 L${x0 + 28},-4 L${x0 + 14},-4 Z`, W1);
+        GH.slots(B, x0 + 12, x1 - 12, 2, 20, 5, 8);
+        B.P(`M${x1 - 8},14 L${x1 - 22},14 L${x1 - 20},24 L${x1 - 8},19 Z`, W2); GH.hex(B, x0 + 6, -1, 1.8);
+        B.anchor('handguard', x0 + 56, 14);
+        const endX = muz(mx, x => {
+          B.P(`M${x},-8.5 L${x + 34},-8.5 L${x + 36},-6.5 L${x + 36},6.5 L${x + 34},8.5 L${x},8.5 Z`, W1);
+          for (let i = 0; i < 3; i++) B.R(x + 9 + i * 8, -5.5, 4.5, 6, 2, .45, C.fine);
+          B.anchor('muzzle', x + 17, -8.5); return x + 36;
+        });
+        return { muzzleX: mx, endX, hgInfo: { x1, rails: { top: true, bottom: true, side: true }, bot: 14, top: -23 } };
+      });
+    }
+  };
+
+   
+  GUNS['SA58 OSW'] = {
+    rec(B) {
+       
+      B.P('M0,-12 L12,-24 L248,-24 L248,13 L0,13 Z', W1);
+      B.P('M12,-24 L242,-24 L242,-29 L12,-29 Z', W1); B.pica(12, 242, -29, true, true);
+      GH.edge(B, 'M14,-16 L246,-16'); GH.edge(B, 'M4,5 L246,5');
+      B.R(110, -14, 62, 14, 1.5, W1); B.DH('M114,-10 L168,-10 L168,-2 L114,-2 Z');
+       
+      B.P('M204,-11 L228,-11 L228,-3 L204,-3 Z', W1); B.P('M216,-11 L222,-20 L228,-20 L224,-11', W2);
+      B.P('M4,-4 L11,-4 L11,11 L4,11 Z', W2);  
+      GH.pin(B, 236, 7, 2); GH.pin(B, 14, -4, 1.6);
+       
+      B.P('M6,13 L216,13 L216,26 L210,30 L208,56 L154,56 L150,30 L108,30 L98,36 L48,36 Q38,36 32,30 L12,30 Q6,28 6,22 Z', W1);
+      B.trig(98, 36, 150, 52, { wall: 4.8, yr: 38, round: true, tx: 120 });
+      B.Ci(74, 21, 4.6, W2, C.main); B.D('M74,21 L88,14', C.main, 1.8);
+      B.Ci(152, 18, 4.2, W2, C.main); GH.pin(B, 152, 18, 1.7);  
+      B.P('M140,30 L148,30 L148,44 L142,46 Z', W2);
+      GH.edge(B, 'M154,34 L208,34');
+      B.P('M-14,-14 L4,-14 L4,26 L-14,26 Z', W1); B.Ci(-5, 18, 4.4, W2, C.main); GH.pin(B, -5, 18, 1.6);
+      return { xF: 248, rail: [12, 242, -37], optX: 128, stock: [-14, 2], grip: [32, 30], mag: { x: 154, y: 56, w: 54 }, hg: [-22, 18], barrelR: 8.6, gasDefault: 'low', hgOverlap: 0 };
+    },
+    back(B, geo, ctx) {
+      GH.back(B, geo, ctx, {
+        stock() {  
+          const x = -14;
+          B.P(`M${x},-12 L${x - 178},-13 L${x - 178},-4 L${x},-3 Z`, W1);
+          B.P(`M${x},11 L${x - 110},13 Q${x - 122},13 ${x - 130},21 L${x - 178},48 L${x - 178},38 L${x - 132},14 Q${x - 122},4 ${x - 108},4 L${x},2 Z`, W1);
+          B.P(`M${x - 108},-12 L${x - 94},-12 L${x - 94},11 L${x - 108},11 Z`, W2);
+          B.P(`M${x - 190},-17 L${x - 177},-17 L${x - 177},50 L${x - 190},50 Q${x - 192},48 ${x - 192},43 L${x - 192},-12 Z`, W1);
+          GH.hserr(B, -11, 44, x - 189, x - 180, 5);
+          B.anchor('stock', x - 100, 14);
+        },
+        grip() {  
+          const gx = 32, gy = 30;
+          B.P(`M${gx + 4},${gy} L${gx + 34},${gy} L${gx + 26},${gy + 16} L${gx + 15},${gy + 70} Q${gx + 13},${gy + 76} ${gx + 7},${gy + 76} L${gx - 11},${gy + 74} Q${gx - 17},${gy + 72} ${gx - 15},${gy + 66} L${gx + 2},${gy + 12} Z`, W1);
+          for (let i = 0; i < 6; i++) { const y = gy + 22 + i * 7.5, t = (y - gy) / 76; B.L(gx + 1 - t * 14 + 3, y, gx + 25 - t * 11 - 3, y - 2, C.fine, .45); }
+          B.anchor('grip', gx + 6, gy + 42);
+        },
+        mag() {  
+          const x = geo.mag.x, y = geo.mag.y, w = 54, n = ctx.V('mag').n || 20, len = n <= 10 ? 60 : n <= 20 ? 104 : 150, bx = len * .1;
+          B.P(`M${x},${y} L${x + w},${y} L${x + w + bx},${y + len} L${x + bx},${y + len} Z`, W1);
+          for (let i = 0; i < 2; i++) { const t0 = .18 + i * .4; B.R(x + 9 + bx * (t0 + .1), y + len * t0, w - 20, len * .3, 3, .45, C.fine); }
+          B.P(`M${x + bx - 3},${y + len} L${x + w + bx + 3},${y + len} L${x + w + bx + 3},${y + len + 7} L${x + bx - 3},${y + len + 7} Z`, W1);
+          B.anchor('mag', x + w / 2 + bx / 2, y + len * .6);
+        }
+      });
+    },
+    front(B, geo, ctx) {
+      return GH.front(B, geo, ctx, muz => {
+        const x0 = geo.xF, x1 = 396, gx = 398, mx = 446, r = 8.6;
+         
+        GH.barrel(B, x0, mx, r, 1);
+        B.P(`M${x0},-22 L${x1},-22 L${x1},13 Q${x1 - 2},18 ${x1 - 8},18 L${x0},18 Z`, W1);
+        B.pica(x0, x1, -22, true); GH.edge(B, `M${x0},-2 L${x1},-2`);
+        GH.slots(B, x0 + 12, x1 - 10, -14, 20, 5, 8); GH.slots(B, x0 + 12, x1 - 10, 5, 20, 5, 8);
+        B.R(x0 + 2, 18, x1 - x0 - 10, 4, 1, .45, C.fine);
+        B.H(x0, -r, x1, -r); B.H(x0, r, x1, r);
+         
+        B.P(`M${gx},-22 L${gx + 32},-22 L${gx + 32},${r + 3} L${gx},${r + 3} Z`, W1);
+        B.Ci(gx + 16, -12, 4.6, W2, C.main); B.knurl(gx + 16, -12, 2.2, 4.2, 30);
+        B.anchor('handguard', x0 + 74, 18); B.anchor('gas', gx + 16, -22);
+        const endX = muz(mx, x => {
+          B.P(`M${x},-11.5 L${x + 46},-11.5 L${x + 49},-8.5 L${x + 49},8.5 L${x + 46},11.5 L${x},11.5 Z`, W1);
+          for (let i = 0; i < 3; i++) B.R(x + 10 + i * 12, -8.5, 7, 17, 2, .5, C.main);
+          B.anchor('muzzle', x + 24, -11.5); return x + 49;
+        });
+        return { muzzleX: mx, endX, hgInfo: { x1, rails: { top: true, bottom: true, side: true }, bot: 18, top: -22 } };
+      });
+    }
+  };
+
+   
+  GUNS['Mk14 Mod 1 EBR'] = {
+    rec(B) {
+       
+      B.P('M0,-24 L204,-24 L204,26 L194,28 L190,52 L126,52 L122,40 L26,40 L20,28 L0,28 Z', W1);
+      B.pica(52, 204, -24, true, true);
+       
+      B.P('M10,-24 L42,-24 L40,-36 L14,-36 Z', W1); B.L(27, -25, 27, -34, C.main, 1.3);
+      B.P('M14,-18 L118,-18 L122,-12 L192,-12 L192,2 L14,2 Z', W2);
+      B.R(118, -11, 84, 7.5, 1.5, .5, C.main);
+      B.P('M140,-12 L156,-12 L160,-2 L150,6 L140,0 Z', W1);
+      GH.slots(B, 22, 184, 11, 32, 6, 10);  
+      GH.edge(B, 'M4,6 L200,6'); GH.hex(B, 6, -8, 2); GH.hex(B, 198, -8, 2); GH.hex(B, 6, 20, 2); GH.hex(B, 198, 20, 2);
+      B.trig(66, 40, 120, 56, { wall: 4.8, tx: 90 });
+      return { xF: 204, rail: [52, 434, -32], optX: 140, stock: [-4, 0], grip: [34, 40], mag: { x: 128, y: 52, w: 58 }, hg: [-24, 26], barrelR: 8.6, gasDefault: null };
+    },
+    back(B, geo, ctx) {
+      GH.back(B, geo, ctx, {
+        stock() {  
+          B.R(-194, -12, 190, 6.5, 3, W1); B.R(-194, 12, 190, 6.5, 3, W1); B.R(-18, -18, 18, 42, 2, W1);
+          for (let x = -38; x > -186; x -= 22) B.L(x, -10.5, x, -7, C.fine, .5);
+          B.P('M-184,-18 L-84,-18 L-88,-30 L-180,-30 Q-188,-30 -188,-24 Z', W1);
+          B.R(-152, -18, 7, 7, 1, .45, C.fine); B.R(-108, -18, 7, 7, 1, .45, C.fine);
+          B.P('M-198,-20 L-184,-20 L-184,56 Q-184,60 -189,60 L-198,60 Z', W1);
+          B.R(-208, -20, 10, 80, 2.5, W1); GH.hserr(B, -14, 54, -206, -200, 5.5);
+          B.anchor('stock', -112, 10);
+        },
+        grip() { drawGrip(B, 34, 40, { k: 'rubber' }); },
+        mag() {  
+          const x = 128, y = 52, w = 58, n = ctx.V('mag').n || 20, len = n <= 10 ? 50 : 84;
+          B.P(`M${x},${y} L${x + w},${y} L${x + w + 4},${y + len} L${x + 4},${y + len} Z`, W1);
+          B.R(x + 8, y + 10, w - 16, len - 24, 3, .45, C.fine); GH.edge(B, `M${x + 10},${y + 8} L${x + w - 6},${y + 8}`);
+          B.P(`M${x + 1},${y + len} L${x + w + 7},${y + len} L${x + w + 7},${y + len + 7} L${x + 1},${y + len + 7} Z`, W1);
+          B.anchor('mag', x + w / 2, y + len * .6);
+        }
+      });
+    },
+    front(B, geo, ctx) {
+      return GH.front(B, geo, ctx, muz => {
+        const x0 = 204, x1 = 436, mx = 516, r = 8.6;
+        GH.barrel(B, x0, mx, r, 1);
+         
+        B.P(`M${x1},${r + 2} L${x1 + 66},${r + 2} L${x1 + 66},${r + 14} L${x1},${r + 14} Z`, W1);
+        B.P(`M${x1 + 52},${-r - 2} L${x1 + 74},${-r - 2} L${x1 + 74},${r + 14} L${x1 + 52},${r + 14} Z`, W1);
+        B.P(`M${x1 + 56},${-r - 2} L${x1 + 58},${-r - 22} L${x1 + 68},${-r - 22} L${x1 + 70},${-r - 2}`, W1); B.L(x1 + 63, -r - 4, x1 + 63, -r - 18, C.main, 1.1);
+         
+        B.P(`M${x0},-24 L${x1},-24 L${x1},24 L${x0},24 Z`, W1);
+        B.pica(x0, x1 - 2, -24, true); B.pica(x0 + 6, x1 - 6, 24, false);
+        B.sideRail(x0 + 8, x1 - 8, -5, 11);
+        GH.slots(B, x0 + 14, x1 - 14, -17, 22, 5.5, 9); GH.slots(B, x0 + 14, x1 - 14, 10, 22, 5.5, 9);
+        GH.hex(B, x0 + 6, -18, 1.8); GH.hex(B, x1 - 6, -18, 1.8); GH.hex(B, x0 + 6, 18, 1.8); GH.hex(B, x1 - 6, 18, 1.8);
+        B.anchor('handguard', x0 + 114, 32); B.anchor('gas', x1 + 32, r + 8);
+        const endX = muz(mx, x => {  
+          B.P(`M${x},-10 L${x + 14},-10 L${x + 14},10 L${x},10 Z`, W1);
+          B.P(`M${x + 14},-9.5 L${x + 54},-9.5 L${x + 54},-5 L${x + 18},-5 L${x + 18},5 L${x + 54},5 L${x + 54},9.5 L${x + 14},9.5 Z`, W1);
+          B.P(`M${x + 18},-2 L${x + 54},-2 L${x + 54},2 L${x + 18},2 Z`, W2);
+          B.anchor('muzzle', x + 28, -10); return x + 54;
+        });
+        return { muzzleX: mx, endX, hgInfo: { x1, rails: { top: true, bottom: true, side: true }, bot: 32, top: -24 } };
+      });
+    }
+  };
+
+   
+  GUNS['Mk46 Mod 2'] = {
+    rec(B, ctx) {
+       
+      B.P('M0,-20 L274,-20 L274,28 L236,28 L232,36 L44,36 L40,28 L0,28 Z', W1);
+      GH.edge(B, 'M4,-10 L270,-10'); GH.edge(B, 'M4,20 L270,20');
+      B.R(20, -6, 98, 5.5, 2.5, .48, C.fine); B.R(20, 7, 98, 5.5, 2.5, .48, C.fine);
+      B.R(146, -14, 62, 12, 1.5, W2, C.main);
+       
+      B.P('M14,-20 L18,-33 L234,-33 L242,-26 L242,-20 Z', W1); B.pica(34, 218, -33, true);
+      GH.edge(B, 'M22,-27 L232,-27'); B.Ci(236, -24, 3.6, W2, C.main); GH.pin(B, 236, -24, 1.4);
+      B.R(128, 3, 134, 7.5, 3.5, .5, C.main); B.P('M244,1 L260,1 L265,6.5 L260,12 L244,12 Z', W1);
+      B.R(144, 18, 88, 10, 1.2, W2, C.main);
+      [[8, 0], [8, 15], [266, 0], [266, 15], [124, -6], [124, 14]].forEach(([x, y]) => GH.pin(B, x, y, 1.8));
+      B.trig(72, 36, 124, 54, { wall: 4.8, tx: 96 }); B.Ci(56, 30, 3.8, W2, C.main);
+      B.P('M-14,-16 L0,-16 L0,26 L-14,26 Z', W1); GH.pin(B, -7, 18, 2);
+       
+      if (!ctx || ctx.isDefault('mag') || ctx.V('mag').k === 'belt') {
+        for (let i = 0; i < 6; i++) {
+          const cx = 156 + i * 11.5;
+          const cy = 22 + Math.sin((i / 5) * Math.PI) * 3;
+          B.P(`M${cx - 3.6},${cy + 17} L${cx - 3.6},${cy + 4} Q${cx},${cy - 2} ${cx + 3.6},${cy + 4} L${cx + 3.6},${cy + 17} Z`, W1);
+          B.R(cx - 4.5, cy + 7.5, 9, 3.8, .6, W2, C.main);
+          B.L(cx - 3.4, cy + 14, cx + 3.4, cy + 14, C.fine, .42);
+        }
+      }
+      return { xF: 274, rail: [34, 218, -41], optX: 126, stock: [-14, 0], grip: [40, 36], mag: { x: 144, y: 36, w: 88 }, hg: [-20, 22], barrelR: 8.6, gasDefault: null };
+    },
+    back(B, geo, ctx) {
+      GH.back(B, geo, ctx, {
+        stock() {  
+          const x = -14;
+          B.R(x - 56, -11, 56, 22, 2, W1);
+          B.P(`M${x - 36},-14 L${x - 164},-16 Q${x - 172},-16 ${x - 172},-8 L${x - 172},50 Q${x - 172},56 ${x - 164},56 L${x - 146},56 L${x - 56},20 L${x - 36},14 Z`, W1);
+          B.P(`M${x - 160},-16 L${x - 58},-14 L${x - 58},-24 L${x - 156},-26 Q${x - 160},-26 ${x - 160},-21 Z`, W2);
+          B.P(`M${x - 146},18 L${x - 82},18 L${x - 140},44 L${x - 146},44 Z`, .5); GH.shade(B, `M${x - 144},21 L${x - 88},21 L${x - 140},41 L${x - 144},41 Z`);
+          B.R(x - 182, -18, 10, 74, 2.5, W1); GH.hserr(B, -12, 50, x - 180, x - 174, 5.5); GH.qd(B, x - 46, 0, 3.4);
+          B.anchor('stock', x - 104, 20);
+        },
+        grip() { drawGrip(B, 40, 36, { k: 'a2' }); },
+        mag() {  
+          const x = 144, y = 36, w = 88, n = ctx.V('mag').n || 200, h = n >= 200 ? 76 : 62;
+          B.P(`M${x},${y} L${x + w},${y} L${x + w + 3},${y + h - 8} Q${x + w + 3},${y + h} ${x + w - 7},${y + h} L${x + 6},${y + h} Q${x - 3},${y + h} ${x - 3},${y + h - 8} Z`, W1);
+          B.D(`M${x + 4},${y + 6} L${x + w - 4},${y + 6} L${x + w},${y + h - 6} L${x},${y + h - 6} Z`, C.hid, .45);
+          B.R(x + w / 2 - 10, y + 8, 20, h - 20, 2, .5, C.main);
+          GH.stip(B, `M${x + 8},${y + 12} L${x + w / 2 - 14},${y + 12} L${x + w / 2 - 14},${y + h - 12} L${x + 6},${y + h - 12} Z`);
+          B.anchor('mag', x + w / 2, y + h * .58);
+        }
+      });
+    },
+    front(B, geo, ctx) {
+      return GH.front(B, geo, ctx, muz => {
+        const x0 = 274, x1 = 434, mx = 524, r = 8.6;
+         
+        GH.barrel(B, x0, mx, r, 1.5);
+        for (let fx = x1 + 12; fx < mx - 18; fx += 24) B.R(fx, -3, 14, 6, 2.5, .42, C.fine);
+        B.P(`M${x0 + 18},${-r - 4} L${x0 + 26},${-r - 20} L${x0 + 96},${-r - 20} L${x0 + 102},${-r - 12} L${x0 + 26},${-r - 12} L${x0 + 22},${-r - 4} Z`, W2);
+        B.P(`M${x0},12 L${x1 + 62},12 L${x1 + 62},24 L${x0},24 Z`, W1);
+        const gx = x1 + 54;
+        B.P(`M${gx},${-r - 2} L${gx + 30},${-r - 2} L${gx + 30},26 L${gx},26 Z`, W1); B.Ci(gx + 15, 18, 3.8, W2, C.main);
+        B.P(`M${gx + 7},${-r - 2} L${gx + 9},${-r - 24} L${gx + 21},${-r - 24} L${gx + 23},${-r - 2}`, W1); B.L(gx + 15, -r - 4, gx + 15, -r - 20, C.main, 1.1);
+         
+        B.P(`M${x0},-20 L${x1},-20 L${x1},-10 L${x0},-10 Z`, W1); GH.slots(B, x0 + 12, x1 - 12, -17, 14, 4.5, 8);
+        B.P(`M${x0},-8 L${x1},-8 L${x1},30 L${x0},30 Z`, W1); B.pica(x0 + 6, x1 - 6, 30, false); B.sideRail(x0 + 8, x1 - 8, 2, 11);
+        GH.slots(B, x0 + 12, x1 - 12, 17, 20, 5, 8); GH.hex(B, x0 + 6, 0, 1.8); GH.hex(B, x1 - 6, 0, 1.8);
+        B.anchor('handguard', x0 + 82, 38); B.anchor('gas', gx + 15, 26);
+        const endX = muz(mx, x => {
+          B.P(`M${x},-10.5 L${x + 44},-10.5 L${x + 46},-8.5 L${x + 46},8.5 L${x + 44},10.5 L${x},10.5 Z`, W1);
+          for (let i = 0; i < 4; i++) B.R(x + 12 + i * 8, -7.5, 4.5, 15, 2, .45, C.fine);
+          B.anchor('muzzle', x + 23, -10.5); return x + 46;
+        });
+        return { muzzleX: mx, endX, hgInfo: { x1, rails: { top: false, bottom: true, side: true }, bot: 38, top: -20 } };
+      });
+    }
+  };
+
+   
+  GUNS['M700 PCR'] = {
+    rec(B) {
+       
+      B.P('M20,-18 L250,-18 L250,14 L20,14 Z', W1);
+      B.P('M24,-18 L250,-18 L250,-24 L24,-24 Z', W1); B.pica(24, 250, -24, true, true);
+      GH.edge(B, 'M22,-4 L248,-4');
+      B.R(100, -14, 78, 14, 2, W1, C.main, C.bg);
+      for (let xx = 106; xx < 172; xx += 11) B.L(xx, -13, xx + 7, -1, C.fine, .45);
+      B.P('M2,-12 L20,-14 L20,10 L4,8 Q0,0 2,-12 Z', W1);
+      B.R(26, -8, 80, 10, 4, W2, C.main);
+      B.P('M84,-4 L92,0 L72,18 L66,14 Z', W1); B.Ci(64, 20, 7.5, W1, C.main); B.Ci(64, 20, 3.6, .45);
+       
+      B.P('M-6,14 L250,14 L250,32 L198,32 L194,50 L148,50 L144,32 L118,32 L108,50 L86,50 L78,32 L-6,32 Z', W1);
+      GH.edge(B, 'M-2,21 L246,21'); for (let x = 14; x < 70; x += 16) B.R(x, 23, 10, 5.5, 2.5, .45, C.fine);
+      B.trig(86, 50, 138, 66, { wall: 4.6, flat: true, tx: 110 });
+      B.P('M140,44 L148,44 L148,56 L142,56 Z', W2);
+      GH.hex(B, 4, 26, 2); GH.hex(B, 238, 26, 2);
+      return { xF: 250, rail: [24, 482, -32], optX: 140, stock: [-6, 18], grip: [44, 32], mag: { x: 150, y: 50, w: 44 }, hg: [-24, 26], barrelR: 9, gasDefault: null };
+    },
+    back(B, geo, ctx) {
+      GH.back(B, geo, ctx, {
+        stock() {  
+          const x = -6, y = 18;
+          B.P(`M${x},${y - 12} L${x - 196},${y - 12} L${x - 196},${y + 58} L${x - 178},${y + 58} L${x - 134},${y + 20} L${x - 56},${y + 18} L${x},${y + 14} Z`, W1);
+          B.P(`M${x - 188},${y - 12} L${x - 66},${y - 12} L${x - 66},${y - 26} L${x - 182},${y - 26} Q${x - 188},${y - 26} ${x - 188},${y - 20} Z`, W1);
+          [x - 160, x - 96].forEach(px => GH.knurl(B, `M${px - 5},${y - 10} L${px + 5},${y - 10} L${px + 5},${y - 3} L${px - 5},${y - 3} Z`));
+          GH.slots(B, x - 164, x - 64, y, 22, 5.5, 9);
+          B.R(x - 174, y + 36, 36, 14, 2, .45, C.fine);  
+          B.R(x - 206, y - 16, 10, 76, 2.5, W1); GH.hserr(B, y - 10, y + 54, x - 204, x - 198, 5);
+          B.anchor('stock', x - 120, y + 20);
+        },
+        grip() { drawGrip(B, 44, 32, { k: 'moe' }); },
+        mag() {  
+          const x = 150, y = 50, w = 44, n = ctx.V('mag').n || 10, len = n <= 5 ? 40 : 66;
+          B.P(`M${x},${y} L${x + w},${y} L${x + w + 2},${y + len} L${x + 2},${y + len} Z`, W1);
+          GH.edge(B, `M${x + 6},${y + 8} L${x + w - 4},${y + 8}`); B.R(x + 8, y + 14, w - 16, len - 26, 2, .45, C.fine);
+          B.P(`M${x - 2},${y + len} L${x + w + 4},${y + len} L${x + w + 4},${y + len + 7} L${x - 2},${y + len + 7} Z`, W1);
+          B.anchor('mag', x + w / 2, y + len * .6);
+        }
+      });
+    },
+    front(B, geo, ctx) {
+      return GH.front(B, geo, ctx, muz => {
+        const x0 = 250, x1 = 484, mx = 592, r = 9;
+         
+        B.P(`M${x0},${-r - 2} L${x0 + 20},${-r - 2} L${x0 + 26},${-r} L${mx},${-r * .86} L${mx},${r * .86} L${x0 + 26},${r} L${x0 + 20},${r + 2} L${x0},${r + 2} Z`, W1);
+        for (let x = x1 + 12; x < mx - 24; x += 34) B.R(x, -3.2, 24, 6.4, 3, .42, C.fine);
+        B.anchor('barrel', x1 + 54, r);
+         
+        B.P(`M${x0},-24 L${x1},-24 L${x1},22 Q${x1 - 2},26 ${x1 - 8},26 L${x0},26 Z`, W1);
+        B.pica(x0, x1 - 2, -24, true);
+        GH.edge(B, `M${x0},-15 L${x1 - 2},-15`); GH.edge(B, `M${x0},19 L${x1 - 2},19`);
+        GH.slots(B, x0 + 16, x1 - 14, -9, 24, 5.5, 9); GH.slots(B, x0 + 16, x1 - 14, 4, 24, 5.5, 9);
+        GH.qd(B, x1 - 14, 14, 3.4); GH.hex(B, x0 + 8, 0, 2);
+        B.H(x0, -r, x1, -r); B.H(x0, r, x1, r);
+        B.anchor('handguard', x0 + 120, 26);
+        const endX = muz(mx, x => {
+          B.P(`M${x},-12.5 L${x + 56},-12.5 L${x + 59},-9.5 L${x + 59},9.5 L${x + 56},12.5 L${x},12.5 Z`, W1);
+          [9, 25, 41].forEach(d => B.R(x + d, -9.5, 10, 19, 2, .5, C.main)); GH.knurl(B, `M${x + 1},-11.5 L${x + 6},-11.5 L${x + 6},11.5 L${x + 1},11.5 Z`);
+          B.anchor('muzzle', x + 28, -12.5); return x + 59;
+        });
+        return { muzzleX: mx, endX, hgInfo: { x1, rails: { top: true, bottom: true, side: true }, bot: 26, top: -24 } };
+      });
+    }
+  };
+
+   
+  GUNS['MP-155 Ultima'] = {
+    rec(B) {
+       
+      B.P('M0,-26 L218,-26 L218,20 L0,20 Z', W1);
+      B.pica(16, 218, -26, true, true);
+      GH.edge(B, 'M6,-17 L214,-17'); GH.edge(B, 'M4,12 L214,12');
+      B.R(14, -12, 52, 21, 2.5, W1, C.glass); B.R(19, -7.5, 42, 12, 1.5, .4, C.fine); B.L(23, -2, 42, -2, C.fine, .5); B.L(23, 2, 34, 2, C.fine, .5);
+      B.R(90, -10, 88, 16, 1.5, W1); B.DH('M94,-7 L174,-7 L174,3 L94,3 Z');
+      B.P('M182,-7 L196,-7 L200,-1 L196,5 L182,5 Z', W2);
+      B.R(142, 10, 30, 7.5, 2.5, W2, C.main); GH.pin(B, 76, 4, 2); GH.pin(B, 206, 4, 2);
+      B.P('M26,20 L166,20 L166,30 L26,30 Z', W1);
+      B.trig(66, 30, 122, 48, { wall: 4.6, round: true, tx: 90 }); B.Ci(126, 25, 2.8, W2, C.main);
+      return { xF: 218, rail: [16, 420, -34], optX: 80, stock: [0, 0], grip: null, mag: { x: 218, y: 28, w: 0, tube: true }, hg: null, barrelR: 11, gasDefault: null, tubeY: 28 };
+    },
+    back(B, geo, ctx) {
+      GH.back(B, geo, ctx, {
+        stock() {  
+          B.P('M0,-22 L-202,-12 Q-212,-12 -212,-2 L-212,56 Q-212,64 -202,64 L-188,64 L-96,30 Q-76,24 -56,30 L-36,78 Q-32,84 -24,84 L-12,84 Q-4,84 -6,74 L-20,30 Q-22,22 0,20 Z', W1);
+           
+          B.P('M-52,-18 L-182,-12 L-178,-3 L-56,-9 Z', W2);
+          B.P('M-182,12 L-100,8 Q-90,8 -92,16 L-100,24 L-178,48 Q-184,50 -184,42 Z', W1);
+          B.P('M-172,18 L-106,15 L-110,22 L-170,40 Z', W2);
+          GH.stip(B, 'M-38,38 L-18,38 L-10,76 L-29,76 Z');
+          B.R(-222, -14, 10, 78, 2.5, W1); GH.hserr(B, -8, 58, -220, -214, 5.5); GH.qd(B, -162, 46, 3.2);
+          B.anchor('stock', -126, 22);
+        },
+        grip() {}, mag() {}
+      });
+    },
+    front(B, geo, ctx) {
+      return GH.front(B, geo, ctx, muz => {
+        const x0 = 218, h2 = 424, mx = 536, r = 9.5, ty = 28, tl = 228;
+         
+        GH.barrel(B, x0, mx, r, 1);
+        B.P(`M${x0},${-r - 4.5} L${mx - 4},${-r - 4.5} L${mx - 4},${-r - 1.5} L${x0},${-r - 1.5} Z`, W2);
+        for (let x = x0 + 8; x < mx - 12; x += 16) B.R(x, -r - 1.5, 2, 2, 0, .4, C.fine);
+        B.Ci(mx - 8, -r - 8, 2.5, W2, C.main);
+         
+        B.P(`M${x0},${ty - 9} L${x0 + tl},${ty - 9} L${x0 + tl},${ty + 9} L${x0},${ty + 9} Z`, W1);
+        B.P(`M${x0 + tl},${ty - 11} L${x0 + tl + 14},${ty - 11} Q${x0 + tl + 18},${ty - 11} ${x0 + tl + 18},${ty - 5} L${x0 + tl + 18},${ty + 5} Q${x0 + tl + 18},${ty + 11} ${x0 + tl + 14},${ty + 11} L${x0 + tl},${ty + 11} Z`, W1);
+        B.anchor('mag', x0 + tl, ty + 10);
+        B.P(`M${x0},-26 L${h2 - 12},-26 L${h2},-14 L${h2},${ty + 8} Q${h2},${ty + 16} ${h2 - 10},${ty + 16} L${x0},${ty + 16} Z`, W1);
+        B.pica(x0, h2 - 4, -26, true);
+        GH.edge(B, `M${x0},-16 L${h2 - 6},-16`);
+        GH.slots(B, x0 + 18, h2 - 20, -6, 22, 5.5, 9); GH.slots(B, x0 + 18, h2 - 20, 14, 22, 5.5, 9);
+        B.sideRail(x0 + 26, x0 + 120, 3, 9); B.R(x0 + tl - 26, -r - 2, 10, ty + r + 11, 1, W2, C.main);
+        B.anchor('handguard', x0 + 104, ty + 16);
+        const endX = muz(mx, x => { B.anchor('muzzle', x, 0); return x; });
+        return { muzzleX: mx, endX, hgInfo: { x1: h2, rails: { top: true, bottom: false, side: true }, bot: ty + 16, top: -26 } };
+      });
+    }
+  };
+
+   
+  const NEW22 = new Set(["mz_556_hux", "mz_65_hux", "mz_762N_hux", "mz_58_hux", "mz_545_hux", "mz_762R_hux", "mz_76254_hux", "mz_12g_supp", "mz_9mm_ti9", "mz_45_ti9", "mz_57_ti9", "mz_46_ti9", "mz_556_heavy", "mz_65_heavy", "mz_762N_heavy", "mz_58_heavy", "mz_545_heavy", "mz_762R_heavy", "mz_76254_heavy", "mz_556_ti_brake", "mz_65_ti_brake", "mz_762N_ti_brake", "mz_58_ti_brake", "mz_545_ti_brake", "mz_762R_ti_brake", "mz_76254_ti_brake", "ebr_barrel_18", "ak_barrel_145", "ar_gas_ti", "ar_hg_cf15", "ak_hg_cf", "qbz_hg_cf", "ebr_hg_cf", "ak_hg_b30", "ebr_hg_std", "ub_sk1", "ub_rk2", "st_prs4", "st_mcx_skel", "mg_fal_50", "mg_545_95", "mg_saiga_20", "mg_stanag_60", "mg_545_60", "mg_val_30", "mg_ppsh_71", "mz_556_supp", "mz_65_supp", "mz_762N_supp", "qbz_muzzle_supp", "mz_545_supp", "mz_762R_supp", "mz_76254_supp", "mz_9mm_supp", "mz_45_supp", "mz_57_supp", "mz_46_supp", "mz_556_spark", "mz_65_spark", "mz_762N_spark", "mz_58_spark", "mz_545_spark", "mz_762R_spark", "mz_76254_spark", "mz_556_brake", "mz_65_brake", "mz_762N_brake", "mz_58_brake", "mz_545_brake", "mz_762R_brake", "mz_76254_brake", "mz_556_comp", "mz_65_comp", "mz_762N_comp", "mz_58_comp", "mz_545_comp", "mz_762R_comp", "mz_76254_comp", "mz_12g_duck", "mz_9mm_comp", "mz_45_comp", "mz_57_comp", "mz_46_comp", "fal_barrel_21", "fal_barrel_11", "aug_barrel_20", "p90_barrel_16", "saiga_barrel_430", "p90_barrel_10", "aug_barrel_16", "fal_barrel_16", "saiga_barrel_340", "ebr_barrel_22", "fal_hg_mlok", "sks_hg_chassis", "val_hg_b3", "fal_hg_std", "ub_se5", "mg_ebr_30", "mg_saiga_10", "mg_fal_30", "mg_aug_42", "mg_val_20", "mg_545_45", "mg_p45_15", "mg_saiga_8", "mg_aug_30", "mg_fal_20", "mg_ebr_20", "mg_val_10", "mg_p90_50", "mz_556_trident", "mz_65_trident", "mz_762N_trident", "mz_58_trident", "mz_545_trident", "mz_762R_trident", "mz_76254_trident", "mz_545_flash", "mz_762R_flash", "mz_76254_flash", "mz_9mm_none", "mz_45_none", "mz_57_none", "mz_46_none", "sks_barrel_16", "sks_barrel_20", "val_hg_std", "sks_hg_wood", "mg_sks_20", "mg_ebr_10", "mg_545_30", "mg_sks_10", "mg_ppsh_35", "mg_saiga_5", "mg_p45_10"]);
+  const MAG22 = {
+    aug(B, x, y, n) {
+      const w = 72, len = 126 + (n > 30 ? 40 : 0);
+      B.P(`M${x},${y} L${x + w},${y} L${x + w + 8},${y + len} Q${x + w + 8},${y + len + 8} ${x + w},${y + len + 8} L${x + 18},${y + len + 12} Q${x + 10},${y + len + 12} ${x + 10},${y + len + 4} Z`);
+      const rows = n > 30 ? 8 : 6;
+      for (let i = 0; i < 3; i++) for (let j = 0; j < rows; j++) B.R(x + 9 + i * 18 + j * 1.3, y + 12 + j * 18, 12, 12, 2.5, .4, C.fine);
+      B.anchor('mag', x + w / 2, y + len * .6);
+    },
+    fal(B, x, y, n) {
+      const w = 54, len = n <= 10 ? 60 : n <= 20 ? 104 : 150, bx = len * .12;
+      B.P(`M${x},${y} L${x + w},${y} L${x + w + bx},${y + len} L${x + bx},${y + len} Z`);
+      for (let i = 0; i < 3; i++) B.R(x + 8 + bx * (.2 + i * .3), y + 12 + i * len * .28, w - 18, len * .16, 3, .45, C.fine);
+      B.P(`M${x + bx - 3},${y + len} L${x + w + bx + 3},${y + len} L${x + w + bx + 3},${y + len + 7} L${x + bx - 3},${y + len + 7} Z`, W1);
+      B.R(x + 4, y - 6, 10, 6, 1, .45, C.fine);
+      B.anchor('mag', x + w / 2, y + len * .6);
+    },
+    ebr(B, x, y, n) {
+      const w = 58, len = n <= 10 ? 50 : n <= 20 ? 84 : 124;
+      B.P(`M${x},${y} L${x + w},${y} L${x + w + 6},${y + len} L${x + 6},${y + len} Z`);
+      B.R(x + 8, y + 10, w - 16, len - 24, 3, .45, C.fine); GH.edge(B, `M${x + 10},${y + 8} L${x + w - 6},${y + 8}`);
+      B.P(`M${x + 2},${y + len} L${x + w + 10},${y + len} L${x + w + 10},${y + len + 8} L${x + 2},${y + len + 8} Z`, W1);
+      B.anchor('mag', x + w / 2, y + len * .6);
+    },
+    saiga(B, x, y, n) {
+      const w = 70, len = n <= 5 ? 84 : n <= 8 ? 122 : 170, bx = len * .26;
+      B.P(`M${x},${y} L${x + w},${y} L${x + w + bx},${y + len} L${x + bx + 4},${y + len + 12} Z`);
+      for (let i = 1; i <= 6; i++) { const t = i / 7; B.L(x + bx * t + 6, y + len * t + 10 * t, x + w + bx * t - 6, y + len * t, C.fine, .5); }
+      B.P(`M${x + bx + 2},${y + len + 6} L${x + w + bx - 2},${y + len - 6} L${x + w + bx + 2},${y + len + 2} L${x + bx + 6},${y + len + 16} Z`, W1);
+      B.anchor('mag', x + w / 2 + bx / 2, y + len * .6);
+    },
+    sks(B, x, y, n) {
+      const w = 72, h = n > 10 ? 70 : 32;
+      B.P(`M${x},${y} L${x + w},${y} L${x + w - 4},${y + h} Q${x + w - 6},${y + h + 6} ${x + w - 14},${y + h + 6} L${x + 10},${y + h + 6} Q${x + 2},${y + h + 6} ${x},${y + h} Z`);
+      GH.edge(B, `M${x + 6},${y + h - 4} L${x + w - 8},${y + h - 4}`); GH.pin(B, x + w - 10, y + 8, 1.6);
+      B.anchor('mag', x + w / 2, y + h * .6);
+    },
+    ppsh(B, x, y, n) {
+      const w = 32, len = n <= 20 ? 92 : 150, bx = len * .18;
+      B.P(`M${x},${y} L${x + w},${y} Q${x + w + 4},${y + len * .7} ${x + w + bx},${y + len} L${x + bx + 2},${y + len + 6} Q${x + 2},${y + len * .7} ${x},${y} Z`);
+      for (let i = 1; i < 5; i++) { const t = i / 5; B.L(x + bx * t * t + 3, y + len * t + 3, x + w + bx * t * t - 2, y + len * t, C.fine, .4); }
+      B.anchor('mag', x + w / 2 + bx / 2, y + len * .6);
+    },
+    p90(B, x, y) {
+      B.P(`M${x},${y} L${x + 236},${y} Q${x + 244},${y} ${x + 244},${y + 8} L${x + 244},${y + 22} Q${x + 244},${y + 26} ${x + 240},${y + 26} L${x},${y + 26} Z`, W1);
+      B.R(x + 8, y + 5, 220, 14, 2, .5, C.glass); for (let xx = x + 14; xx < x + 224; xx += 9.5) B.L(xx, y + 6, xx, y + 18, C.fine, .4);
+      B.P(`M${x - 4},${y - 2} L${x + 8},${y - 2} L${x + 8},${y + 28} L${x - 4},${y + 28} Z`, W2); GH.serr(B, x - 2, x + 6, y, y + 26, 2.6);
+      B.anchor('mag', x + 120, y);
+    },
+    quad(B, x, y, w, n) {  
+      const len = 150, bx = 16;
+      B.P(`M${x},${y} L${x + w},${y} L${x + w + 2},${y + 30} L${x + w + 14},${y + 46} L${x + w + bx + 12},${y + len} L${x + bx - 10},${y + len + 6} L${x - 8},${y + 46} L${x},${y + 30} Z`);
+      GH.edge(B, `M${x - 6},${y + 46} L${x + w + 12},${y + 46}`);
+      for (let i = 0; i < 5; i++) B.L(x - 4 + i * 2.4, y + 60 + i * 16, x + w + 12 + i * 2.6, y + 60 + i * 16, C.fine, .45);
+      B.R(x + w - 6, y + 8, 4, 30, 2, .4, C.fine);
+      B.P(`M${x + bx - 14},${y + len + 2} L${x + w + bx + 16},${y + len - 4} L${x + w + bx + 16},${y + len + 4} L${x + bx - 12},${y + len + 12} Z`, W1);
+      B.anchor('mag', x + w / 2 + 8, y + len * .6);
+    },
+    drum(B, x, y, w, n, kind, id) {  
+      if (B.onGun) return drawSideDrum(B, x, y, w, n, kind, id);
+      const cx = x + w / 2;
+      if (kind === 'twin') {
+        const r = n >= 90 ? 31 : 27, cy = y + 26 + r;
+         
+        B.P(`M${x + 4},${y} L${x + w - 4},${y} L${x + w},${y + 22} L${x + w + r * .62},${cy - r * .55} Q${cx + r * 1.48},${cy} ${x + w + r * .62},${cy + r * .72} L${x - r * .62},${cy + r * .72} Q${cx - r * 1.48},${cy} ${x - r * .62},${cy - r * .55} L${x},${y + 22} Z`, W1);
+        B.P(`M${x + 4},${y} L${x + w - 4},${y} L${x + w - 2},${y + 20} L${x + 2},${y + 20} Z`, W1); GH.serr(B, x + 7, x + w - 7, y + 4, y + 16, 4.5);
+        [cx - r * .62, cx + r * .62].forEach(lx => {
+          B.Ci(lx, cy + 2, r * .82, W1, C.main); B.Ci(lx, cy + 2, r * .48, .48, C.fine);
+          B.Ci(lx, cy + 2, 5.5, W1, C.main); B.knurl(lx, cy + 2, 2.4, 5, 45);
+        });
+        B.R(cx - 10, cy - r * .65, 20, r * 1.45, 2, W2, C.main);
+        B.anchor('mag', cx, cy); return;
+      }
+      const r = n >= 70 ? 50 : 42, cy = y + r + 22;
+      B.P(`M${x + 2},${y} L${x + w - 2},${y} L${x + w + 2},${y + 24} L${x - 2},${y + 24} Z`, W1);
+      B.Ci(cx + 6, cy + 2, r, W1, C.main);  
+      B.Ci(cx, cy, r, W1, C.main); B.Ci(cx, cy, r - 6, .48); B.Ci(cx, cy, r * .55, .48);
+      for (let a = 0; a < 360; a += 30) { const t = a * Math.PI / 180; B.L(cx + Math.cos(t) * r * .58, cy + Math.sin(t) * r * .58, cx + Math.cos(t) * (r - 8), cy + Math.sin(t) * (r - 8), C.fine, .35); }
+      B.Ci(cx, cy, 8.5, W1, C.main); B.knurl(cx, cy, 4, 7.8, 30);
+      B.R(cx + r - 12, cy - 6, 10, 12, 2, .45, C.fine);
+      B.anchor('mag', cx, cy);
+    }
+  };
+
+   
+  function MZ22(id) {
+    if (!id || !NEW22.has(id)) return null;
+    const pistolCal = /^mz_(9mm|45|57|46)_/.test(id), big = /12g/.test(id);
+    const R = big ? 1.15 : pistolCal ? .72 : 1;
+    const supp = (len, r, style) => (B, x) => {
+      len = len * (pistolCal && style !== 'ti9' ? .82 : 1);
+      r = Math.min(r, big ? 19 : pistolCal ? 13 : 18);
+      const c = 13 * Math.min(R, 1.05);
+      B.P(`M${x},${-c * .68} L${x + c},${-c * .68} L${x + c + 4},${-r} L${x + len - 5},${-r} Q${x + len},${-r} ${x + len},${-r + 5} L${x + len},${r - 5} Q${x + len},${r} ${x + len - 5},${r} L${x + c + 4},${r} L${x + c},${c * .68} L${x},${c * .68} Z`, W1);
+      GH.knurl(B, `M${x + 2},${-c * .68 + 1} L${x + c - 1},${-c * .68 + 1} L${x + c - 1},${c * .68 - 1} L${x + 2},${c * .68 - 1} Z`);
+      if (style === 'hux') {  
+        for (let i = 0; i < Math.floor((len - c - 20) / 12); i++) for (let j = -1; j <= 1; j++) { const cx = x + c + 14 + i * 12 + (j & 1) * 6, cy = j * r * .46; B.P(`M${cx},${cy - 3.6} L${cx + 3.6},${cy} L${cx},${cy + 3.6} L${cx - 3.6},${cy} Z`, .42); }
+      } else if (style === 'heavy') {  
+        for (let xx = x + c + 18; xx < x + len - 14; xx += 24) { B.L(xx, -r, xx, r, C.main, .9); B.L(xx + 3, -r, xx + 3, r, C.fine, .4); }
+        GH.shade(B, `M${x + c + 6},${r - 6} L${x + len - 8},${r - 6} L${x + len - 8},${r - 2} L${x + c + 6},${r - 2} Z`);
+      } else if (style === 'ti9') {  
+        [.35, .7].forEach(t => GH.edge(B, `M${x + c + (len - c) * t},${-r} L${x + c + (len - c) * t},${r}`, .7));
+        B.R(x + c + 10, -r + 3.5, len - c - 22, 4.5, 2, .45, C.fine);
+      } else {  
+        for (let i = 0; i < Math.floor((len - c - 26) / 18); i++) B.DH(`M${x + c + 14 + i * 18},${-r + 3} L${x + c + 24 + i * 18},0 L${x + c + 14 + i * 18},${r - 3}`);
+        GH.edge(B, `M${x + len - 14},${-r} L${x + len - 14},${r}`);
+        if (big) B.R(x + c + 18, -r - 4, 28, 4, 1.5, W2, C.main);
+      }
+      B.Ci(x + len, 0, 2.8 * Math.min(R, 1.05), .45);
+      B.anchor('muzzle', x + len * .55, -r); return x + len;
+    };
+    let m;
+    if ((m = /_hux$/.test(id))) return supp(154, 17, 'hux');
+    if (/12g_supp/.test(id)) return supp(180, 19, 'std');
+    if (/_ti9$/.test(id)) return supp(116, 13, 'ti9');
+    if (/_heavy$/.test(id)) return supp(/762N|76254/.test(id) ? 198 : 182, 18, 'heavy');
+    if (/_supp$/.test(id)) return supp(pistolCal ? 142 : /762N|76254/.test(id) ? 182 : 166, pistolCal ? 13 : 17, 'std');
+    if (/_ti_brake$/.test(id)) return (B, x) => {  
+      const l = 60 * R, r = 11 * R;
+      B.P(`M${x},${-r + 2} L${x + 8},${-r + 2} L${x + 8},${-r} L${x + l - 4},${-r} L${x + l},${-r + 4} L${x + l},${r - 4} L${x + l - 4},${r} L${x + 8},${r} L${x + 8},${r - 2} L${x},${r - 2} Z`);
+      for (let i = 0; i < 3; i++) { const cx = x + 14 + i * 15 * R; B.P(`M${cx},${-r + 2} L${cx + 9 * R},${-r + 2} L${cx + 9 * R},${r - 2} L${cx},${r - 2} Z`, .55); B.L(cx + 4.5 * R, -r + 4, cx + 4.5 * R, r - 4, C.fine, .35); }
+      B.anchor('muzzle', x + l / 2, -r); return x + l;
+    };
+    if (/_brake$/.test(id)) return (B, x) => {  
+      const l = 54 * R, r = 12 * R;
+      B.P(`M${x},${-r} L${x + l - 4},${-r} L${x + l},${-r + 4} L${x + l},${r - 4} L${x + l - 4},${r} L${x},${r} Z`);
+      [14, 32].forEach(d => { B.R(x + d * R, -r + 3, 12 * R, 2 * r - 6, 2, .55, C.main); for (let k = 1; k < 3; k++) B.L(x + d * R + k * 4 * R, -r + 5, x + d * R + k * 4 * R, r - 5, C.fine, .35); });
+      GH.knurl(B, `M${x + 1},${-r + 1} L${x + 9 * R},${-r + 1} L${x + 9 * R},${r - 1} L${x + 1},${r - 1} Z`);
+      B.anchor('muzzle', x + l / 2, -r); return x + l;
+    };
+    if (/_spark$/.test(id)) return (B, x) => {  
+      const l = 50 * R, r = 10 * R;
+      B.P(`M${x},${-r} L${x + l},${-r * .8} L${x + l},${r * .8} L${x},${r} Z`);
+      for (let i = 0; i < 5; i++) B.P(`M${x + 12 + i * 7 * R},${-r * .7} L${x + 16 + i * 7 * R},${-r * .7} L${x + 22 + i * 7 * R},${r * .7} L${x + 18 + i * 7 * R},${r * .7} Z`, .45);
+      B.anchor('muzzle', x + l / 2, -r); return x + l;
+    };
+    if (/12g_duck/.test(id)) return (B, x) => {  
+      const r = 15;
+      B.P(`M${x},${-r} L${x + 30},${-r} L${x + 62},${-r * .55} L${x + 62},${r * .55} L${x + 30},${r} L${x},${r} Z`);
+      B.L(x + 30, -r, x + 30, r, C.fine, .5); B.L(x + 34, 0, x + 62, 0, C.fine, .5); GH.knurl(B, `M${x + 2},${-r + 2} L${x + 12},${-r + 2} L${x + 12},${r - 2} L${x + 2},${r - 2} Z`);
+      B.anchor('muzzle', x + 40, -r); return x + 62;
+    };
+    if (/_comp$/.test(id)) return (B, x) => {  
+      const l = (pistolCal ? 36 : 48) * R, r = 11 * R;
+      B.P(`M${x},${-r} L${x + l - 3},${-r} L${x + l},${-r + 3} L${x + l},${r - 3} L${x + l - 3},${r} L${x},${r} Z`);
+      for (let i = 0; i < 3; i++) B.P(`M${x + 12 * R + i * 9 * R},${-r} L${x + 17 * R + i * 9 * R},${-r} L${x + 16 * R + i * 9 * R},${-r * .2} L${x + 13 * R + i * 9 * R},${-r * .2} Z`, .5);
+      GH.edge(B, `M${x + 7 * R},${-r} L${x + 7 * R},${r}`);
+      B.anchor('muzzle', x + l / 2, -r); return x + l;
+    };
+    if (/_trident$/.test(id)) return (B, x) => {  
+      const l = 52 * R, r = 10 * R;
+      B.P(`M${x},${-r} L${x + 16},${-r} L${x + 16},${r} L${x},${r} Z`);
+      B.P(`M${x + 16},${-r} L${x + l},${-r} L${x + l},${-r + 4.5} L${x + 20},${-r + 4.5} L${x + 20},${r - 4.5} L${x + l},${r - 4.5} L${x + l},${r} L${x + 16},${r} Z`, W1);
+      B.P(`M${x + 20},-2.2 L${x + l},-2.2 L${x + l},2.2 L${x + 20},2.2 Z`, W2);
+      B.anchor('muzzle', x + 30, -r); return x + l;
+    };
+    if (/_flash$/.test(id)) return (B, x) => AKX.brake74(B, x);  
+    if (/_none$/.test(id)) return (B, x) => {  
+      const r = 7 * R; B.P(`M${x},${-r} L${x + 12},${-r} L${x + 14},${-r + 2} L${x + 14},${r - 2} L${x + 12},${r} L${x},${r} Z`); GH.knurl(B, `M${x + 2},${-r + 1} L${x + 11},${-r + 1} L${x + 11},${r - 1} L${x + 2},${r - 1} Z`);
+      B.anchor('muzzle', x + 7, -r); return x + 14;
+    };
+    return null;
+  }
+  NS._mz22 = MZ22; NS._mag22 = MAG22;
+
+   
+  function ICON22(B, p) {
+    if (!p || !NEW22.has(p.id)) return false;
+    const id = p.id, v = p.vis || {};
+    const n = v.n || 30;
+    if (p.slot === 'mag') {
+      if (v.k === 'drum') { MAG22.drum(B, 0, 0, /545|fal/.test(id) ? 54 : 46, n, /545|fal/.test(id) ? 'twin' : 'round', id); return true; }
+      if (/^mg_545_/.test(id)) { AKX.mag545(B, 0, 0, 54, n); return true; }
+      if (/^mg_val_/.test(id)) { AKX.mag939(B, 0, 0, 52, n); return true; }
+      if (/^mg_saiga_/.test(id)) { MAG22.saiga(B, 0, 0, n); return true; }
+      if (/^mg_aug_/.test(id)) { MAG22.aug(B, 0, 0, n); return true; }
+      if (/^mg_fal_/.test(id)) { MAG22.fal(B, 0, 0, n); return true; }
+      if (/^mg_ebr_/.test(id)) { MAG22.ebr(B, 0, 0, n); return true; }
+      if (id === 'mg_sks_10') { MAG22.sks(B, 0, 0, n); return true; }
+      if (id === 'mg_sks_20') { AKX.mag545(B, 0, 0, 52, 20); return true; }
+      if (/^mg_ppsh_/.test(id)) { MAG22.ppsh(B, 0, 0, n); return true; }
+      if (/^mg_p90_/.test(id)) { MAG22.p90(B, 0, 0); return true; }
+      if (id === 'mg_stanag_60') { MAG22.quad(B, 0, 0, 50, n); return true; }
+      return false;
+    }
+    if (p.slot === 'handguard') {
+      const L = v.len || 240, k = v.k;
+      const top = -22, bot = 18;
+      B.P(`M0,${top} L${L},${top} L${L},${bot - 5} Q${L},${bot} ${L - 7},${bot} L7,${bot} Q0,${bot} 0,${bot - 5} Z`, W1);
+      if (k === 'wood' || k === 'poly') {
+        if (k === 'wood') for (let i = 0; i < 4; i++) B.D(`M8,${top + 6 + i * 8} Q${L / 2},${top + 2 + i * 9} ${L - 8},${top + 8 + i * 8}`, C.hid, .35);
+        else { for (let x = 16; x < L - 16; x += 12) B.L(x, top + 7, x, bot - 5, C.fine, .45); B.R(10, top + 3, L - 20, 4, 2, .4, C.fine); }
+        B.R(-2, top - 2, 8, bot - top + 4, 1.5, W2, C.main); B.R(L - 6, top - 2, 8, bot - top + 4, 1.5, W2, C.main);
+      } else if (k === 'carbon') {
+         
+        B.pica(0, L, top, true);
+        GH.edge(B, `M2,${top + 8} L${L - 2},${top + 8}`); GH.edge(B, `M2,${bot - 6} L${L - 2},${bot - 6}`);
+        GH.knurl(B, `M2,${top + 9} L18,${top + 9} L18,${bot - 7} L2,${bot - 7} Z`);
+        GH.knurl(B, `M${L - 18},${top + 9} L${L - 2},${top + 9} L${L - 2},${bot - 7} L${L - 18},${bot - 7} Z`);
+        GH.slots(B, 26, L - 26, -7, 22, 5, 9); GH.slots(B, 26, L - 26, 3, 22, 5, 9);
+        GH.hex(B, 9, -2, 1.8); GH.hex(B, L - 9, -2, 1.8);
+      } else {
+        const railTop = k === 'zenit' || k === 'quad' || id === 'sks_hg_chassis';
+        if (railTop) B.pica(0, L, top, true);
+        if (k === 'quad') { B.pica(6, L - 6, bot, false); B.sideRail(6, L - 6, -5, 11); }
+        else { GH.slots(B, 14, L - 12, -9, 22, 5, 9); GH.slots(B, 14, L - 12, 3, 22, 5, 9); }
+        GH.edge(B, `M2,${top + 8} L${L - 2},${top + 8}`); GH.hex(B, 6, -2, 1.8); GH.hex(B, L - 8, -2, 1.8);
+        if (id === 'sks_hg_chassis') { B.P(`M-54,${bot} L0,${bot} L0,${bot + 24} L-54,${bot + 24} Z`, W1); GH.slots(B, -48, -8, bot + 8, 16, 5, 6); }
+      }
+      B.anchor('handguard', L / 2, bot); return true;
+    }
+    if (p.slot === 'underbarrel') {
+      B.pica(-36, 36, 0, false);
+      if (id === 'ub_sk1') {
+         
+        B.P('M-21,8 L21,8 L19,16 L-19,16 Z', W1);
+        B.screw(-11, 12, 1.8, 'hex'); B.screw(11, 12, 1.8, 'hex');
+        B.P('M-15,16 L15,16 L13,44 Q12,50 6,50 L-6,50 Q-12,50 -13,44 Z', W1);
+        GH.hserr(B, 21, 43, -11, 11, 4.2);
+        B.L(-11, 46, 11, 46, C.fine, .48);
+      } else if (id === 'ub_rk2') {
+         
+        B.P('M-20,8 L20,8 L18,17 L-18,17 Z', W1);
+        B.screw(-10, 12.5, 1.9, 'hex'); B.screw(10, 12.5, 1.9, 'hex');
+        B.P('M-13.5,17 L13.5,17 L12.5,84 L-12.5,84 Z', W1);
+        GH.knurl(B, 'M-10.5,24 L10.5,24 L10,50 L-10,50 Z');
+        GH.knurl(B, 'M-10,55 L10,55 L9.5,79 L-9.5,79 Z');
+        B.P('M-13.5,84 L13.5,84 L11.5,95 Q0,98 -11.5,95 Z', W1);
+        for (let xx = -8; xx <= 8; xx += 3.2) B.L(xx, 85, xx, 94, C.fine, .38);
+      } else {
+         
+        B.P('M-32,8 L32,8 L30,16 L-30,16 Z', W1);
+        B.screw(-18, 12, 1.9, 'hex'); B.screw(18, 12, 1.9, 'hex');
+        B.P('M-28,16 L28,16 L26,25 Q22,25 18,32 L10,44 Q4,50 -6,48 L-22,42 Q-29,39 -28,30 Z', W1);
+        GH.stip(B, 'M-22,21 L18,21 L7,41 L-21,37 Z');
+      }
+      B.anchor('underbarrel', 0, 28); return true;
+    }
+    if (p.slot === 'stock') {
+      if (id === 'st_mcx_skel') { GUNS['MCX Spear-LT'].back(B, { grip: [20, 30], mag: {} }, { isDefault: sl => sl === 'stock', V: sl => (sl === 'mag' ? { k: 'drum' } : {}), genGrip() {}, genMag() {} }); return true; }
+      if (id === 'st_prs4') {  
+        B.R(-64, -14, 64, 28, 2, W1);
+        B.P('M-64,-16 L-250,-16 L-250,80 L-226,80 L-160,30 L-90,24 L-64,16 Z');
+        B.P('M-236,-16 L-86,-16 L-86,-36 L-228,-36 Q-236,-36 -236,-28 Z', W1);
+        [-200, -120].forEach(px => { GH.knurl(B, `M${px - 7},-14 L${px + 7},-14 L${px + 7},-4 L${px - 7},-4 Z`); });
+        B.Ci(-150, 8, 8, W1, C.main); B.knurl(-150, 8, 4, 7.6, 30);
+        B.R(-262, -28, 12, 112, 3, W1); B.R(-270, -28, 8, 112, 3, W1); GH.hserr(B, -22, 78, -260, -252, 5);
+        GH.slots(B, -230, -170, 34, 18, 6, 8); B.anchor('stock', -150, 30); return true;
+      }
+      return false;
+    }
+    return false;
+  }
+  NS._icon22 = ICON22;
 
    
    
@@ -2629,21 +5692,39 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
     opts = opts || {};
     const art = artOf(w);
     const cfg = cfgIn || (w && w.attachments) || (NS.gunsmith && NS.gunsmith.defaultBuild ? NS.gunsmith.defaultBuild(art.id) : {}) || {};
-    const V = sl => partVis(cfg[sl]) || {};
+    const hasOverlay = typeof opts.overlay === 'function';
     const isThumb = !!opts._thumb;
     const slug = String(art.id || 'wpn').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
-    const id = isThumb
-      ? (opts.idPrefix ? String(opts.idPrefix) : ('wt_' + slug + '_' + (++SEQ).toString(36)))
-      : ('wa' + (++SEQ).toString(36));
+    const realId = opts.idPrefix
+      ? String(opts.idPrefix)
+      : (isThumb ? ('wt_' + slug + '_' + (++SEQ).toString(36)) : ('wa' + (++SEQ).toString(36)));
+    const cacheable = !hasOverlay && !opts.idPrefix;
+    const cacheKey = cacheable ? (art.id + '|' + cfgKey(cfg) + '|' + optsKey(opts)) : '';
+    if (cacheKey && _drawCache.has(cacheKey)) {
+      const hit = _drawCache.get(cacheKey);
+      return { svg: hit.svgTpl.split(ID_TOK).join(realId), vb: hit.vb, anchors: hit.anchors, art: hit.art, box: hit.box };
+    }
+    const V = sl => { const v = partVis(cfg[sl]); return v && Object.keys(v).length ? Object.assign({ _id: cfg[sl] }, v) : (v || {}); };
+    const id = cacheable ? ID_TOK : realId;
     const B = Builder(id, isThumb);
+    B.onGun = true;
     const k = art.k || 1;
 
      
     let geo;
-    const recFn = REC[art.sys] || REC.AR;
+    const GUN = GUNS[art.id] || null;
+    B.g22 = !!GUN;
+    const DEF = (NS.gunsmith && NS.gunsmith.defaultBuild ? NS.gunsmith.defaultBuild(art.id) : null) || {};
+    const ctx = {
+      art, cfg, DEF, V,
+      isDefault: sl => !cfg[sl] || cfg[sl] === DEF[sl],
+      gen: { drawBarrel, drawMuzzle, drawHandguard, drawOptic, drawUnder, drawSide, drawGrip, drawStock, drawMag },
+      C, W1, W2, W3
+    };
+    const recFn = GUN ? (Bb => GUN.rec(Bb, ctx)) : (REC[art.sys] || REC.AR);
     const recStart = B.o.length;
     if (k !== 1) B.A(`<g transform="scale(${k})">`);
-    geo = recFn(B, art);
+    geo = recFn(B, art.sys === 'SCAR' ? ctx : art);
     if (k !== 1) {
       B.A('</g>');
       const s = v => (Array.isArray(v) ? v.map(x => (typeof x === 'number' ? x * k : x)) : typeof v === 'number' ? v * k : v);
@@ -2656,12 +5737,22 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
      
     const back = [];
     const pre = B.o.length;
-    if (geo.stock && !geo.bullpup) drawStock(B, geo.stock[0], geo.stock[1], Object.keys(V('stock')).length ? V('stock') : { k: art.sys === 'PISTOL' ? 'wire' : art.sys === 'AK' ? 'wood' : art.sys === 'SVD' ? 'thumbhole' : art.sys === 'BOLT' ? 'prec' : art.sys === 'SCAR' ? 'scar' : art.sys === 'SHOT' && art.pump ? 'wood' : 'ctr' }, art.sys);
-    if (geo.grip) drawGrip(B, geo.grip[0], geo.grip[1], Object.keys(V('grip')).length ? V('grip') : { k: geo.gripK || (art.sys === 'AK' || art.sys === 'SVD' ? 'ak' : 'a2') });
+    const genStock = () => {
+    if (geo.stock && !geo.bullpup) drawStock(B, geo.stock[0], geo.stock[1], Object.keys(V('stock')).length ? V('stock') : { k: art.sys === 'PISTOL' ? 'wire' : art.sys === 'AK' ? 'wood' : art.sys === 'SVD' ? 'thumbhole' : art.sys === 'BOLT' ? 'prec' : art.sys === 'SCAR' ? 'scar' : art.sys === 'SHOT' && art.pump ? 'wood' : 'ctr' }, art.sys, art.id);
+    };
+    const genGrip = () => {
+    const sk = (V('stock') && V('stock').k) || (art.sys === 'SVD' ? 'thumbhole' : '');
+    if (geo.grip && !(art.sys === 'SVD' && sk === 'thumbhole')) drawGrip(B, geo.grip[0], geo.grip[1], Object.keys(V('grip')).length ? V('grip') : { k: geo.gripK || (art.sys === 'AK' || art.sys === 'SVD' ? 'ak' : 'a2') });
+    };
+    const genMag = () => {
     if (geo.mag && !geo.mag.tube && !geo.mag.p90Top) {
       const mv = V('mag');
       drawMag(B, geo.mag, geo.mag.grip ? Object.assign({ k: 'grip', n: 40 }, mv, { k: 'grip' }) : geo.mag.pistol ? Object.assign({ k: 'pistol', n: 20 }, mv, { k: 'pistol' }) : Object.keys(mv).length ? mv : { k: (art.sys === 'AK' || art.sys === 'VAL' || art.sys === 'SAIGA') ? 'ak' : art.sys === 'QBZ' ? 'qbz' : art.sys === 'LMG' ? 'belt' : art.sys === 'BOLT' || art.sys === 'SVD' || art.sys === 'BULLPUP' || art.sys === 'SKS' || art.sys === 'FAL' || art.sys === 'EBR' ? 'box' : art.sys === 'SMG' || art.sys === 'VECTOR' || art.sys === 'PPSH' ? 'smg' : 'stanag', n: art.sys === 'BOLT' ? 10 : art.sys === 'SVD' ? 10 : art.sys === 'LMG' ? 200 : 30 }, art.sys);
     }
+    };
+    ctx.genStock = genStock; ctx.genGrip = genGrip; ctx.genMag = genMag;
+    if (GUN && GUN.back) GUN.back(B, geo, ctx);
+    else { genStock(); genGrip(); genMag(); }
     back.push(...B.o.splice(pre));
     B.o.push(...back, ...recBody);
 
@@ -2669,52 +5760,97 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
     const bv = V('barrel');
     const BARREL_LEN_BY_ID = {
       ar_barrel_185: 440, ar10_barrel_22: 520, qbz_barrel_190: 455,
-      ak_barrel_20: 470, bolt_barrel_20: 470, bolt_barrel_26: 580, bolt_barrel_30: 660,
+      ak_barrel_20: 470, bolt_barrel_20: 410, bolt_barrel_26: 410, bolt_barrel_30: 445,
+      scar_barrel_13: 20, scar_barrel_16: 56, scar_barrel_20: 104,
+      vec_barrel_55: 38, vec_barrel_65: 64,
       sg_barrel_14: 290, sg_barrel_185: 370, ks_barrel_short: 270, ks_barrel_std: 380, lmg_barrel_20: 430
     };
-    const rawBarrelLen = bv.len || BARREL_LEN_BY_ID[cfg.barrel] || ({ PISTOL: 14, REVOLVER: 200, MP7: 60, SMG: 150, PPSH: 230, P90: 50, AUG: 170, SKS: 400, VAL: 268, FAL: 300, SAIGA: 270, EBR: 380, VECTOR: 110, SCAR: 60, BOLT: 560, SVD: 420, SHOT: 360, LMG: 380, BULLPUP: art.id === 'ASH-12.7M' ? 150 : 460, AK: 380, QBZ: 330 }[art.sys] || 330);
+    const rawBarrelLen = (art.id === 'ASH-12.7M' && (!bv.len || bv.len <= 140)) ? 18
+      : (art.id === 'KSVK-49' && !bv.len) ? 270
+      : BARREL_LEN_BY_ID[cfg.barrel] != null ? BARREL_LEN_BY_ID[cfg.barrel]
+      : bv.len || ({ PISTOL: 14, REVOLVER: 200, MP7: 60, SMG: 150, PPSH: 230, P90: 50, AUG: 170, SKS: 400, VAL: 268, FAL: 300, SAIGA: 270, EBR: 380, VECTOR: 38, SCAR: 56, BOLT: 410, SVD: 350, SHOT: 360, LMG: 380, BULLPUP: art.id === 'ASH-12.7M' ? 18 : 270, AK: 380, QBZ: 330 }[art.sys] || 330);
      
     const barrelLen = art.sys === 'AK' && rawBarrelLen > 240
       ? Math.round(235 + (rawBarrelLen - 230) * (rawBarrelLen >= 440 ? 0.72 : 0.64))
       : rawBarrelLen;
     const xF = geo.xF;
     let muzzleX;
+    let endX;
     const hv = V('handguard');
     let hgInfo = null;
+    const genFront = () => {
     if (art.sys === 'PISTOL') {
       muzzleX = xF + (bv.len || 0);
       if (bv.len) B.P(`M${xF},${by - 5} L${muzzleX},${by - 5} L${muzzleX},${by + 5} L${xF},${by + 5} Z`, W1);
       B.anchor('barrel', xF - 20, by + 6);
     } else if (art.sys === 'REVOLVER') {
+       
       muzzleX = xF + barrelLen;
-      B.P(`M${xF},-12 L${muzzleX},-10 L${muzzleX},4 L${xF},18 Z`); B.P(`M${muzzleX - 14},-18 L${muzzleX - 4},-18 L${muzzleX - 4},-10 L${muzzleX - 14},-10 Z`, W2);
-      B.L(xF + 10, -2, muzzleX - 6, -1, C.fine, .45); B.anchor('barrel', xF + barrelLen * .6, 10);
+      B.R(xF - 2, -10, 8, 20, .8, W2, C.main);  
+      B.P(`M${xF},-17.5 L${muzzleX},-15.5 L${muzzleX},10.5 L${muzzleX - 18},12.5 L${xF},13.5 Z`, W1);
+       
+      B.L(xF, -12.5, muzzleX, -11, C.main, .6);
+      const nVents = Math.max(3, Math.floor((barrelLen - 34) / 36));
+      const vSpan = barrelLen - 34, vW = (vSpan - (nVents - 1) * 9) / nVents;
+      for (let i = 0; i < nVents; i++) {
+        const vx = xF + 12 + i * (vW + 9);
+        B.R(vx, -16, vW, 3.2, .8, .5, C.main, '#1D232B');
+      }
+       
+      B.L(xF + 6, 1.5, muzzleX - 4, 1.5, C.fine, .48);
+      B.R(xF + 12, 3.5, barrelLen - 38, 5, 2.2, .48, C.fine);
+      B.Ci(muzzleX - 20, 6, 2, .45, C.main);
+      B.L(muzzleX - 3.5, -15.5, muzzleX - 3.5, 10.5, C.fine, .48);
+      B.H(xF, 0, muzzleX, 0);
+       
+      B.P(`M${muzzleX - 26},-15.8 L${muzzleX - 5},-15.5 L${muzzleX - 5},-24.5 L${muzzleX - 12},-24.5 Z`, W1);
+      B.screw(muzzleX - 14, -14, 1.3, 'pin');
+      B.anchor('barrel', xF + barrelLen * .6, 11);
     } else {
       const r = (bv.r || geo.barrelR) + (bv.heavy && !bv.r ? 1 : 0);
       if (geo.tubeY) {  
-        const minTube = geo.pump ? 196 : 210;
-        const tl = Math.min(barrelLen - 24, Math.max(minTube, ((V('mag').n || 7) - 3) * 40 + 160));
-        B.P(`M${xF - 8},${geo.tubeY - 9} L${xF + tl},${geo.tubeY - 9} L${xF + tl},${geo.tubeY + 9} L${xF - 8},${geo.tubeY + 9} Z`);
-        B.R(xF + tl, geo.tubeY - 10, 12, 20, 3, W1);
-        B.anchor('mag', xF + tl, geo.tubeY + 10);
+        const tl = geo.pump
+          ? Math.min(barrelLen - 96, Math.max(216, ((V('mag').n || 3) - 3) * 38 + 226))
+          : Math.min(barrelLen - 18, Math.max(250, ((V('mag').n || 7) - 3) * 38 + 196));
+        B.P(`M${xF - 6},${geo.tubeY - 8.5} L${xF + tl},${geo.tubeY - 8.5} L${xF + tl},${geo.tubeY + 8.5} L${xF - 6},${geo.tubeY + 8.5} Z`, W1);
          
+        B.P(`M${xF + tl},${geo.tubeY - 10} L${xF + tl + 15},${geo.tubeY - 10} Q${xF + tl + 18},${geo.tubeY - 10} ${xF + tl + 18},${geo.tubeY - 6} L${xF + tl + 18},${geo.tubeY + 6} Q${xF + tl + 18},${geo.tubeY + 10} ${xF + tl + 15},${geo.tubeY + 10} L${xF + tl},${geo.tubeY + 10} Z`, W1);
+        B.hatch(`M${xF + tl + 2},${geo.tubeY - 9} L${xF + tl + 14},${geo.tubeY - 9} L${xF + tl + 14},${geo.tubeY + 9} L${xF + tl + 2},${geo.tubeY + 9} Z`, 'k');
+        B.anchor('mag', xF + tl, geo.tubeY + 10);
         muzzleX = drawBarrel(B, xF, barrelLen, Object.assign({ r }, bv));
         if (geo.pump) {
-          const px1 = xF + 24, px2 = Math.min(xF + tl - 12, xF + 184);
-          B.P(`M${px1},${geo.tubeY - 15} L${px2},${geo.tubeY - 15} L${px2},${geo.tubeY + 16} L${px1},${geo.tubeY + 16} Z`);
-          for (let x = px1 + 12; x < px2 - 8; x += 10) B.L(x, geo.tubeY - 13, x, geo.tubeY + 14, C.hid, .45);
            
-          B.L(xF, geo.tubeY - 8, px1, geo.tubeY - 8, C.fine, 1);
-          B.R(xF + tl - 16, -r - 2, 10, geo.tubeY + r + 12, 1, W2, C.main);
-          B.P(`M${muzzleX - 14},${-r} L${muzzleX - 6},${-r} L${muzzleX - 8},${-r - 10} L${muzzleX - 12},${-r - 10} Z`, W2);
+          const px1 = xF + 38, px2 = Math.min(xF + tl - 16, xF + 190);
+          B.R(xF, geo.tubeY - 11.5, px1 - xF, 4, .5, W2, C.main);  
+          B.P(`M${px1},${geo.tubeY - 14} L${px2},${geo.tubeY - 14} Q${px2 + 5},${geo.tubeY - 14} ${px2 + 5},${geo.tubeY - 8} L${px2 + 5},${geo.tubeY + 10} Q${px2 + 4},${geo.tubeY + 16} ${px2 - 4},${geo.tubeY + 16} L${px1 + 4},${geo.tubeY + 16} Q${px1 - 4},${geo.tubeY + 16} ${px1 - 4},${geo.tubeY + 10} L${px1 - 4},${geo.tubeY - 8} Q${px1 - 4},${geo.tubeY - 14} ${px1},${geo.tubeY - 14} Z`, W1);
+          for (let x = px1 + 7; x < px2 - 4; x += 12) {
+            B.R(x, geo.tubeY - 12.5, 6.5, 27, 2.5, .48, C.fine, '#1E242C');
+          }
+           
+          const cxB = xF + tl - 13;
+          B.R(cxB, -r - 2, 11, geo.tubeY + r + 12, 1.5, W1);
+          B.screw(cxB + 5.5, 4, 2, 'hex'); B.Ci(cxB + 5.5, geo.tubeY + 14, 3.8, W2, C.main);
+          B.P(`M${muzzleX - 24},${-r - 1} L${muzzleX - 6},${-r - 1} L${muzzleX - 6},${r + 1} L${muzzleX - 14},${r + 1} L${muzzleX - 14},${-r - 1} Z`, W2);
+          B.P(`M${muzzleX - 24},${-r} L${muzzleX - 6},${-r} L${muzzleX - 8},${-r - 12} L${muzzleX - 15},${-r - 12} Z`, W1);
         } else {
            
-          const fx2 = Math.min(xF + tl - 16, xF + 190);
-          B.P(`M${xF},${-6} L${fx2},${-4} L${fx2},${geo.tubeY + 12} Q${fx2 - 8},${geo.tubeY + 16} ${fx2 - 20},${geo.tubeY + 16} L${xF + 10},${geo.tubeY + 16} Q${xF},${geo.tubeY + 14} ${xF},${geo.tubeY + 6} Z`);
-          for (let x = xF + 16; x < fx2 - 14; x += 12) B.L(x, 2, x, geo.tubeY + 12, C.fine, .42);
-          B.R(xF + tl - 18, -r - 2, 10, geo.tubeY + r + 12, 1, W2, C.main);  
-          B.P(`M${muzzleX - 20},${-r} L${muzzleX - 6},${-r} L${muzzleX - 9},${-r - 15} L${muzzleX - 17},${-r - 15} Z`, W2);  
-          B.L(muzzleX - 13, -r - 15, muzzleX - 13, -r - 20, C.main, 1.2);
+          const fx2 = Math.min(xF + tl - 48, xF + 192);
+           
+          B.R(fx2, 5, 34, 9.5, 1.5, W1);
+          B.R(fx2 + 34, 6.5, 7, 6.5, 1, W2, C.main);  
+          B.L(fx2 + 4, 9.8, fx2 + 32, 9.8, C.fine, .45);
+           
+          B.P(`M${xF},${-5} L${fx2 - 14},${-5} L${fx2},${5} L${fx2},${geo.tubeY + 12} Q${fx2 - 6},${geo.tubeY + 16} ${fx2 - 18},${geo.tubeY + 16} L${xF + 12},${geo.tubeY + 16} Q${xF},${geo.tubeY + 15} ${xF},${geo.tubeY + 6} Z`, W1);
+          B.L(xF + 4, 11, fx2 - 2, 11, C.main, .55);  
+          for (let x = xF + 16; x < fx2 - 18; x += 16) {
+            B.R(x, -1, 8, 10, 2, .45, C.fine);
+            B.R(x + 2, 14, 8, 17, 2, .45, C.fine);
+          }
+           
+          B.R(xF + tl - 16, -r - 1.5, 10, geo.tubeY + r + 11, 1.2, W1);
+          B.Ci(xF + tl + 21, geo.tubeY, 3.6, W2, C.main);
+          B.P(`M${muzzleX - 30},${-r - 1} L${muzzleX - 10},${-r - 1} L${muzzleX - 13},${-r - 20} L${muzzleX - 25},${-r - 20} Z`, W1);
+          B.L(muzzleX - 19, -r - 14, muzzleX - 19, -r - 22, C.main, 1.5);
           hgInfo = { x1: fx2, rails: { top: false, bottom: false, side: true }, bot: geo.tubeY + 16, top: -r };
         }
       } else if (art.sys === 'VAL') {
@@ -2729,17 +5865,18 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
       }
       if (geo.hg && art.sys !== 'SCAR' && hv.k) {
         let effHgLen = hv.len || 260;
-        if (art.sys === 'AK' || art.sys === 'SVD' || art.sys === 'SAIGA') {
+        if (art.sys === 'SMG' && hv.k === 'sd') effHgLen = 196;
+        else if (art.sys === 'AK' || art.sys === 'SVD' || art.sys === 'SAIGA') {
           if (hv.k === 'poly' || hv.k === 'wood') effHgLen = Math.min(barrelLen - 44, Math.round(effHgLen * 1.24));
           else if (hv.k === 'zenit') effHgLen = Math.min(barrelLen - 32, Math.round(effHgLen * 1.04));
         }
         B.H(xF, -r, xF + effHgLen, -r); B.H(xF, r, xF + effHgLen, r);
-        hgInfo = drawHandguard(B, xF - (geo.hgOverlap || 0), Object.assign({}, hv, { len: effHgLen + (geo.hgOverlap || 0) }), geo.hg[0], geo.hg[1], { topRail: !['AK', 'SVD', 'SAIGA', 'VAL', 'SKS', 'PPSH'].includes(art.sys) || hv.k === 'zenit' });
+        hgInfo = drawHandguard(B, xF - (geo.hgOverlap || 0), Object.assign({}, hv, { len: effHgLen + (geo.hgOverlap || 0) }), geo.hg[0], geo.hg[1], { topRail: !['AK', 'SVD', 'SAIGA', 'VAL', 'SKS', 'PPSH'].includes(art.sys) || hv.k === 'zenit', artId: art.id, sys: art.sys });
         const hp = NS.gunsmith && NS.gunsmith.getPart && NS.gunsmith.getPart(cfg.handguard);
         if (hp && hp.rails) hgInfo.rails = Object.assign({}, hp.rails);
-      } else if (art.sys === 'SCAR' || art.sys === 'P90' || art.sys === 'AUG') {
-        hgInfo = { x1: xF, rails: geo.hgRails, bot: 16, top: -32 };
-        B.anchor('handguard', xF - 80, 16);
+      } else if (art.sys === 'SCAR' || art.sys === 'P90' || art.sys === 'AUG' || art.sys === 'BULLPUP') {
+        hgInfo = { x1: xF, rails: geo.hgRails || { top: false, bottom: false, side: false }, bot: 18, top: -32 };
+        B.anchor('handguard', xF - 80, 18);
       } else if (art.sys === 'MP7' || art.sys === 'VECTOR') {
         hgInfo = { x1: xF, rails: { top: true, bottom: true, side: true }, bot: geo.hg[1], top: geo.hg[0] };
         B.pica(xF - 60, xF - 4, geo.hg[1], false);
@@ -2749,12 +5886,25 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
       if (gk && art.sys !== 'SCAR') {
         const hgEnd = hgInfo ? hgInfo.x1 : xF;
         if (gk === 'fsp') {
-          const gx = Math.max(hgEnd + 4, xF + barrelLen * .55);
-          B.P(`M${gx},-9 L${gx + 24},-9 L${gx + 24},9 L${gx},9 Z`);
-          B.P(`M${gx + 4},-9 L${gx + 4},-24 L${gx + 8},-46 L${gx + 16},-46 L${gx + 20},-24 L${gx + 20},-9`);
-          B.R(gx + 10.4, -54, 3.2, 9, .6, W2, C.main); B.D(`M${gx + 8},-46 L${gx + 8},-52 M${gx + 16},-46 L${gx + 16},-52`, C.main, W2);
-          B.P(`M${gx + 5},9 L${gx + 19},9 L${gx + 17},17 L${gx + 7},17 Z`, W2);
-          B.anchor('gas', gx + 12, -46);
+           
+          const gx = hgInfo ? hgInfo.x1 : Math.max(xF + barrelLen * .55, xF + 140);
+           
+          B.R(gx - 2, -21.5, 4, 38.5, 0.5, W1);
+           
+          B.P(`M${gx + 2},-9.5 L${gx + 34},-9.5 L${gx + 34},9.5 L${gx + 2},9.5 Z`, W1);
+          B.screw(gx + 9, 5.5, 2, 'pin'); B.screw(gx + 26, 5.5, 2, 'pin');
+           
+          B.P(`M${gx + 2},-9.5 L${gx + 6},-28 L${gx + 21},-52 Q${gx + 25},-56 ${gx + 29},-52 L${gx + 32},-9.5 Z`, W1);
+          B.P(`M${gx + 10},-16 L${gx + 22},-42 L${gx + 25},-16 Z`, W2);
+           
+          B.L(gx + 24.5, -45, gx + 24.5, -54.5, C.main, 2.1);
+          B.D(`M${gx + 18.5},-51 L${gx + 18.5},-56.5 M${gx + 30.5},-51 L${gx + 30.5},-56.5`, C.main, W2);
+           
+          B.P(`M${gx + 14},9.5 L${gx + 33},9.5 L${gx + 31},18.5 L${gx + 16},18.5 Z`, W2);
+          B.L(gx + 19, 14, gx + 29, 14, C.fine, .45);
+          B.P(`M${gx - 2},11 L${gx + 7},11 Q${gx + 9},22 ${gx + 2.5},29 Q${gx - 4},22 ${gx - 2},11 Z`, W2);
+          B.Ci(gx + 2.5, 21, 3.3, .45, C.fine, C.bg);
+          B.anchor('gas', gx + 24, -52);
         } else if (gk === 'ak') {
            
           const avail = Math.max(32, muzzleX - hgEnd);
@@ -2804,13 +5954,13 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
      
     const mv = V('muzzle');
     const calKind = art.sys === 'PISTOL' || art.sys === 'REVOLVER' ? 'pistol' : ['SMG', 'VECTOR', 'MP7', 'PPSH', 'P90'].includes(art.sys) ? 'smg' : art.sys === 'BULLPUP' || art.sys === 'BOLT' && /338/.test(art.cal) ? 'big' : 'rifle';
-    let endX;
     if (mv.k === 'integral' && art.sys === 'SMG') {
-      const sr = 12.5, sl = 24;
-      B.P(`M${muzzleX - 10},${-sr} L${muzzleX + sl},${-sr} L${muzzleX + sl},${sr} L${muzzleX - 10},${sr} Z`, W1);
-      B.R(muzzleX + sl - 3, -5, 3, 10, .8, .45, C.fine);
-      B.anchor('muzzle', muzzleX + sl * .5, -sr);
-      endX = muzzleX + sl;
+      const sx0 = (hv.k === 'sd' && hgInfo) ? hgInfo.x1 : muzzleX;
+      const sr = 14.5, sl = 36;
+      B.P(`M${sx0 - 10},${-sr} L${sx0 + sl},${-sr} L${sx0 + sl},${sr} L${sx0 - 10},${sr} Z`, W1);
+      B.R(sx0 + sl - 3, -5.5, 3, 11, .8, .45, C.fine);
+      B.anchor('muzzle', sx0 + sl * .5, -sr);
+      endX = sx0 + sl;
     } else if (art.sys === 'VAL') {
       B.anchor('muzzle', muzzleX - 30, -16);
       endX = muzzleX;
@@ -2818,10 +5968,22 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
       endX = drawMuzzle(B, muzzleX, Object.assign({ k: art.sys === 'BOLT' || art.sys === 'BULLPUP' ? 'brake' : ['AK', 'SAIGA'].includes(art.sys) ? 'slant' : ['AR', 'QBZ', 'SVD', 'SCAR', 'LMG', 'FAL', 'EBR', 'AUG'].includes(art.sys) ? 'flash' : 'none' }, mv.k ? mv : {}), calKind);
     }
 
+          return { muzzleX, endX, hgInfo };
+    };
+    ctx.genFront = genFront; ctx.barrelLen = barrelLen; ctx.calKind = (art.sys === 'PISTOL' || art.sys === 'REVOLVER' ? 'pistol' : ['SMG', 'VECTOR', 'MP7', 'PPSH', 'P90'].includes(art.sys) ? 'smg' : 'rifle');
+    if (GUN && GUN.front) {
+      const fr = GUN.front(B, geo, ctx) || {};
+      muzzleX = fr.muzzleX; endX = fr.endX != null ? fr.endX : fr.muzzleX; hgInfo = fr.hgInfo || null;
+    } else genFront();
+
      
     const ov = V('optic'), av = V('optic_aux'), mtv = V('mount');
     let railY = geo.rail ? geo.rail[2] : null, optX = geo.optX;
-    if (['AK', 'VAL', 'SKS', 'SAIGA', 'PPSH'].includes(art.sys)) {
+    if (geo.skipOptic) {
+      railY = null;
+    } else if (['AK', 'VAL', 'SKS', 'SAIGA', 'PPSH'].includes(art.sys) && geo.railFromGeo && mtv.k !== 'dovetail') {
+      railY = geo.rail ? geo.rail[2] : null;
+    } else if (['AK', 'VAL', 'SKS', 'SAIGA', 'PPSH'].includes(art.sys)) {
       if (mtv.k === 'dovetail') {
          
         B.P(`M${geo.optX - 54},-4 L${geo.optX + 18},-4 L${geo.optX + 18},8 L${geo.optX - 54},8 Z`, W1);
@@ -2835,6 +5997,8 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
         B.P(`M18,-31 L${geo.xF - 6},-31 L${geo.xF - 6},-35 L18,-35 Z`, W1);
         B.pica(20, geo.xF - 8, -35, true);
         railY = -43;
+      } else if (geo.ownSights) {
+        railY = null;
       } else {
          
         B.P(`M28,-31 L74,-31 L70,-39 L34,-39 Z`, W1);
@@ -2842,11 +6006,13 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
         railY = null;
       }
     } else if (mtv.k === 'riser' && railY != null) { B.P(`M${optX - 34},${railY} L${optX + 34},${railY} L${optX + 34},${railY - 12} L${optX - 34},${railY - 12} Z`, W1); B.screw(optX - 22, railY - 6, 2.4, 'hex'); B.screw(optX + 22, railY - 6, 2.4, 'hex'); railY -= 12; }
-    if (art.sys === 'SVD' && (ov.k === 'pso' || !ov.k)) drawOptic(B, geo.optX + 22, geo.rail[2] + 8, { k: 'pso' }, null);
+    if (geo.skipOptic) {   }
+    else if (geo.ownIron && ov.k === 'iron') B.anchor('optic', 20, -62);
+    else if (art.sys === 'SVD' && (ov.k === 'pso' || !ov.k)) drawOptic(B, geo.optX + 22, geo.rail[2] + 8, { k: 'pso' }, null);
     else if (railY != null && ov.k) drawOptic(B, optX + (ov.k === 'iron' ? 70 : 0), railY, ov, av);
-    else if (art.sys === 'PISTOL' && ov.k) drawOptic(B, geo.optX, -16, ov, null);
+    else if (art.sys === 'PISTOL' && ov.k && ov.k !== 'none') drawOptic(B, geo.optX, geo.optY != null ? geo.optY : -11, ov, null);
     else if (['AK', 'VAL', 'SKS', 'SAIGA', 'PPSH'].includes(art.sys) && !railY) B.anchor('optic', 52, -40);
-    if (ov.k === 'iron' && railY != null && hgInfo && !['AK', 'VAL', 'SKS', 'SAIGA', 'PPSH'].includes(art.sys)) {  
+    if (ov.k === 'iron' && !geo.ownIron && railY != null && hgInfo && !['AK', 'VAL', 'SKS', 'SAIGA', 'PPSH'].includes(art.sys)) {  
       const fx = hgInfo.x1 - 20, fy = hgInfo.top;
       B.P(`M${fx - 9},${fy} L${fx + 9},${fy} L${fx + 9},${fy - 8} L${fx + 4},${fy - 22} L${fx - 4},${fy - 22} L${fx - 9},${fy - 8} Z`, W2); B.L(fx, fy - 22, fx, fy - 28, C.main, 1.2);
     }
@@ -2918,6 +6084,10 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
     const grid = opts.grid ? `<rect x="${vb[0]}" y="${vb[1]}" width="${vw}" height="${vh}" fill="url(#${id}gM)"/>` : '';
     const title = opts.title ? `<g font-family="monospace"><text x="${vb[0] + fs * 1.3}" y="${vb[1] + fs * 2.2}" font-size="${fs * 1.1}" font-weight="700" fill="#FFFFFF" letter-spacing="${fs * .1}">${esc(opts.titleText || art.id)}</text><text x="${vb[0] + fs * 1.3}" y="${vb[1] + fs * 3.1}" font-size="${fs * .42}" fill="#9CA3AF" letter-spacing="${fs * .08}">${esc(art.fam)}  ${esc(art.cal)}</text></g>` : '';
     const svg = `<svg class="${opts.cls || 'wa-svg'}" xmlns="http://www.w3.org/2000/svg" viewBox="${vb.map(n => +n.toFixed(1)).join(' ')}" preserveAspectRatio="xMidYMid meet">${defs}${bg}${grid}${title}<g class="wa-gun">${B.o.join('')}</g>${opts.overlay ? opts.overlay(B.anchors, vb) : ''}</svg>`;
+    if (cacheKey) {
+      cachePut(_drawCache, cacheKey, { svgTpl: svg, vb, anchors: B.anchors, art, box: bx });
+      return { svg: svg.split(ID_TOK).join(realId), vb, anchors: B.anchors, art, box: bx };
+    }
     return { svg, vb, anchors: B.anchors, art, box: bx };
   }
   const esc = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -2925,29 +6095,335 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
   function thumb(platformId, opts) {
     const o = opts || {};
     const cfg = o.cfg || (platformId && typeof platformId === 'object' ? platformId.attachments : null);
-    return draw(platformId, cfg, Object.assign({ width: 76, height: 32 }, o, { _thumb: true })).svg;
+    if (o.idPrefix) {
+      return draw(platformId, cfg, Object.assign({ width: 76, height: 32 }, o, { _thumb: true })).svg;
+    }
+    const art = artOf(platformId);
+    const pid = typeof platformId === 'string' ? platformId : (platformId && (platformId.platformId || platformId.id)) || art.id || '';
+    const tk = pid + '|' + cfgKey(cfg) + '|' + optsKey(o);
+    let tpl = _thumbCache.get(tk);
+    if (!tpl) {
+      tpl = draw(platformId, cfg, Object.assign({ width: 76, height: 32 }, o, { _thumb: true, idPrefix: ID_TOK })).svg;
+      cachePut(_thumbCache, tk, tpl);
+    }
+    const slug = String(art.id || 'wpn').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+    return tpl.split(ID_TOK).join('wt_' + slug + '_' + (++SEQ).toString(36));
   }
 
    
+  function drawPartBarrelIcon(B, id, v) {
+     
+    if (/^pis_barrel_/.test(id)) {
+      const isThread = /thread/.test(id), isComp = /comp/.test(id);
+      const bLen = isComp ? 102 : isThread ? 96 : 84;
+       
+      B.P('M0,-12 L34,-12 L34,-9 L38,-8.5 L38,8.5 L30,8.5 L26,18 L14,18 L10,10 L0,10 Z', W1);
+      B.P('M15,10 L23,10 L21,15 L15,15 Z', W2);  
+      B.L(4, -8.5, 32, -8.5, C.fine, .45);
+       
+      const tubeEnd = isComp ? bLen - 22 : isThread ? bLen - 12 : bLen;
+      B.P(`M38,-7.5 L${tubeEnd},-7.5 L${tubeEnd},7.5 L38,7.5 Z`, W1);
+      B.H(4, 0, bLen, 0);
+      if (isThread) {
+        B.P(`M${tubeEnd},-8.2 L${bLen},-8.2 L${bLen},8.2 L${tubeEnd},8.2 Z`, W1);
+        B.hatch(`M${tubeEnd + 1.5},-7.5 L${bLen - 1.5},-7.5 L${bLen - 1.5},7.5 L${tubeEnd + 1.5},7.5 Z`, 'k');
+      } else if (isComp) {
+        B.P(`M${tubeEnd},-11.5 L${bLen - 2},-11.5 L${bLen},-9.5 L${bLen},9.5 L${bLen - 2},11.5 L${tubeEnd},11.5 Z`, W1);
+        B.R(tubeEnd + 5, -11.5, 5, 6, 1, W2, C.main); B.R(tubeEnd + 13, -11.5, 5, 6, 1, W2, C.main);
+        B.screw(tubeEnd + 4, 7, 1.8, 'hex');
+      }
+      return;
+    }
+     
+    if (/^rev_barrel_/.test(id)) {
+      const L = (v.len || 160) * 0.95;
+      B.R(0, -7, 16, 14, 1, W1);
+      for (let xx = 2; xx < 15; xx += 2.5) B.L(xx, -7, xx + 1, 7, C.fine, .38);
+      B.P(`M16,-14 L${16 + L},-12.5 L${16 + L},9.5 L${16 + L * .78},11.5 L16,12.5 Z`, W1);
+      B.L(16, -8, 16 + L, -7, C.fine, .48); B.L(16, 2, 16 + L * .78, 2, C.fine, .45);
+      for (let xx = 26; xx < 16 + L - 26; xx += 20) B.R(xx, -13, 12, 3.2, 1, .4, C.fine);
+      B.R(26, 4, L * .65, 4, 2, .42, C.fine);
+      B.P(`M${16 + L - 20},-13 L${16 + L - 4},-12.5 L${16 + L - 4},-20 L${16 + L - 10},-20 Z`, W1);
+      return;
+    }
+     
+    const rawL = v.len || ({
+      ar_barrel_16fl: 360, ar_barrel_185: 410, ar10_barrel_22: 440, qbz_barrel_190: 410,
+      ak_barrel_20: 420, aug_barrel_20: 360, fal_barrel_21: 430, saiga_barrel_340: 280, saiga_barrel_430: 340,
+      ebr_barrel_18: 370, bolt_barrel_20: 390, bolt_barrel_26: 440, bolt_barrel_30: 470,
+      sg_barrel_14: 290, sg_barrel_185: 360, ks_barrel_short: 260, ks_barrel_std: 350, lmg_barrel_20: 400
+    }[id]) || 320;
+    const len = Math.max(150, Math.min(rawL + 46, 430));
+    const r = v.r || (v.heavy ? 9.5 : 7.8);
+    const isSaw = /^cr_barrel_/.test(id);
+     
+    B.P(`M0,${-r - 3.5} L22,${-r - 3.5} L22,${-r - 6} L28,${-r - 6} L28,${-r - 2} L${len * .42},${-r - .5} L${len * .46},${-r * .84} L${len - 16},${-r * .82} L${len - 16},${isSaw ? -r * .82 : -r * .68} L${len},${isSaw ? -r * .82 - 1 : -r * .68} L${len - (isSaw ? 4 : 0)},${isSaw ? r * .82 + 1 : r * .68} L${len - 16},${isSaw ? r * .82 : r * .68} L${len - 16},${r * .82} L${len * .46},${r * .84} L${len * .42},${r + .5} L28,${r + 2} L28,${r + 6} L22,${r + 6} L22,${r + 3.5} L0,${r + 3.5} Z`, W1);
+    for (let xx = 3; xx <= 18; xx += 4) B.R(xx, -r - 2, 2.2, 3.2, .5, .4, C.fine);
+    B.L(22, -r - 3.5, 22, r + 3.5, C.fine, .5); B.L(28, -r - 2, 28, r + 2, C.fine, .5);
+     
+    const gj = len * .58;
+    B.R(gj, -r * .96, 22, r * 1.92, .6, W2, C.main);
+    B.Ci(gj + 11, -r * .5, 1.5, .4, C.fine);
+    if (v.fluted) {
+      for (let xx = 38; xx < gj - 14; xx += 32) B.R(xx, -r * .38, 24, r * .76, r * .38, .45, C.fine);
+      for (let xx = gj + 28; xx < len - 28; xx += 28) B.R(xx, -r * .32, 20, r * .64, r * .32, .42, C.fine);
+    }
+    if (v.heavy) B.L(34, r * .46, len - 20, r * .44, C.fine, .45);
+    if (!isSaw) {
+      for (let xx = len - 14.5; xx < len - 1; xx += 2.4) B.L(xx, -r * .68, xx + 1, r * .68, C.fine, .38);
+    }
+    if (/^lmg_barrel_/.test(id)) {
+       
+      B.P(`M${gj - 26},${-r - 1} L${gj - 18},${-r - 18} L${gj + 18},${-r - 18} L${gj + 22},${-r - 10} L${gj - 14},${-r - 10} L${gj - 18},${-r - 1} Z`, W1);
+      for (let xx = gj - 12; xx <= gj + 14; xx += 4) B.L(xx, -r - 18, xx, -r - 10, C.fine, .4);
+    }
+    B.H(0, 0, len, 0);
+  }
+
+  function drawPartMountIcon(B, id, v) {
+    const k = (v && v.k) || 'flat';
+    if (k === 'dovetail') {
+       
+      B.P('M-44,24 L32,24 L32,38 L-44,38 Z', W1);
+      B.R(-34, 28, 30, 5.5, 2, W2, C.main); B.Ci(-34, 30.8, 3.8, W1, C.main);  
+      B.screw(18, 31, 2.4, 'hex');
+      B.P('M-36,24 L-20,-14 L42,-14 L24,24 L10,24 L24,-8 L-10,-8 L-22,24 Z', W1);
+      B.P('M-48,-14 L52,-14 L52,-20 L-48,-20 Z', W1);
+      B.pica(-48, 52, -20, true);
+      return;
+    }
+    if (k === 'dustrail') {
+       
+      B.P('M-76,12 L-72,-4 L-58,-12 L72,-12 L72,12 Z', W1);
+      B.L(-56, -4, 66, -4, C.fine, .45);
+      B.R(-36, 1, 36, 5.5, 2.5, .45, C.fine); B.R(12, 1, 36, 5.5, 2.5, .45, C.fine);
+      B.P('M72,-10 L86,-10 Q92,-10 92,-4 L92,4 Q92,10 86,10 L72,10 Z', W1);  
+      B.Ci(83, 0, 3.4, W2, C.main);
+      B.R(-82, 0, 6, 9, 1, W2, C.main);  
+      B.pica(-56, 70, -12, true);
+      return;
+    }
+    if (k === 'canted') {
+       
+      B.pica(-46, 46, 14, true);
+      B.P('M-26,6 L14,6 L14,-6 L-26,-6 Z', W1);
+      B.screw(-16, 0, 2.3, 'hex'); B.screw(4, 0, 2.3, 'hex');
+      B.P('M4,-6 L26,-26 L44,-18 L20,4 Z', W1);
+      B.P('M18,-22 L38,-36 L44,-30 L24,-16 Z', W2);
+      for (let i = 0; i < 3; i++) B.L(22 + i * 6, -25 - i * 4, 26 + i * 6, -21 - i * 4, C.main, .8);
+      return;
+    }
+    if (k === 'riser') {
+       
+      B.pica(-50, 50, 8, true);
+      B.P('M-40,0 L40,0 L36,-24 L-36,-24 Z', W1);
+      B.P('M-28,-5 L-5,-5 L-7,-18 L-26,-18 Z', W2);
+      B.P('M5,-5 L28,-5 L26,-18 L7,-18 Z', W2);
+      B.screw(-33, -5, 2.2, 'hex'); B.screw(33, -5, 2.2, 'hex');
+      B.pica(-38, 38, -24, true);
+      return;
+    }
+     
+    B.pica(-52, 52, 8, true);
+    B.P('M-42,0 L42,0 L40,-9 L-40,-9 Z', W1);
+    B.screw(-26, -4.5, 2.1, 'hex'); B.screw(0, -4.5, 2.1, 'slot'); B.screw(26, -4.5, 2.1, 'hex');
+    B.pica(-40, 40, -9, true);
+  }
+
+  function drawPartGasIcon(B, id, v) {
+    const k = (v && v.k) || 'low';
+    if (k === 'fsp') {
+       
+      B.R(-20, -24, 22, 4, .8, W2, C.fine);  
+      B.P('M0,-9.5 L32,-9.5 L32,9.5 L0,9.5 Z', W1);
+      B.Ci(16, 0, 5.5, .45, C.hid);
+      B.screw(7, 5.5, 2, 'pin'); B.screw(24, 5.5, 2, 'pin');
+      B.P('M0,-9.5 L4,-28 L19,-52 Q23,-56 27,-52 L30,-9.5 Z', W1);
+      B.P('M8,-16 L20,-42 L23,-16 Z', W2);
+      B.L(23, -45, 23, -54.5, C.main, 2);
+      B.D('M17,-51 L17,-56.5 M29,-51 L29,-56.5', C.main, W2);
+      B.P('M12,9.5 L30,9.5 L28,18 L14,18 Z', W2);
+      B.P('M-3,11 L5,11 Q7,21 1,28 Q-5,21 -3,11 Z', W2);
+      return;
+    }
+     
+    B.R(-26, -15.5, 16, 3.6, .8, W2, C.fine);  
+    B.P('M-12,-19 L14,-19 L16,-12 L16,13 Q16,17 12,17 L-10,17 Q-14,17 -14,13 L-14,-12 Z', W1);
+    B.Ci(1, 1, 7.2, W1, C.main); B.Ci(1, 1, 4.8, .45, C.fine);
+    B.screw(-6, 12.5, 2, 'hex'); B.screw(8, 12.5, 2, 'hex');
+    B.screw(-5, -15, 1.5, 'pin');
+    if (k === 'adj' || id === 'ar_gas_ti') {
+       
+      if (id === 'ar_gas_ti') B.R(-9, -15, 11, 5, 1.5, .48, C.fine);
+      B.R(16, -17.5, 7, 6, 1, W1);
+      for (let yy = -16.5; yy <= -12.5; yy += 1.6) B.L(17, yy, 22, yy, C.fine, .38);
+      B.Ci(6, -14, 2.2, W2, C.main);
+    }
+  }
+
+  function drawPartMagIcon(B, id, v) {
+    const k = (v && v.k) || 'stanag', n = (v && v.n) || 30;
+    if (k === 'tube') {
+       
+      const L = 96 + Math.min(90, (n || 6) * 10);
+      B.R(0, -8.5, 12, 17, .8, W2, C.main);  
+      for (let xx = 2; xx < 11; xx += 2.4) B.L(xx, -8.5, xx + 1, 8.5, C.fine, .38);
+      B.P(`M12,-10 L${L},-10 L${L},10 L12,10 Z`, W1);
+       
+      B.R(22, -7.5, 10, 15, 1.5, .45, C.fine);
+      let sp = 'M34,0';
+      for (let xx = 38; xx < L - 10; xx += 7) sp += ` L${xx},${(xx % 14 < 7) ? -6 : 6}`;
+      B.DH(sp);
+       
+      const cx = Math.round(L * 0.68);
+      B.R(cx - 8, -24, 16, 36, 2.5, W1);
+      B.Ci(cx, -17, 4.2, W2, C.fine); B.screw(cx, -4, 2.3, 'hex');
+       
+      B.P(`M${L},-11.5 L${L + 16},-11.5 Q${L + 19},-11.5 ${L + 19},-8 L${L + 19},8 Q${L + 19},11.5 ${L + 16},11.5 L${L},11.5 Z`, W1);
+      B.hatch(`M${L + 2},-10.5 L${L + 15},-10.5 L${L + 15},10.5 L${L + 2},10.5 Z`, 'k');
+      B.R(L + 19, -3.5, 5, 7, 1.5, W2, C.main);
+      return true;
+    }
+    if (k === 'pistol' || k === 'grip') {
+       
+      const isMp7 = k === 'grip';
+      const h = n >= 30 ? 136 : n > 18 ? 108 : 88;
+      const w = isMp7 ? 30 : 28;
+      const tilt = isMp7 ? -h * 0.08 : h * 0.22;
+      B.P(`M3,0 L${w - 4},0 L${w},6 L${w - tilt},${h} L${-tilt},${h} L0,7 Z`, W1);
+       
+      B.P(`M4,0 L8,-6 L${w - 9},-6 L${w - 4},-1 Z`, W2);
+      B.L(3 - tilt * .08, 9, w - 2 - tilt * .08, 9, C.fine, .45);
+       
+      B.L(7, 12, 7 - tilt * .9, h - 8, C.fine, .42);
+      const holes = Math.min(7, Math.max(4, Math.round(n / 4)));
+      for (let i = 1; i <= holes; i++) {
+        const t = 0.14 + (i / (holes + 1)) * 0.74;
+        B.Ci(w - 7 - tilt * t, h * t, 1.6, .45, C.fine);
+      }
+       
+      const padH = n >= 30 ? 11 : 8;
+      B.P(`M${-tilt - 3},${h} L${w - tilt + 3},${h} L${w - tilt + 3},${h + padH} Q${w - tilt + 2},${h + padH + 2} ${w - tilt - 2},${h + padH + 2} L${-tilt + 2},${h + padH + 2} Q${-tilt - 3},${h + padH + 1} ${-tilt - 3},${h + padH - 1} Z`, W1);
+      B.L(-tilt, h + 4, w - tilt, h + 4, C.fine, .45);
+      return true;
+    }
+    if (k === 'belt') {
+       
+      const h = n >= 200 ? 94 : 78, w = 82;
+      B.R(18, -6, 46, 7, 1, W2, C.main);  
+      for (let i = 0; i < 6; i++) {
+        const bx = 56 - i * 7.5, by = -11 - Math.sin(i * 0.7) * 4;
+        B.R(bx, by, 5.2, 10, 2, .5, C.main);  
+      }
+      B.P(`M4,0 L${w - 4},0 Q${w},0 ${w},6 L${w - 2},${h - 8} Q${w - 2},${h} ${w - 10},${h} L10,${h} Q2,${h} 2,${h - 8} L0,6 Q0,0 4,0 Z`, W1);
+      B.R(8, 9, w - 16, h - 18, 4, .5, C.fine, 'none');
+      B.L(12, 13, w - 12, h - 13, C.hid, .4); B.L(w - 12, 13, 12, h - 13, C.hid, .4);
+      B.R(w / 2 - 14, 18, 28, h - 34, 2, W2, C.main);
+       
+      B.L(-14, h / 2, -13.9, h / 2, 'none', 0); B.L(w + 14, h / 2, w + 14.1, h / 2, 'none', 0);
+      return true;
+    }
+    if (k === 'box' && n <= 25) {
+       
+      if (/^mg_ash_/.test(id)) {
+        const w = 54, h = n <= 10 ? 64 : 94, bxA = n <= 10 ? 5 : 10;
+        B.P(`M4,0 L${w - 6},-4 L${w - 2},0 Z`, W2);
+        B.P(`M0,0 L${w},0 Q${w + bxA * .45},${h * .5} ${w + bxA},${h - 3} L${bxA},${h + 1} Q${bxA * .42},${h * .5} 0,0 Z`, W1);
+        const bands = n <= 10 ? 2 : 4;
+        for (let i = 1; i <= bands; i++) {
+          const t = i / (bands + 1), dx = bxA * (0.3 * t + 0.7 * t * t);
+          B.R(dx + 5, h * t - 2.5, w - 10, 5.5, 1.5, .48, C.fine);
+        }
+        B.P(`M${bxA - 2},${h} L${w + bxA + 2},${h - 4} L${w + bxA + 3.5},${h + 2.5} L${bxA - .5},${h + 6.5} Z`, W1);
+        B.R(-20, 0, 0.1, 0.1, 0, 0, 'none', 'none'); B.R(w + 26, h, 0.1, 0.1, 0, 0, 'none', 'none');
+        return true;
+      }
+      const isBig = /338|127|ksvk/.test(id), isSvd = /svd/.test(id);
+      const w = isBig ? 58 : n >= 20 ? 52 : 48;
+      const h = n <= 5 ? (isBig ? 58 : 50) : n <= 10 ? (isBig ? 74 : 66) : n <= 20 ? 84 : 98;
+      const sl = (isSvd || /scar|ar10/.test(id)) ? 7 : 4;
+      B.P(`M4,0 L${w - 6},-4 L${w - 2},0 Z`, W2);  
+      B.P(`M0,0 L${w},0 L${w + (isSvd ? 6 : 1.5)},${h - sl} L${isSvd ? 5 : 0.5},${h} Z`, W1);
+      B.L(3, 8, w - 3, 8, C.fine, .45);
+      const ribs = w >= 52 ? 3 : 2;
+      const pad = 7, slotW = (w - pad * 2 - (ribs - 1) * 4.5) / ribs;
+      for (let i = 0; i < ribs; i++) {
+        const rx = pad + i * (slotW + 4.5);
+        B.R(rx, 13, slotW, h - sl * ((i + .5) / ribs) - 19, 1.8, .48, C.fine);
+      }
+      B.P(`M${(isSvd ? 5 : 0.5) - 2},${h} L${w + (isSvd ? 6 : 1.5) + 2},${h - sl} L${w + (isSvd ? 6 : 1.5) + 2},${h - sl + 6} L${(isSvd ? 5 : 0.5) - 2},${h + 6} Z`, W1);
+      B.R(-22, 0, 0.1, 0.1, 0, 0, 'none', 'none'); B.R(w + 22, h, 0.1, 0.1, 0, 0, 'none', 'none');
+      return true;
+    }
+    return false;
+  }
+
   function partIcon(partId, opts) {
     opts = opts || {};
+    const pk = String(partId || '') + '|' + (opts.compact ? 'c' : 'f') + '|' + optsKey(opts);
+    if (_partIconCache.has(pk)) {
+      const tpl = _partIconCache.get(pk);
+      return opts.compact ? tpl : tpl.split(ID_TOK).join('wp' + (++SEQ).toString(36));
+    }
     const p = NS.gunsmith && NS.gunsmith.getPart && NS.gunsmith.getPart(partId);
     const v = (p && p.vis) || { k: 'rds' };
-    const id = 'wp' + (++SEQ).toString(36);
+    const id = opts.compact ? 'wpc' : ID_TOK;
     const B = Builder(id, !!opts.compact);
     const slot = p ? p.slot : 'optic';
-    if (slot === 'optic') { B.pica(-60, 60, 0, true); drawOptic(B, 0, -8, v, null); }
-    else if (slot === 'optic_aux') drawOptic(B, 0, 0, { k: 'rds' }, v);
-    else if (slot === 'muzzle') drawMuzzle(B, 0, v, 'rifle');
-    else if (slot === 'underbarrel') drawUnder(B, 0, 0, v);
-    else if (slot === 'side') drawSide(B, 0, 0, v, true);
-    else if (slot === 'grip') drawGrip(B, 0, 0, v);
-    else if (slot === 'stock') drawStock(B, 0, 0, v);
-    else if (slot === 'mag') drawMag(B, { x: 0, y: 0, w: 44 }, v);
-    else if (slot === 'handguard') drawHandguard(B, 0, v, -20, 16, {});
-    else if (slot === 'barrel') drawBarrel(B, 0, Math.min(v.len || 300, 340), v);
-    else if (slot === 'mount') { B.pica(-50, 50, 0, true); B.P('M-40,-8 L40,-8 L40,-22 L-40,-22 Z'); B.pica(-44, 44, -22, true); }
-    else if (slot === 'gas') { B.P('M-12,-12 L12,-12 L12,12 L-12,12 Z'); B.Ci(0, 0, 6, W2, C.main); }
+    const vv = p ? Object.assign({ _id: p.id }, v) : v;
+    const pid = (p && p.id) || '';
+    if (slot === 'barrel') drawPartBarrelIcon(B, pid, vv);
+    else if (slot === 'mount') drawPartMountIcon(B, pid, vv);
+    else if (slot === 'gas') {
+      drawPartGasIcon(B, pid, vv);
+    }
+    else if (slot === 'mag' && drawPartMagIcon(B, pid, vv)) {   }
+    else if (p && NS._icon22 && NS._icon22(B, p)) {   }
+    else if (slot === 'muzzle') { B.g22 = true; drawMuzzle(B, 0, vv, /338|127/.test(pid) ? 'big' : /^(mz_(9mm|45|57|46)_)/.test(pid) ? 'pistol' : 'rifle'); }
+    else if (slot === 'optic') {
+      if (vv.k === 'iron') {
+        B.pica(-56, 56, 0, true);
+        drawOptic(B, 22, -8, vv, null);  
+         
+        B.P('M26,-8 L48,-8 L48,-15 L26,-15 Z', W1); B.screw(37, -11.5, 2, 'slot');
+        B.P('M29,-15 L45,-15 L43,-29 L39,-29 L39,-21 L35,-21 L35,-29 L31,-29 Z', W1);
+        B.L(37, -21, 37, -28, C.main, 1.5);
+      } else {
+        const railHalf = vv.k === 'rmr' ? 28 : vv.k === 'rds' ? 36 : 60;
+        B.pica(-railHalf, railHalf, 0, true);
+        drawOptic(B, 0, -8, vv, null);
+      }
+    }
+    else if (slot === 'optic_aux') {
+      if (vv.k === 'mag') {
+         
+        B.pica(-44, 44, 0, true);
+        B.P('M-22,-8 L22,-8 L20,-18 L-18,-18 Z', W1);
+        B.Ci(-10, -13, 3.2, W2, C.main); B.R(2, -15, 14, 4.5, 1.2, W2, C.main);  
+        B.P('M-26,-18 L28,-18 L34,-21 L34,-43 L28,-46 L-26,-44 Z', W1);
+        B.P('M-38,-45 L-26,-43 L-26,-19 L-38,-17 Z', W1);  
+        for (let xx = -35; xx <= -28; xx += 2.6) B.L(xx, -43, xx, -19, C.fine, .4);
+        B.R(-6, -48.5, 14, 3, .8, W2, C.main); B.Ci(4, -32, 6, W2, C.main); B.L(1, -32, 7, -32, C.fine, .5);
+        B.A(`<ellipse cx="34.5" cy="-32" rx="1.6" ry="10.5" fill="${C.glass}" fill-opacity=".15" stroke="${C.glass}" stroke-width=".6"/>`);
+      } else if (vv.k === 'canted') {
+         
+        drawPartMountIcon(B, 'mt_canted', { k: 'canted' });
+        B.P('M24,-28 L42,-40 L49,-31 L42,-23 L31,-19 Z', W1);
+        B.A(`<line x1="41" y1="-38" x2="47" y2="-30" stroke="${C.glass}" stroke-width=".9"/>`);
+      } else {
+         
+        B.P('M-24,8 Q-24,-8 0,-8 Q24,-8 24,8 L18,8 Q18,-2 0,-2 Q-18,-2 -18,8 Z', W1);
+        B.R(-27, 4, 9, 5, 1, W2, C.main); B.R(18, 4, 9, 5, 1, W2, C.main);
+        B.screw(-22.5, 6.5, 1.5, 'hex'); B.screw(22.5, 6.5, 1.5, 'hex');
+        drawOptic(B, 0, -8, { k: 'rmr', _id: 'op_rmr' }, null);
+      }
+    }
+    else if (slot === 'underbarrel') { B.pica(-44, 44, 0, false); drawUnder(B, 0, 8, vv); }
+    else if (slot === 'side') drawSide(B, 0, 0, vv, true);
+    else if (slot === 'grip') drawGrip(B, 0, 0, vv);
+    else if (slot === 'stock') drawStock(B, 0, 0, vv);
+    else if (slot === 'mag') drawMag(B, { x: 0, y: 0, w: 46 }, vv);
+    else if (slot === 'handguard') drawHandguard(B, 0, vv, -20, 16, {});
     else B.R(-20, -10, 40, 20, 2);
     const bx = B.box;
     if (!Number.isFinite(bx[0]) || !Number.isFinite(bx[1])) {
@@ -2959,8 +6435,10 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
       + (opts.y != null ? ` y="${Number(opts.y).toFixed(1)}"` : '')
       + (opts.width != null ? ` width="${Number(opts.width).toFixed(1)}"` : '')
       + (opts.height != null ? ` height="${Number(opts.height).toFixed(1)}"` : '');
-    const defs = opts.compact ? '' : `<defs><pattern id="${id}h" width="3.2" height="3.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="3.2" stroke="${C.fine}" stroke-width=".5"/></pattern><pattern id="${id}d" width="2.6" height="2.6" patternUnits="userSpaceOnUse"><circle cx="1.3" cy="1.3" r=".5" fill="${C.fine}"/></pattern><pattern id="${id}k" width="2.4" height="2.4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="2.4" stroke="${C.fine}" stroke-width=".4"/></pattern></defs>`;
-    return `<svg class="wa-part" xmlns="http://www.w3.org/2000/svg"${posAttr} viewBox="${vb.map(n => +n.toFixed(1)).join(' ')}" preserveAspectRatio="xMidYMid meet">${defs}<g>${B.o.join('')}</g></svg>`;
+    const defs = opts.compact ? '' : `<defs><pattern id="${id}h" width="3.2" height="3.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="3.2" stroke="${C.fine}" stroke-width=".5"/></pattern><pattern id="${id}d" width="2.6" height="2.6" patternUnits="userSpaceOnUse"><circle cx="1.3" cy="1.3" r=".5" fill="${C.fine}"/></pattern><pattern id="${id}k" width="2.4" height="2.4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="2.4" stroke="${C.fine}" stroke-width=".4"/><line x1="0" y1="0" x2="2.4" y2="0" stroke="${C.fine}" stroke-width=".4"/></pattern></defs>`;
+    const svgOut = `<svg class="wa-part" xmlns="http://www.w3.org/2000/svg"${posAttr} viewBox="${vb.map(n => +n.toFixed(1)).join(' ')}" preserveAspectRatio="xMidYMid meet">${defs}<g>${B.o.join('')}</g></svg>`;
+    cachePut(_partIconCache, pk, svgOut);
+    return opts.compact ? svgOut : svgOut.split(ID_TOK).join('wp' + (++SEQ).toString(36));
   }
 
   const renderSvg = (w, opts) => draw(w, null, Object.assign({ aspect: 2.6, pad: 46 }, opts || {})).svg;
@@ -2973,7 +6451,8 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
     partIcon,
     artOf,
     PLATFORM_ART,
-    colors: C
+    colors: C,
+    _cacheStats: () => ({ draw: _drawCache.size, thumb: _thumbCache.size, partIcon: _partIconCache.size })
   };
 })();
 

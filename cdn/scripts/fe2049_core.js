@@ -178,8 +178,40 @@ __feDone["fe2049_core.js"]=__feRun;
   };
   NS.maybeSeedFloor0Mvu = () => {
     const m = NS.getMvu();
-    if (!NS.initialGame || !m?.replaceMvuData || !m.getMvuData || latestMessageId() > 0 || NS.readFloor('latest')) return false;
-    NS.saveState(NS.initialGame());
+    if (!NS.initialGame || !m?.replaceMvuData || !m.getMvuData || latestMessageId() > 0) return false;
+    const ctx = hostWin.SillyTavern && typeof hostWin.SillyTavern.getContext === 'function' ? hostWin.SillyTavern.getContext() : null;
+    const floor0 = ctx && Array.isArray(ctx.chat) ? ctx.chat[0] : null;
+    const cur = NS.readFloor('latest');
+    if (!floor0) {
+      if (!cur) {
+        NS.saveState(NS.initialGame());
+        return true;
+      }
+      return false;
+    }
+    const rawText = String((floor0.mes || floor0.message) || '');
+    const swipeId = (floor0.swipe_id != null && Number.isInteger(Number(floor0.swipe_id))) ? Number(floor0.swipe_id) : 0;
+    const isInitGreeting = !rawText || rawText.includes('[FE2049_INIT]');
+    if (isInitGreeting) {
+      if (cur && !(cur.RuntimeOps && cur.RuntimeOps.预设开场白 === true)) return false;
+      if (typeof NS.createBlankPreOpeningState === 'function') {
+        NS.saveState(NS.createBlankPreOpeningState());
+        return true;
+      }
+      if (!cur) {
+        NS.saveState(NS.initialGame());
+        return true;
+      }
+      return false;
+    }
+    const isUnseededOrBlank = !cur || !cur.RuntimeOps?.开局已完成 || cur.Career?.当前态 === '未入档';
+    const isDifferentPresetSwipe = !!(cur && cur.RuntimeOps?.预设开场白 === true && cur.RuntimeOps?.预设开场索引 !== swipeId);
+    if (!isUnseededOrBlank && !isDifferentPresetSwipe) return false;
+    const next = NS.initialGame();
+    next.RuntimeOps = next.RuntimeOps || {};
+    next.RuntimeOps.预设开场白 = true;
+    next.RuntimeOps.预设开场索引 = swipeId;
+    NS.saveState(next);
     return true;
   };
   NS.getState = () => {
@@ -736,7 +768,7 @@ __feDone["fe2049_core.js"]=__feRun;
     [/暗拍仓/, 'L35'],
     [/红锚.*鬼市|地下军火鬼市/, 'L38'],
     [/暗箱.*(?:洗码|芯片)/, 'L40'],
-    [/红锚深水港/, 'L41'],
+    [/红锚.*(?:深水港|自由港|旧货栈|货栈|货运区)|三号旧货栈/, 'L41'],
     [/克拉托沃|车轮.*驿站/, 'L43'],
     [/灰港石化/, 'L49'],
     [/灰河盐滩/, 'L61'],
@@ -763,6 +795,68 @@ __feDone["fe2049_core.js"]=__feRun;
     return '';
   }
   NS.resolveNodeCode = resolveNodeCode;
+
+  const REGION_KEYWORD_CODES = [
+    [/银湾|使馆山|白塔|白十字总院|水星总行/, 'R1'],
+    [/白鲸|科工|风洞|外包大厅|天穹/, 'R2'],
+    [/格奥尔基|老城|黑铁|克拉拉|海鸥公寓|弹壳酒吧|老电车/, 'R3'],
+    [/红锚|自由港|浮船坞|鬼市|暗箱|暗拍仓|海妖宫/, 'R4'],
+    [/沃尔科夫|克拉托沃|车轮驿站|矿业镇|北方重工|白桦/, 'R5'],
+    [/卡拉|灰港石化|冶金|干船坞|黑曜石/, 'R6'],
+    [/灰河|盐滩|河滩无人区|十里铺|铁门大坝/, 'R7'],
+    [/萨尔马特|油原|输油堡垒|黑血谷|土炼镇/, 'R8'],
+    [/科尔基斯|南岸|圣棘|长生泉|蔚蓝|玫瑰山庄/, 'R9']
+  ];
+  function resolveRegionCode(raw) {
+    const text = String(raw || '').trim();
+    if (!text) return '';
+    const m = text.toUpperCase().match(/(?:^|[^A-Z0-9])(R[1-9])(?=$|[\s\-·（(]|[^\dA-Za-z])/);
+    if (m) return m[1];
+    for (const [re, code] of REGION_KEYWORD_CODES) {
+      if (re.test(text)) return code;
+    }
+    return '';
+  }
+  NS.resolveRegionCode = resolveRegionCode;
+
+  const NODE_META = {
+    L01: { region: 'R1', tier: 'Tier 1 安全区' },
+    L05: { region: 'R1', tier: 'Tier 1 安全区' },
+    L07: { region: 'R1', tier: 'Tier 1 安全区' },
+    L19: { region: 'R2', tier: 'Tier 1 安全区' },
+    L20: { region: 'R2', tier: 'Tier 1 安全区' },
+    L22: { region: 'R3', tier: 'Tier 2 缓冲灰带' },
+    L23: { region: 'R3', tier: 'Tier 2 缓冲灰带' },
+    L26: { region: 'R3', tier: 'Tier 2 缓冲灰带' },
+    L27: { region: 'R3', tier: 'Tier 2 缓冲灰带' },
+    L30: { region: 'R3', tier: 'Tier 2 缓冲灰带' },
+    L31: { region: 'R3', tier: 'Tier 2 缓冲灰带' },
+    L33: { region: 'R4', tier: 'Tier 2 缓冲灰带' },
+    L35: { region: 'R4', tier: 'Tier 2 缓冲灰带' },
+    L38: { region: 'R4', tier: 'Tier 2 缓冲灰带' },
+    L39: { region: 'R4', tier: 'Tier 2 缓冲灰带' },
+    L40: { region: 'R4', tier: 'Tier 2 缓冲灰带' },
+    L41: { region: 'R4', tier: 'Tier 2 缓冲灰带' },
+    L43: { region: 'R5', tier: 'Tier 2 缓冲灰带' },
+    L49: { region: 'R6', tier: 'Tier 2 缓冲灰带' },
+    L61: { region: 'R7', tier: 'Tier 3 高危战区' },
+    L63: { region: 'R7', tier: 'Tier 3 高危战区' },
+    L77: { region: 'R9', tier: 'Tier 3 高危战区' },
+    L80: { region: 'R9', tier: 'Tier 3 高危战区' }
+  };
+  NS.resolveNodeMeta = function resolveNodeMeta(raw) {
+    const code = resolveNodeCode(raw);
+    if (!code) return null;
+    const base = NODE_META[code];
+    if (!base) return null;
+    return {
+      code,
+      name: NODE_NAMES[code] || String(raw || '').trim(),
+      region: base.region,
+      regionLabel: `${base.region} ${REGION_NAMES[base.region] || ''}`.trim(),
+      tier: base.tier
+    };
+  };
 
   function cleanNodeLabel(raw) {
     return String(raw || '')
@@ -897,8 +991,8 @@ __feDone["fe2049_core.js"]=__feRun;
       return { ok: false, msg: '当前没有可用载具。' };
     }
     const curNodeFull = String((s.FieldState && s.FieldState.所在节点) || '');
-    const curNode = curNodeFull.split(' ')[0];
-    const cleanParked = parkedNode ? String(parkedNode).split(' ')[0] : '';
+    const curNode = resolveNodeCode(curNodeFull) || curNodeFull.split(' ')[0];
+    const cleanParked = parkedNode ? (resolveNodeCode(parkedNode) || String(parkedNode).split(' ')[0]) : '';
     if (distanceState === '车旁') {
       veh.当前停放节点 = cleanParked || curNode || veh.当前停放节点;
       veh.人物在旁 = true;
@@ -2503,7 +2597,10 @@ __feDone["fe2049_core.js"]=__feRun;
         node: cleanOpeningText(F.所在节点 || ''),
         tier: cleanOpeningText(F.秩序层级 || 'Tier2'),
         weather: cleanOpeningText(W.天气 || '微雾'),
-        scene_note: cleanOpeningText(bld.开局场景备注 || '')
+        scene_note: cleanOpeningText(bld.开局场景备注 || ''),
+        ...(((cleanOpeningText((s.Career && s.Career.当前态) || '独身单兵') === '独身单兵') && !((s.Squad && Array.isArray(s.Squad.成员)) && s.Squad.成员.some(m => m && m.status === '同行'))) ? {
+          solo_truce_mentor: `第一幕安排${soloOpeningTruceNpc(F.所在节点 || '', F.所在大区 || '')}自然提点鼠鼠停战暗号（“哒哒、哒哒哒”与“新年快乐”），并讲清大企业与正规PMC可试探、讲江湖规矩的本土派系须配合放枪安检、陌生独狼谨防黑枪、黑产抢货团与剥皮匠绝对不能打。`
+        } : {})
       }
     };
 
@@ -2736,6 +2833,22 @@ __feDone["fe2049_core.js"]=__feRun;
     }
   };
 
+  function soloOpeningTruceNpc(nodeTxt, regionTxt) {
+    const s = `${nodeTxt || ''} ${regionTxt || ''}`;
+    if (/L26|黑铁/.test(s)) return '黑铁工坊老板梁峭';
+    if (/L30|海鸥公寓/.test(s)) return '海鸥公寓管理员玛尔塔';
+    if (/L22|弹壳与玫瑰/.test(s)) return '地下酒吧老板格里戈里';
+    if (/L27|克拉拉/.test(s)) return '创伤诊室医师克拉拉';
+    if (/L40|暗箱/.test(s)) return '暗箱主理人阿列克谢';
+    if (/R4|L33|L37|L38|L41|红锚|海妖宫|鬼市/.test(s)) return '红锚港独立经纪阿尔乔姆';
+    if (/R3|格奥尔基|老城|L25/.test(s)) return '街坊联防老队长伊万';
+    if (/R2|白鲸湾|L18|L19/.test(s)) return '外包大厅熟识的资深老佣兵';
+    if (/R1|新科尔基斯|银湾|L01|L05|L07/.test(s)) return '相熟的外勤窗口联络人';
+    if (/R7|灰河|L60|L61|L63/.test(s)) return '出发前遇上的前哨老打捞客';
+    if (/R9|南岸|学管区|圣棘|L77|L79/.test(s)) return '南岸哨卡熟识的自卫团老教官';
+    return '在场相熟的老行家';
+  }
+
   NS.buildOpeningFirstMessage = function buildOpeningFirstMessage(payload, stateOpt) {
     const p = payload && typeof payload === 'object' ? payload : {};
     const s = stateOpt || NS.getState();
@@ -2769,6 +2882,10 @@ __feDone["fe2049_core.js"]=__feRun;
       lines.push(`当前处境：${sceneNote}`);
     } else {
       lines.push('请以当前时间、天气与节点环境切入第一幕，自然展开阿斯帕拉的外勤开场。');
+    }
+    if (careerTxt === '独身单兵' && !teammates.length) {
+      const npcLabel = soloOpeningTruceNpc(nodeTxt, cleanOpeningText(F.所在大区 || ''));
+      lines.push(`开场请在现场自然安排${npcLabel}结合独狼单干的处境，顺口向主角提点战区约定俗成的鼠鼠停战暗号（隔远对着空地或掩体打出“哒哒、哒哒哒”的节律枪声，或近身隔墙喊“新年快乐”），并用贴合人物口吻的大白话讲清面对哪些人能打、面对哪些人千万不能打：撞见大企业、正规承包商或大势力直属部队最稳，只要没动他们的任务目标、没挡必经路线，多半武装警告驱离不会白费子弹；撞见红锚老派船帮、老城联防或圣棘民兵这类讲江湖规矩的本土派系可以试探，通常得按规矩卸下胸挂背包放枪安检，匀件高价值小货示好有时还能跟着吃口汤，但得看领队心思；撞见陌生独狼和散兵佣兵全看对方人品与包里肥瘦，打完暗号手也别离开护木；唯独撞见杀人越货的黑产抢货团、剥皮匠或盗油悍匪绝对不能打暗号，一打等于自报落单带货还不敢拼命，轻则被洗劫一空，重则被抓去卖猪仔、拖去拆湿货甚至当场打死舔包。`);
     }
 
     const pendingItems = [];
@@ -2829,9 +2946,14 @@ __feDone["fe2049_core.js"]=__feRun;
         veh.人物在旁 = false;
       } else {
         if (veh.人物在旁 === undefined || veh.人物在旁 === null) veh.人物在旁 = (veh.距离态 !== '同节点远离' && veh.距离态 !== '异地');
-        const curNode = String((s.FieldState && s.FieldState.所在节点) || '').split(' ')[0];
-        const parked = String(veh.当前停放节点 || '').split(' ')[0];
-        if (!parked || parked !== curNode) {
+        const curRaw = String((s.FieldState && s.FieldState.所在节点) || '');
+        const parkedRaw = String(veh.当前停放节点 || '');
+        const curCode = resolveNodeCode(curRaw);
+        const parkedCode = resolveNodeCode(parkedRaw);
+        const curNode = curCode || curRaw.split(' ')[0];
+        const parked = parkedCode || parkedRaw.split(' ')[0];
+        const samePlace = !!(parked && curNode && (curCode && parkedCode ? curCode === parkedCode : parked === curNode));
+        if (!samePlace) {
           veh.距离态 = '异地';
           veh.人物在旁 = false;
         } else if (veh.人物在旁 === false || veh.距离态 === '同节点远离') {
@@ -3206,12 +3328,39 @@ __feDone["fe2049_core.js"]=__feRun;
   function createInitialStateForHost() {
     const preset = isPresetGreetingFloor0();
     if (preset) {
-      const s=NS.createDefaultState(), f=s.FieldState;
-      const intro=preset.slice(0,140);
-      f.所在节点=intro.includes('黑铁')?'黑铁私人军械与改枪工坊':intro.includes('红锚自由港')?'红锚自由港三号旧货栈':'海鸥公寓 402 单间';
-      f.所在大区=intro.includes('红锚自由港')?'R4':'R3';
-      f.行踪状态=intro.includes('红锚自由港')?'隐蔽渗透':'安全日常';
-      Object.assign(s.World.绝对时间,{年:2049,月:4,日:14,时:21,分:35});
+      const s = NS.createDefaultState(), f = s.FieldState;
+      const intro = preset.slice(0, 180);
+      const isBlackIron = intro.includes('黑铁');
+      const isRedAnchor = intro.includes('红锚自由港');
+      if (isBlackIron) {
+        f.所在节点 = 'L26 黑铁私人军械与改枪工坊';
+        f.所在大区 = 'R3 格奥尔基老城';
+        f.秩序层级 = 'Tier 2 缓冲灰带';
+        f.行踪状态 = '安全日常';
+        if (s.Player.财务与保障?.载具) {
+          Object.assign(s.Player.财务与保障.载具, { 当前停放节点: 'L26', 人物在旁: true, 距离态: '车旁' });
+        }
+      } else if (isRedAnchor) {
+        f.所在节点 = 'L41 红锚自由港三号旧货栈';
+        f.所在大区 = 'R4 红锚自由港';
+        f.秩序层级 = 'Tier 2 缓冲灰带';
+        f.行踪状态 = '隐蔽渗透';
+        if (s.Player.财务与保障?.载具) {
+          Object.assign(s.Player.财务与保障.载具, { 当前停放节点: 'L41', 人物在旁: true, 距离态: '车旁' });
+        }
+      } else {
+        f.所在节点 = 'L30 海鸥公寓 402 单间';
+        f.所在大区 = 'R3 格奥尔基老城';
+        f.秩序层级 = 'Tier 2 缓冲灰带';
+        f.行踪状态 = '安全日常';
+        if (s.Player.财务与保障?.载具) {
+          Object.assign(s.Player.财务与保障.载具, { 当前停放节点: 'L30', 人物在旁: false, 距离态: '同节点远离' });
+        }
+      }
+      Object.assign(s.World.绝对时间, { 年: 2049, 月: 4, 日: 14, 时: 21, 分: 35 });
+      s.RuntimeOps = s.RuntimeOps || {};
+      s.RuntimeOps.预设开场白 = true;
+      s.RuntimeOps.开局已完成 = true;
       return s;
     }
     
@@ -3643,8 +3792,11 @@ __feDone["fe2049_core.js"]=__feRun;
     return { ok: true, msg, rotated: placed.autoRotated };
   };
 
-  NS.stowWeaponToContainer = function stowWeaponToContainer(wId, container) {
-    const s = clone(NS.getState());
+  NS.stowWeaponToContainer = function stowWeaponToContainer(arg0, arg1, arg2) {
+    const isDraft = !!(arg0 && typeof arg0 === 'object' && arg0.Inventory);
+    const s = isDraft ? arg0 : clone(NS.getState());
+    const wId = isDraft ? arg1 : arg0;
+    const container = isDraft ? arg2 : arg1;
     const w = (s.Inventory.Weapons || []).find(item => item && item.wId === wId);
     if (!w) return { ok: false, msg: '找不到这把枪。' };
     if (w.family === 'MELEE' || w.archetype === 'melee') return { ok: false, msg: '近战武器随身携带，无需放入容器格位。' };
@@ -3660,8 +3812,8 @@ __feDone["fe2049_core.js"]=__feRun;
     const slot = placeWeaponInContainerGrid(s, w, container);
     if (!slot) return { ok: false, msg: `「${w.name || NS.weaponLabel(w)}」占 ${fp.w}×${fp.h} 格，${CLABEL(container)}空间不足。` };
     const msg = `「${NS.weaponLabel(w)}」已收纳进${CLABEL(container)}（${slot.w}×${slot.h} 格${slot.rot ? '，已自动竖放' : ''}）。`;
-    NS.saveState(s, msg);
-    return { ok: true, msg };
+    if (!isDraft) NS.saveState(s, msg);
+    return { ok: true, msg, weapon: w, container, x: slot.x, y: slot.y };
   };
 
   NS.rotateWeapon = function rotateWeapon(wId) {
@@ -4658,7 +4810,7 @@ __feDone["fe2049_core.js"]=__feRun;
         ? `${name}已用尽并自动失效移除。`
         : `使用${name}（消耗 ${cost} 次，剩余 ${nextDur}/${durMax} 次）。`;
       if (!draft) NS.saveState(s, msg);
-      return { ok: true, depleted, remaining: nextDur, msg };
+      return { ok: true, depleted, remaining: nextDur, durMax, msg };
     }
     const curQty = entry.qty || 0;
     if (curQty <= 0) return { ok: false, depleted: true, remaining: 0, msg: `${name}已耗尽。` };
@@ -4672,7 +4824,7 @@ __feDone["fe2049_core.js"]=__feRun;
       ? `${name}已消耗完毕并移除。`
       : `消耗${name}×${cost}（剩余 ${nextQty}）。`;
     if (!draft) NS.saveState(s, msg);
-    return { ok: true, depleted, remaining: nextQty, msg };
+    return { ok: true, depleted, remaining: nextQty, durMax: entry.durMax || 0, msg };
   };
 
    
@@ -5738,6 +5890,17 @@ __feDone["fe2049_core.js"]=__feRun;
     for (const k of ['所在大区', '所在节点', '秩序层级']) {
       if (nf[k] !== pf[k] && !text(nf[k], 64)) { nf[k] = pf[k]; audit.blocked.push('FieldState.' + k); }
     }
+    if (nf.所在节点 !== pf.所在节点 && NS.resolveNodeMeta) {
+      const meta = NS.resolveNodeMeta(nf.所在节点);
+      if (meta) {
+        if (!nf.所在大区 || nf.所在大区 === pf.所在大区 || !/^R[1-9]\b/.test(String(nf.所在大区 || ''))) {
+          nf.所在大区 = meta.regionLabel;
+        }
+        if (!nf.秩序层级 || nf.秩序层级 === pf.秩序层级) {
+          nf.秩序层级 = meta.tier;
+        }
+      }
+    }
     if (nf.行踪状态 !== pf.行踪状态 && !TRACKING.includes(nf.行踪状态)) {
       nf.行踪状态 = pf.行踪状态; audit.blocked.push('FieldState.行踪状态');
     }
@@ -5935,10 +6098,21 @@ __feDone["fe2049_core.js"]=__feRun;
         return;
       }
     }
-    if (pv.型号 && pv.型号 !== '无' && nv) {
-      for (const k of ['当前停放节点', '停放备注']) if (typeof nv[k] === 'string' && nv[k].length <= 120) out[k] = nv[k];
-      if (typeof nv.人物在旁 === 'boolean') out.人物在旁 = nv.人物在旁;
-      if (DISTANCE.includes(nv.距离态)) out.距离态 = nv.距离态;
+    if (pv.型号 && pv.型号 !== '无') {
+      if (nv) {
+        for (const k of ['当前停放节点', '停放备注']) if (typeof nv[k] === 'string' && nv[k].length <= 120) out[k] = nv[k];
+        if (typeof nv.人物在旁 === 'boolean') out.人物在旁 = nv.人物在旁;
+        if (DISTANCE.includes(nv.距离态)) out.距离态 = nv.距离态;
+      }
+      const prevLoc = locationKey(prev);
+      const nextLoc = locationKey(next);
+      const explicitlyLeft = nv && (nv.人物在旁 === false || nv.距离态 === '异地' || nv.距离态 === '同节点远离');
+      const parkedExplicitlyChanged = nv && typeof nv.当前停放节点 === 'string' && nv.当前停放节点.trim() !== String(pv.当前停放节点 || '').trim();
+      if (pv.人物在旁 === true && prevLoc && nextLoc && prevLoc !== nextLoc && !explicitlyLeft && !parkedExplicitlyChanged) {
+        out.当前停放节点 = nextLoc;
+        out.人物在旁 = true;
+        out.距离态 = '车旁';
+      }
     }
     next.Player.财务与保障 ||= {};
     next.Player.财务与保障.载具 = out;
@@ -6145,21 +6319,36 @@ __feDone["fe2049_core.js"]=__feRun;
     if (!NS.economy?.dispatch || !next.Career || !next.PMC) { audit.blocked.push('Career'); return; }
     const mode = want.Career?.当前态, current = prev.Career?.当前态;
     const arc = want.Career?.编内档案 || {}, oldArc = prev.Career?.编内档案 || {};
+    const orgLookupKey = text(arc.组织ID, 64) ? arc.组织ID : (text(arc.组织名, 64) ? arc.组织名 : '');
+    const matchedOrg = orgLookupKey && NS.economy.getOrgById ? NS.economy.getOrgById(orgLookupKey) : null;
+    const normOrgId = matchedOrg ? matchedOrg.id : (text(arc.组织ID, 64) ? arc.组织ID : '');
     let type, payload = {};
-    if (mode === '编内干员' && current !== mode && text(arc.组织ID, 64)) {
-      type = 'join_org'; payload.orgId = arc.组织ID;
-    } else if (mode === '独身单兵' && current === '编内干员' && !arc.组织ID) {
+    if ((mode === '编内干员' || (!mode || mode === current)) && current !== '编内干员' && normOrgId) {
+      type = 'join_org'; payload.orgId = normOrgId;
+    } else if (mode === '独身单兵' && current === '编内干员' && !arc.组织ID && !arc.组织名) {
       type = 'resign_org';
-    } else if (mode === '编内干员' && current === mode && arc.职级 && arc.职级 !== oldArc.职级 &&
-               arc.职级 === NS.economy.getOrgStatus?.(next)?.nextRankInfo?.code) {
-      type = 'promote_org';
-    } else if (mode === '自建PMC' && !prev.PMC?.已注册 && want.PMC?.已注册 === true &&
-               text(want.PMC.名称, 64) && text(want.PMC.牌照号, 64)) {
-      type = 'register_pmc'; payload.name = want.PMC.名称;
+    } else if (current === '编内干员' && ((arc.职级 && arc.职级 !== oldArc.职级) || (arc.职衔 && arc.职衔 !== oldArc.职衔))) {
+      const nextRank = NS.economy.getOrgStatus?.(next)?.nextRankInfo;
+      const wantRankStr = String(arc.职级 || '').trim();
+      const wantTitleStr = String(arc.职衔 || '').trim();
+      const hitRank = nextRank && (
+        wantRankStr === nextRank.code ||
+        wantRankStr.startsWith(nextRank.code) ||
+        wantRankStr === `${nextRank.rank}阶` ||
+        wantRankStr === `R${nextRank.rank}` ||
+        (wantTitleStr && nextRank.title && (wantTitleStr === nextRank.title || nextRank.title.includes(wantTitleStr)))
+      );
+      if (hitRank) type = 'promote_org';
+    } else if ((mode === '自建PMC' || want.PMC?.已注册 === true) && !prev.PMC?.已注册 && text(want.PMC?.名称, 64)) {
+      type = 'register_pmc';
+      payload.name = want.PMC.名称;
+      if (audit && audit._cashSpent >= 25000) payload.licenseFee = 0;
     }
     if (!type) { if (!meritChanged) audit.blocked.push('Career'); return; }
     const result = NS.economy.dispatch('story:' + id + ':' + type, type, payload, next);
-    if (result?.ok && type === 'register_pmc') next.PMC.牌照号 = want.PMC.牌照号;
+    if (result?.ok && type === 'register_pmc') {
+      next.PMC.牌照号 = text(want.PMC?.牌照号, 64) ? want.PMC.牌照号 : (next.PMC.牌照号 || ('ASPARA-PMC-' + (100000 + (Math.abs(Number(id) || 1) * 7919) % 900000)));
+    }
     if (!result?.ok && result?.msg) pushReceipt(next, result.msg);
   }
 
@@ -6179,18 +6368,22 @@ __feDone["fe2049_core.js"]=__feRun;
     for(const field of ['委托','寄存','开门','账单'])if(!Array.isArray(log[field]))log[field]=[];
     return log;
   }
+  const toInt = v => (v !== '' && v !== null && v !== undefined && Number.isFinite(Number(v)) ? Math.trunc(Number(v)) : NaN);
    
   function jobs(s){
     const now=Number(s.World.绝对时间.累计分钟)||0;
     const supply=(s.Economy?.contracts||[]).filter(activeJob).map(j=>{
-      const goals=(j.needs||[]).map(q=>{
+      const needs=Array.isArray(j.needs)?j.needs:[];
+      const isDelivery=needs.length>0;
+      const goals=needs.map(q=>{
         const {total}=NS.economy.contractStock(s,q);
         return {name:q.label||q.id||q.tag,count:total,need:q.qty,done:total>=q.qty};
       });
-      const ready=goals.every(g=>g.done);
-      return {id:j.contractId,type:'公板',issuer:j.issuer,title:j.title,stage:1,total:1,
-        status:ready?'待交付':'筹备中',current:ready?'提交物资，领取托管款':'集齐委托物资',goals,
-        reward:j.escrowSdu,minutes:Math.max(0,j.deadlineAt-now),ready};
+      const ready=isDelivery?goals.every(g=>g.done):Boolean(j.objectiveDone||j.status==='ready'||j.status==='accepted');
+      return {id:j.contractId,type:'公板',kind:j.kind||(isDelivery?'delivery':'field'),isDelivery,issuer:j.issuer,title:j.title,stage:1,total:1,
+        status:isDelivery?(ready?'待交付':'筹备中'):(ready?'待核销':'执行中'),
+        current:isDelivery?(ready?'提交物资，领取托管款':'集齐委托物资'):(j.progress||'完成外勤目标后由委托方核销'),
+        goals,reward:j.escrowSdu||j.rewardSdu||0,minutes:j.deadlineAt!=null?Math.max(0,j.deadlineAt-now):null,ready};
     });
     const story=(s.RuntimeOps?.往来?.委托||[]).filter(activeJob).map(j=>({
       id:j.id,type:'剧情',issuer:j.issuer,title:j.title,stage:j.stage||1,total:j.total||1,
@@ -6201,11 +6394,12 @@ __feDone["fe2049_core.js"]=__feRun;
     return supply.concat(story);
   }
   function progress(job,q){
-    if(q.总阶段!=null){
-      if(!Number.isSafeInteger(q.总阶段)||q.总阶段<1||q.总阶段>100)throw Error('请核对委托阶段数');
-      job.total=q.总阶段;
+    if(q.总阶段!=null&&q.总阶段!==''){
+      const tot=toInt(q.总阶段);
+      if(!Number.isSafeInteger(tot)||tot<1||tot>100)throw Error('请核对委托阶段数');
+      job.total=tot;
     }
-    const stage=q.当前阶段??job.stage??1;
+    const stage=q.当前阶段!=null&&q.当前阶段!==''?toInt(q.当前阶段):(job.stage??1);
     if(!Number.isInteger(stage)||stage<(job.stage||1)||stage>(job.total||1)||stage>(job.stage||1)+1)throw Error('阶段未按顺序推进');
     if(stage!==job.stage&&job.stage){job.goals=[];job.current='';}
     job.stage=stage;
@@ -6223,25 +6417,38 @@ __feDone["fe2049_core.js"]=__feRun;
     const now=s.World.绝对时间.累计分钟;
     const templates=(Array.isArray(s.Economy?.委托板)?s.Economy.委托板:[]).filter(t=>t&&t.status==='open');
     const template=templates.find(t=>normalize(t.id)===normalize(id)||normalize(t.contractId)===normalize(id)||normalize(t.templateId)===normalize(id)||normalize(t.title)===normalize(id)||normalize(q.目标)===normalize(t.title));
-    const live=s.Economy.contracts.find(c=>c.contractId===id);
+    const live=(s.Economy.contracts||[]).find(c=>c&&(c.contractId===id||c.id===id||c.templateId===id||(id&&normalize(c.title)===normalize(id))||(q.目标&&normalize(c.title)===normalize(q.目标))));
     if(op==='接取'||op==='接单'&&template){
       if(!template)throw Error('未找到对应公板委托');
       return NS.economy.acceptContract(s,template.id);
     }
     if(live||op==='交付'&&!job){
       if(!live||live.status!=='active')throw Error(live?.status==='expired'?'委托已过期，物资未扣':'未找到未结款的公板委托');
-      if(op==='放弃')return NS.economy.abandonContract(s,id);
-      if(op!=='交付')throw Error('公板必须按合同号交付实物，不能凭文字结款');
-      return NS.economy.submitContract(s,id,{actionId:'submit:'+id});
+      if(op==='放弃')return NS.economy.abandonContract(s,live.contractId);
+      const isDelivery=Array.isArray(live.needs)&&live.needs.length>0;
+      if(!isDelivery){
+        if(op==='推进'){
+          live.progress=short(q.当前目标||q.进度||q.说明)||live.progress||'进行中';
+          return {ok:true,msg:live.title+' 进度已更新：'+live.progress};
+        }
+        if(['完成','验收','交付','结款'].includes(op)){
+          return NS.economy.completeFieldContract(s,live.contractId,{toPmc:live.kind==='pmc'&&!!s.PMC?.已注册});
+        }
+        throw Error('外勤委托请使用推进、完成或放弃');
+      }
+      if(op!=='交付')throw Error('物资交货单必须按合同号交付实物，不能凭文字结款');
+      return NS.economy.submitContract(s,live.contractId,{actionId:'submit:'+live.contractId});
     }
     if(!id||/^CTR_/i.test(id)||template)throw Error('请核对委托类型和编号');
     if(op==='接单'){
-      if(job||!short(q.委托方)||!short(q.目标)||!Number.isSafeInteger(q.报酬)||q.报酬<=0)throw Error('已登记或缺少委托方、目标及约定报酬');
+      const reward=toInt(q.报酬);
+      if(job||!short(q.委托方)||!short(q.目标)||!Number.isSafeInteger(reward)||reward<=0)throw Error('已登记或缺少委托方、目标及约定报酬');
       if(book.委托.some(j=>activeJob(j)&&normalize(j.issuer)===normalize(q.委托方)&&normalize(j.title)===normalize(q.目标)))throw Error('该任务已经登记');
-      const entry={id,issuer:short(q.委托方),title:short(q.目标),reward:q.报酬,accepted:turn,status:'active',total:1};
-      if(q.期限分钟!=null){
-        if(!Number.isSafeInteger(q.期限分钟)||q.期限分钟<=0)throw Error('委托期限应为正整数分钟');
-        entry.deadlineAt=now+q.期限分钟;
+      const entry={id,issuer:short(q.委托方),title:short(q.目标),reward,accepted:turn,status:'active',total:1};
+      if(q.期限分钟!=null&&q.期限分钟!==''){
+        const due=toInt(q.期限分钟);
+        if(!Number.isSafeInteger(due)||due<=0)throw Error('委托期限应为正整数分钟');
+        entry.deadlineAt=now+due;
       }
       progress(entry,q);book.委托.push(entry);
       return {ok:true,msg:'接下 '+entry.title+'，约定 '+entry.reward+' SDU'};
@@ -6260,8 +6467,8 @@ __feDone["fe2049_core.js"]=__feRun;
     }
     if(job.status!=='accepted'){
       const proof=short(q.验收);
-      const no=/未|不|无效|没|拒|失败|退回|取消|否决|待验|暂缓|尚|伪造|假装|拒付|驳回|无法|不足|缺少|有误|错误|争议|[?？]/.test(proof);
-      if(no||!proof||q.已验收===false||!(/签收|验收(?:已)?通过|已验收|验收合格|确认收货|核验通过|完成验收|验收成功|确认完成|确认交付|已收讫/.test(proof)||q.已验收===true))throw Error('需要委托方明确验收通过，未支付');
+      const no=/(?:验收|核验|签收|清点|交付).{0,4}(?:未通过|不通过|不合格|失败|无效|被拒|驳回)|拒绝(?:签收|验收|付款|支付)|尚未(?:完成|验收|送达|交付)|未(?:完成|验收|签收|达标|交齐)|不予(?:验收|结款|签收)|伪造|假装|拒付|退回|取消|否决|[?？]/.test(proof);
+      if(no||!proof||q.已验收===false||!(/签收|验收(?:已)?通过|已验收|验收合格|确认收货|核验通过|完成验收|验收成功|确认完成|确认交付|已收讫|清点无误/.test(proof)||q.已验收===true))throw Error('需要委托方明确验收通过，未支付');
       if((job.stage||1)<(job.total||1)||job.goals?.some(g=>!g.done))throw Error('委托还有目标未完成');
       job.status='accepted';job.proof=proof;
       if(op==='验收')return {ok:true,msg:job.title+' 已验收，待领 '+job.reward+' SDU'};
@@ -6271,25 +6478,62 @@ __feDone["fe2049_core.js"]=__feRun;
     Object.assign(job,{status:'paid',paidAt:now});
     return {ok:true,msg:job.title+' 已验收，个人现金 +'+job.reward+' SDU，余额 '+money(s)};
   }
-  const doorSites={M029:'白帆|L70',M030:'星海|白塔',M031:'莱茵|L13',M032:'潜艇|洞库|L46',M033:'盾构.?12|同位素',M034:'盾构.?07|指挥掩体',M035:'内卫军|地下指挥部',M036:'白十字|L05',M037:'海妖宫|赌船|L37',M038:'瓦尔迪|酒庄',M047:'黑曜石|母港|L09',M048:'瓦尔哈拉|风洞',M049:'天穹|频谱',M050:'埃癸斯|织造厂',M051:'白鲸湾|L20',M052:'暗拍仓|L35',M053:'清算行|天平座',M054:'石化|L49',M055:'铁门|大坝|L52',M056:'巨人之眼|雷达站',M057:'输油堡垒',M058:'长生泉|L71',M116:'天鹅绒|游艇',M117:'圣索菲亚|歌剧院',M118:'外包大厅|L19',M119:'折翼|备勤基地',M120:'弹壳|爵士酒吧|L22',M121:'黑铁|L26',M122:'浮船坞|L33',M123:'鬼市|L38',M124:'干船坞|L47',M125:'冶金',M126:'白桦|矿业镇',M127:'北方重工|山地转运',M128:'第一医院|市立医院',M129:'签单行|L73',M130:'十里铺|维修库',M131:'黑血谷|土炼镇|L75',M132:'玫瑰山庄',M133:'蔚蓝|疗养院'};
-  function doorAllowed(s,id){return !!doorSites[id]&&new RegExp(doorSites[id]).test(locationKey(s)+' '+s.FieldState.所在节点);}
-  function business(s,q,turn){
+  const doorSites={M029:'白帆|L70',M030:'星海|白塔',M031:'莱茵|L13',M032:'潜艇|洞库|L46',M033:'盾构.?12|同位素',M034:'盾构.?07|指挥掩体',M035:'内卫军|地下指挥部',M036:'白十字|L05',M037:'海妖宫|赌船|L37',M038:'瓦尔迪|酒庄',M047:'黑曜石|母港|L09',M048:'瓦尔哈拉|风洞',M049:'天穹|频谱',M050:'埃癸斯|织造厂',M051:'白鲸湾|L20',M052:'暗拍仓|L35',M053:'清算行|天平座',M054:'石化|L49',M055:'铁门|大坝|L52',M056:'巨人之眼|雷达站',M057:'输油堡垒',M058:'长生泉|L71',M116:'天鹅绒|游艇',M117:'圣索菲亚|歌剧院',M118:'外包大厅|L19',M119:'折翼|备勤基地',M120:'弹壳|爵士酒吧|L22',M121:'黑铁|L26',M122:'浮船坞|L33',M123:'鬼市|L38',M124:'干船坞|L47',M125:'冶金',M126:'白桦|矿业镇',M127:'北方重工|山地转运',M128:'第一医院|市立医院',M129:'签单行|L73',M130:'十里铺|维修库|河滩|L63',M131:'黑血谷|土炼镇|L75',M132:'玫瑰山庄',M133:'蔚蓝|疗养院'};
+  function doorAllowed(s,id,originField){
+    if(!doorSites[id])return false;
+    const rx=new RegExp(doorSites[id]);
+    const haystack=[locationKey(s),s.FieldState?.所在节点,s.FieldState?.所在大区,originField?.所在节点,originField?.所在大区].filter(Boolean).join(' ');
+    return rx.test(haystack);
+  }
+  function business(s,q,turn,originField){
     const op=q.操作,key=short(q.编号),loc=locationKey(s);
     const book=journal(s),fin=finance(s),inv=s.Inventory,now=s.World.绝对时间.累计分钟;
     const ok=msg=>({ok:true,msg});
-    if(s.FieldState.行踪状态==='交火中'&&op!=='开门')throw Error('交火尚未结束，暂不能办理');
+    if(s.FieldState.行踪状态==='交火中'&&!['开门','使用','使用物品'].includes(op))throw Error('交火尚未结束，暂不能办理');
     if(['接取','接单','推进','完成','验收','结款','放弃','交付'].includes(op))return contract(s,q,turn,book);
+    if(op==='使用'||op==='使用物品'||op==='修甲'||op==='修头盔'){
+      const targetKey=key||short(q.物品)||short(q.名称);
+      if(!targetKey)throw Error('请指定要使用的物品编号或名称');
+      const found=inv.Items.find(i=>i&&i.uid===targetKey)
+        ||inv.Items.find(i=>i&&i.id===targetKey&&['战术胸挂','腰封腿包','战术背包'].includes(i.container))
+        ||inv.Items.find(i=>i&&(NS.itemDef?.(i.id)?.name===targetKey)&&['战术胸挂','腰封腿包','战术背包'].includes(i.container))
+        ||inv.Items.find(i=>i&&((NS.itemDef?.(i.id)?.name||'').includes(targetKey)));
+      if(!found)throw Error('随身未找到可用物品：'+targetKey);
+      return NS.applyTurnItem(s,found.uid);
+    }
+    if(op==='医疗服务'){
+      const fee=q.金额!=null&&q.金额!==''?Math.max(0,toInt(q.金额)):0;
+      if(!Number.isSafeInteger(fee)||fee>money(s))throw Error('医疗费用无效或现金不足');
+      fin.个人现金SDU-=fee;
+      const L=s.Player.生命与防护;
+      if(L?.HP)L.HP.当前=L.HP.最大;
+      for(const lb of Object.values(L?.部位健康||{})){if(lb){lb.cur=lb.max;lb.status='正常';}}
+      s.Player.身体状况=(s.Player.身体状况||[]).filter(x=>!(x&&/^BLEED_/.test(String(x.id||''))));
+      if(s.Player.倒地裁定&&s.Player.倒地裁定.分支!=='真实死亡')s.Player.倒地裁定=null;
+      return ok('已完成医疗救治，生命与部位伤情已恢复'+(fee>0?'，支出 '+fee+' SDU':''));
+    }
+    if(op==='入职'||op==='离职'||op==='晋升'||op==='注册PMC'){
+      const actMap={入职:'join_org',离职:'resign_org',晋升:'promote_org',注册PMC:'register_pmc'};
+      const payload={};
+      if(op==='入职')payload.orgId=key||short(q.组织)||short(q.组织ID)||short(q.组织名);
+      if(op==='注册PMC'){
+        payload.name=short(q.名称)||key;
+        if(q.金额!=null&&q.金额!=='')payload.licenseFee=Math.max(0,toInt(q.金额));
+      }
+      return NS.economy.dispatch('biz:'+turn+':'+actMap[op]+':'+key,actMap[op],payload,s);
+    }
     if(op==='领取')return NS.economy.claimPickup(s,key,'战术背包');
     if(op==='后勤')return NS.economy.startLogisticsService(s,key,{useVoucher:q.使用服务券===true});
-    if(['军需直购','易货','批发'].includes(op)&&q.数量!=null&&(!Number.isSafeInteger(q.数量)||q.数量<1))throw Error('数量必须为正整数');
-    if(op==='军需直购')return NS.economy.buyOrgDirect(s,q.部门,key,q.数量||1);
-    if(op==='易货')return NS.economy.execOrgBarter(s,q.部门,key,q.数量||1);
-    if(op==='批发')return NS.economy.pmcPlaceWholesale(s,key,q.数量||1);
-    if(op==='划转')return NS.economy.pmcTransferCash(s,key,q.金额);
+    const qQty=q.数量!=null&&q.数量!==''?toInt(q.数量):null;
+    if(['军需直购','易货','批发'].includes(op)&&qQty!=null&&(!Number.isSafeInteger(qQty)||qQty<1))throw Error('数量必须为正整数');
+    if(op==='军需直购')return NS.economy.buyOrgDirect(s,q.部门,key,qQty||1);
+    if(op==='易货')return NS.economy.execOrgBarter(s,q.部门,key,qQty||1);
+    if(op==='批发')return NS.economy.pmcPlaceWholesale(s,key,qQty||1);
+    if(op==='划转')return NS.economy.pmcTransferCash(s,key,toInt(q.金额));
     if(op==='租房'||op==='购车'||op==='投保'){
       const tier=short(q.档位)||short(q.型号)||key;
       if(!tier)throw Error('缺少档位或型号');
-      const amount=op==='投保'?insurancePrice(tier,s):q.金额;
+      const amount=op==='投保'?insurancePrice(tier,s):toInt(q.金额);
       if(!Number.isSafeInteger(amount)||amount<0||(!amount&&op!=='投保')||amount>money(s))throw Error('缺少单项成交价或资金不足');
       if(op==='租房')fin.安全屋={档位:tier,节点ID:short(q.节点ID)||loc};
       if(op==='购车')fin.载具={...fin.载具,型号:tier,当前停放节点:loc,人物在旁:true,距离态:'车旁',停放备注:short(q.停放备注)||''};
@@ -6299,11 +6543,12 @@ __feDone["fe2049_core.js"]=__feRun;
     }
     if(op==='购买'||op==='出售') {
       const tr=NS.rx?.trade;
-      if(!tr||!short(q.商人)||!key||!Object.hasOwn(tr.KINDS,q.类别)||![1,2,3].includes(q.档次)) throw Error('需填写对应柜台、种类、档次和货号');
-      const vk=tr.key(q.商人,q.类别,q.档次);
+      const tierNum=toInt(q.档次);
+      if(!tr||!short(q.商人)||!key||!Object.hasOwn(tr.KINDS,q.类别)||![1,2,3].includes(tierNum)) throw Error('需填写对应柜台、种类、档次和货号');
+      const vk=tr.key(q.商人,q.类别,tierNum);
       if(tr.info(vk).kind==='水星'&&!NS.isAtMercuryBranch(s))throw Error('请到水星柜台办理，远程订单请使用终端交易所');
-      if(op==='出售')return tr.sell(vk,key,{draft:s,mid:turn,qty:q.数量});
-      const n=q.数量??1;
+      if(op==='出售')return tr.sell(vk,key,{draft:s,mid:turn,qty:qQty!=null?qQty:undefined});
+      const n=qQty!=null?qQty:1;
       if(!Number.isInteger(n)||n<1||n>100) throw Error('购买数量应为 1 至 100 份');
       let result;
       const start=money(s);
@@ -6320,9 +6565,9 @@ __feDone["fe2049_core.js"]=__feRun;
     }
     if(op==='兑换')return NS.useCollection(key,s);
     if(op==='开门') {
-      const d=NS.itemDef(key),door=short(q.门);
-      if(!loc.trim()||!door||!['key','keycard'].includes(d?.cat)||door!==d.name) throw Error('请核对门禁和对应钥匙或门卡的全名');
-      if(!doorAllowed(s,key))throw Error('钥匙或门卡与当前位置不符');
+      const d=NS.itemDef(key),door=short(q.门)||d?.name||key;
+      if(!loc.trim()||!['key','keycard'].includes(d?.cat)) throw Error('请核对门禁钥匙或门卡编号');
+      if(!doorAllowed(s,key,originField))throw Error('钥匙或门卡与当前位置不符');
       if(book.开门.some(a=>a.loc===loc&&a.key===key)) throw Error('此处已经解锁，未重复消耗');
       const res=NS.spendCollectionUse(key,1,s);
       if(res.ok)book.开门.push({key,loc,door,now});
@@ -6340,21 +6585,40 @@ __feDone["fe2049_core.js"]=__feRun;
         return ok(w.name+' 已寄存于 '+s.FieldState.所在节点+'，凭据 '+key);
       }
       if(!held||held.loc!==loc)throw Error('请到原寄存处领取');
-      if(inv.Weapons.some(w=>w.wId===key||w.位置==='持握'&&w.槽位===held.weapon.槽位))throw Error('原槽位已占用，请先腾出位置。装备仍在寄存处');
-      inv.Weapons.push(held.weapon);
+      const restored=clone(held.weapon);
+      if(inv.Weapons.some(w=>w.wId===restored.wId)){
+        restored.wId=restored.wId+'_R'+(book.寄存.length||1)+'_'+String(now%1000);
+      }
+      let extraMsg='';
+      if(inv.Weapons.some(w=>w.位置==='持握'&&w.槽位===restored.槽位)){
+        inv.Weapons.push(restored);
+        const stowed=typeof NS.stowWeaponToContainer==='function'?NS.stowWeaponToContainer(s,restored.wId,'战术背包'):null;
+        if(!stowed||!stowed.ok){
+          const stashed=typeof NS.stowWeaponToContainer==='function'?NS.stowWeaponToContainer(s,restored.wId,'安全屋储物'):null;
+          if(!stashed||!stashed.ok){inv.Weapons.pop();throw Error('原槽位已占且背包与安全屋空间不足，装备仍在寄存处');}
+          extraMsg='（原槽位已占，已转存安全屋储物）';
+        }else{extraMsg='（原槽位已占，已转存战术背包）';}
+      }else{
+        inv.Weapons.push(restored);
+      }
       book.寄存.splice(book.寄存.indexOf(held),1);
-      return ok('已取回 '+held.weapon.name+'，原有配件和装填保留');
+      return ok('已取回 '+restored.name+'，原有配件和装填保留'+extraMsg);
     }
     if(op==='收支'||op==='获赠'){
       if(!key||!short(q.事由)||book.账单.some(x=>x.key===key))throw Error('缺少事由或该笔已经入账');
       if(op==='收支'){
-        if(!Number.isSafeInteger(q.金额)||!q.金额||fin.个人现金SDU+q.金额<0||/委托|合同|交付|买|卖|购|售|交易|结款|赏金|报酬|保险|保单|房租|核销/.test(q.事由))throw Error('请核对余额，交易和委托走对应操作');
-        fin.个人现金SDU+=q.金额;
+        const amt=toInt(q.金额);
+        const activeJobMatch=(s.Economy?.contracts||[]).some(c=>c&&c.status==='active'&&(q.事由.includes(c.contractId)||normalize(q.事由).includes(normalize(c.title))));
+        if(!Number.isSafeInteger(amt)||!amt||fin.个人现金SDU+amt<0||activeJobMatch)throw Error('请核对余额，活跃公板合同请走交付或完成结款');
+        fin.个人现金SDU+=amt;
+        book.账单.push({key,now,事由:q.事由,金额:amt,物品:q.物品,数量:q.数量});
+        return ok(q.事由+' 已登记，余额 '+fin.个人现金SDU+' SDU');
       }else{
-        if(!Number.isInteger(q.数量)||q.数量<1||q.数量>100||!NS.itemDef(q.物品)||!NS.addItem(s,q.物品,q.数量,'战术背包'))throw Error('物品或数量不符，或随身空间不足');
+        const qty=toInt(q.数量);
+        if(!Number.isInteger(qty)||qty<1||qty>100||!NS.itemDef(q.物品)||!NS.addItem(s,q.物品,qty,'战术背包'))throw Error('物品或数量不符，或随身空间不足');
+        book.账单.push({key,now,事由:q.事由,金额:q.金额,物品:q.物品,数量:qty});
+        return ok(q.事由+' 已登记，余额 '+fin.个人现金SDU+' SDU');
       }
-      book.账单.push({key,now,事由:q.事由,金额:q.金额,物品:q.物品,数量:q.数量});
-      return ok(q.事由+' 已登记，余额 '+fin.个人现金SDU+' SDU');
     }
     throw Error('未知的办理事项');
   }
@@ -6376,7 +6640,7 @@ __feDone["fe2049_core.js"]=__feRun;
       const end=draft.FieldState,origin=options.origin;
       const pickup=q.操作==='取回'&&origin&&journal(draft).寄存.some(x=>x.weapon.wId===q.编号&&x.loc===locationKey({FieldState:origin}));
       if((pickup||options.atOrigin)&&origin&&end.行踪状态!=='交火中')draft.FieldState=clone(origin);
-      res=business(draft,q,turn);
+      res=business(draft,q,turn,options.origin);
       if(!res?.ok)throw Error(res?.msg||'办理失败');
       if(!Number.isSafeInteger(money(draft))||money(draft)<0)throw Error('现金数值异常');
       const delta=money(draft)-money(s);
@@ -6395,7 +6659,13 @@ __feDone["fe2049_core.js"]=__feRun;
       if(!result.ok)record(s,result,{turn,op:q.操作,key:q.编号,source:'按钮'});
       NS.saveState(s);return result;
     },
-    latest(s){return s.RuntimeOps?.办理记录?.[0]?.msg||''}
+    latest(s, minTurn){
+      const rows = s.RuntimeOps?.办理记录 || [];
+      if (!rows.length) return '';
+      const head = rows[0];
+      if (minTurn != null && (!Number.isFinite(Number(head.turn)) || Number(head.turn) < Number(minTurn))) return '';
+      return head.msg || '';
+    }
   };
   function lastCounter(chat,index,s){
     for(let i=index-1;i>=Math.max(0,index-6);--i){
@@ -6440,9 +6710,15 @@ __feDone["fe2049_core.js"]=__feRun;
     const spec={requests,deny,exclusive,terminal:false,items,counter,explicit:false,vk:counter?.key,rows:items};
     let lastTerminal;
     const chunks=text.split(/[，。！；\n]|然后|接着|随后|再(?=买|卖|取回|寄存|核销|兑换|交付)/).map(x=>x.trim()).filter(Boolean);
-    for(const clause of chunks){
+    for(const clauseRaw of chunks){
+       
+      const clause=clauseRaw
+        .replace(/[他她](?:说|问|喊|道|回|低声说|冷声说)?\s*[：:]?\s*[“「"][^”」"]*[”」"]/g,' ')
+        .replace(/[“”「」"]/g,' ')
+        .trim();
+      if(!clause)continue;
       const refuse=/不买|别买|不换|不卖|不要|别换|不(?:想|打算)?(?:购|交付|核销|兑换|寄存|取回)|取消|并未|拒绝|禁止|只问|只看|不付款/.test(clause);
-      const query=refuse||/[?？]|询价|问价|多少[钱元]|有没有|有货吗|看看|暂缓|先不|稍后|再说|打听|问问|如果|假如|要是|能否|能不能|打算|想买|考虑|准备|计划|能买|不想买|不会买|没买|没有买|不打算买|曾经|刚才|之前|已经买|刚买了|昨天|听说|假设|回忆|他买|她买|帮我问|推荐|[他她](?:也|直接|决定|立刻|马上)?(?:买|购|换|装)|[“”「」"]/.test(clause);
+      const query=refuse||/[?？]|询价|问价|多少[钱元]|有没有|有货吗|暂缓|先不|稍后|再说|打听|问问|如果|假如|要是|能否|能不能|打算|想买|考虑|准备|计划|能买|不想买|不会买|没买|没有买|不打算买|曾经|刚才|之前|已经买|刚买了|昨天|听说|假设|回忆|他买|她买|帮我问|推荐|[他她](?:也|直接|决定|立刻|马上)?(?:买|购|换|装)/.test(clause);
       if(query){
         if(/买|购|价|问|看|有货/.test(clause))deny.add('购买');
         if(/卖|出售|估价/.test(clause))deny.add('出售');
@@ -6552,7 +6828,11 @@ __feDone["fe2049_core.js"]=__feRun;
     const next = variables?.stat_data, prev = before?.stat_data;
     if(next&&prev?.Inventory&&!isObj(next.Inventory)) next.Inventory=clone(prev.Inventory);
     if (!next?.Player || !prev?.Player || !prev.Inventory) return null;
-    const audit = { id, blocked: [], notes: [], elapsedMin: 0 };
+    const audit = { id, blocked: [], notes: [], elapsedMin: 0, _cashSpent: 0 };
+    const wantCombatCmds = Array.isArray(next.FieldState?.战斗指令)
+      ? clone(next.FieldState.战斗指令)
+      : (isObj(next.FieldState?.战斗指令) ? [clone(next.FieldState.战斗指令)] : []);
+    if (next.FieldState) next.FieldState.战斗指令 = [];
     const pc = Number.isInteger(id) ? matchingCommit(id,true) : NS._pendingCombatCommit;
     const combat = pc?.forcedTrackingState==='交火中' || (NS.isEngaged?.(prev) ?? prev.FieldState?.行踪状态 === '交火中');
     const wantTerm = clone(next.Player?.信息终端);
@@ -6578,6 +6858,7 @@ __feDone["fe2049_core.js"]=__feRun;
         : 0,
       used: 0
     };
+    audit._cashSpent = cashBudget.spent;
     for (const k of Object.keys(next)) {
       if (!ROOTS.includes(k) && k !== '$internal' && !(k in prev)) { delete next[k]; audit.blocked.push(k); }
     }
@@ -6633,13 +6914,30 @@ __feDone["fe2049_core.js"]=__feRun;
         if(okWeapons)continue;
         pendingWeaponReloads.length = 0;
       }
-      const valid=Array.isArray(rows)&&rows.length===prior.length&&rows.every((it,i)=>{
-        const old=prior[i];
-        if(!it||!old||it[ident]!==old[ident]||it.id!==old.id)return false;
-        if(k!=='Items'||pc||next.FieldState.办理事项?.length)return same(it,old);
-        return same({...it,qty:old.qty,dur:old.dur},{...old,qty:old.qty,dur:old.dur})&&
-          Number.isInteger(it.qty)&&it.qty>0&&it.qty<=old.qty&&(it.dur===old.dur||Number.isFinite(it.dur)&&it.dur>=0&&it.dur<=old.dur);
-      });
+      let valid=false;
+      if(k==='Items' && !pc && Array.isArray(rows)){
+        const priorByUid=new Map(prior.filter(Boolean).map(x=>[x.uid,x]));
+        const seenUids=new Set();
+        valid=rows.every(it=>{
+          if(!it||!it.uid)return false;
+          const old=priorByUid.get(it.uid);
+          if(!old||it.id!==old.id||seenUids.has(it.uid))return false;
+          seenUids.add(it.uid);
+          const qty=Number(it.qty);
+          const durOk=it.dur===old.dur||(Number.isFinite(Number(it.dur))&&Number(it.dur)>=0&&Number(it.dur)<=Number(old.dur));
+          return same({...it,qty:old.qty,dur:old.dur},{...old,qty:old.qty,dur:old.dur})&&
+            Number.isInteger(qty)&&qty>=0&&qty<=old.qty&&durOk;
+        });
+        if(valid){
+          next.Inventory.Items=rows.filter(it=>it&&Number(it.qty)>0);
+        }
+      }else{
+        valid=Array.isArray(rows)&&rows.length===prior.length&&rows.every((it,i)=>{
+          const old=prior[i];
+          if(!it||!old||it[ident]!==old[ident]||it.id!==old.id)return false;
+          return same(it,old);
+        });
+      }
       if(!valid){next.Inventory[k]=clone(prior);audit.blocked.push('Inventory.'+k)}
     }
     if(pendingWeaponReloads.length && Array.isArray(next.Inventory?.Items)){
@@ -6763,12 +7061,42 @@ __feDone["fe2049_core.js"]=__feRun;
     settleReputation(next, prev, audit);
     if (!pc) settleCareer(next, prev, id, audit);
     else { next.Career = clone(prev.Career); next.PMC = clone(prev.PMC); }
-    turnInfo.set(variables, { prevMin: Number(prev.World?.绝对时间?.累计分钟) || 0, id, order,origin:clone(prev.FieldState) });
+    let resolvedPc = pc;
+    if (!resolvedPc && NS.combat && typeof NS.combat.settleCommands === 'function') {
+      let cmdsToRun = wantCombatCmds;
+      if (!cmdsToRun.length && combat) {
+        const aiMsg = hostWin.SillyTavern?.getContext?.()?.chat?.[id];
+        if (aiMsg && !aiMsg.is_user && typeof NS.combat.inferCommandsFromFateCheck === 'function') {
+          cmdsToRun = NS.combat.inferCommandsFromFateCheck(aiMsg.mes || aiMsg.message || '', next);
+        }
+      }
+      if (cmdsToRun.length) {
+        const userIdx = Math.max(0, Number(id) - 1);
+        const userMsg = hostWin.SillyTavern?.getContext?.()?.chat?.[userIdx];
+        const userText = userMsg ? String(userMsg.mes || userMsg.message || '').trim() : (NS._cachedUserTurn?.text || '');
+        const lockedDice = typeof NS.combat.rollTurnDice === 'function'
+          ? NS.combat.rollTurnDice(prev, userIdx, userText)
+          : (NS._lastTurnDice || null);
+        const settled = NS.combat.settleCommands(next, cmdsToRun, {
+          messageId: userIdx,
+          lockedRoll: lockedDice ? lockedDice.roll : undefined,
+          inPlace: true,
+          save: false
+        });
+        if (settled && settled.commit) {
+          if (settled.commit.recon && Number.isInteger(Number(id))) {
+            settled.commit.recon.mid = Number(id);
+          }
+          resolvedPc = settled.commit;
+        }
+      }
+    }
+    turnInfo.set(variables, { prevMin: Number(prev.World?.绝对时间?.累计分钟) || 0, id, order, origin: clone(prev.FieldState), pc: resolvedPc });
     if(!order?.requests.length && !next.FieldState.办理事项?.length && audit.blocked.some(k=>k.startsWith('Inventory.')||k.endsWith('.个人现金SDU'))){
       const msg='未办理：缺少可核对的交易、交付或收支记录，钱物尚未变更。';
       pushReceipt(next,msg);
       const log=(next.RuntimeOps.办理记录 ||= []);
-      log.unshift({msg,ok:false});log.splice(40);
+      log.unshift({turn:id,msg,ok:false});log.splice(40);
     }
     NS._lastTurnAudit = audit;
     return audit;
@@ -6897,13 +7225,14 @@ __feDone["fe2049_core.js"]=__feRun;
   }
 
   const processed = new WeakMap();
+  const beforeHandled = new WeakSet();
   function updateProfile(profile, id, assistant) {
     if (!profile?.stat_data?.Player || !profile.stat_data.Inventory) return;
     if (processed.has(profile)) return;
     const info = turnInfo.get(profile);
     const latest = id === latestMessageId();
     if (info ? info.id !== id : !latest) return;
-    const pc = latest ? matchingCommit(id, assistant) : null;
+    const pc = (info && info.pc) || (latest ? matchingCommit(id, assistant) : null);
     if (!assistant && !pc) return;
     if (assistant && latest && !pc && NS._pendingCombatCommit && !info) return;
     const s = ready(clone(profile.stat_data));
@@ -6927,6 +7256,13 @@ __feDone["fe2049_core.js"]=__feRun;
     if (!Number.isInteger(id) || !isAssistantMessage(id)) return;
     const raw = hostWin.SillyTavern?.getContext?.()?.chat?.[id];
     if (id === latestMessageId() && raw && event.swipe_id != null && Number(event.swipe_id) !== Number(raw.swipe_id ?? 0)) return;
+    if (event?.variables) {
+      if (event.variables.stat_data && !turnInfo.has(event.variables) && !processed.has(event.variables)) {
+        const prevFloor = id > 0 ? NS.readFloor(id - 1) : null;
+        if (prevFloor) guardModelWrites(event.variables, { stat_data: prevFloor }, id);
+      }
+      beforeHandled.add(event.variables);
+    }
     updateProfile(event.variables, id, true);
   }
 
@@ -6941,11 +7277,12 @@ __feDone["fe2049_core.js"]=__feRun;
     const id = latestMessageId();
     const assistant = isAssistantMessage(id);
     if (variables?.stat_data && previous?.stat_data && assistant) guardModelWrites(variables, previous, id);
+    const ranBefore = !!(variables && beforeHandled.has(variables));
     if (variables?.stat_data) {
-      if (!hasBeforeEvent || !assistant) updateProfile(variables, id, assistant);
+      if (!hasBeforeEvent || !ranBefore || !assistant) updateProfile(variables, id, assistant);
       return;
     }
-    if (hasBeforeEvent || _syncingClock) return;
+    if (ranBefore || _syncingClock) return;
      
     const s = NS.getState();
     if (!s) return;
@@ -6953,7 +7290,13 @@ __feDone["fe2049_core.js"]=__feRun;
     const prevFloor = Number.isInteger(id) && id > 0 ? NS.readFloor(id - 1) : null;
     const prevMin = Number(prevFloor?.World?.绝对时间?.累计分钟);
     const info = { prevMin: Number.isFinite(prevMin) && prevFloor !== null ? prevMin : Number(s.Economy?.lastProcessedAt) || 0 };
-    if (finishTurn(s, pc, info, true)) {
+    let dirty = finishTurn(s, pc, info, true);
+    if (assistant && (NS._shopOrder || NS._cachedUserTurn?.order)) {
+      applyWorkshop(s, id);
+      processBusiness(s, id, NS._cachedUserTurn?.order, prevFloor?.FieldState);
+      dirty = true;
+    }
+    if (dirty) {
       _syncingClock = true;
       try { NS.saveState(s); } finally { NS.flushSave().finally(() => { _syncingClock = false; }); }
     }
@@ -6987,7 +7330,15 @@ __feDone["fe2049_core.js"]=__feRun;
       if (te) {
         bindEv(te.CHAT_CHANGED, () => {
           try { hostWin.__FE2049_LAST_OPENING_RECEIPT__ = null; } catch (_) {}
+          NS._shopOrder = null;
+          NS._cachedUserTurn = null;
+          NS.maybeSeedFloor0Mvu?.();
           refreshFromHost({ clearCache: true, resetPending: true });
+        });
+        bindEv(te.GENERATION_STOPPED, () => {
+          NS._pendingCombatCommit = null;
+          NS._shopOrder = null;
+          NS._cachedUserTurn = null;
         });
         bindEv(te.MESSAGE_SWIPED, () => { NS.maybeSeedFloor0Mvu?.(); refreshFromHost({ resetPending: true }); });
         bindEv(te.MESSAGE_DELETED, () => refreshFromHost({ resetPending: true }));

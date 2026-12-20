@@ -1,7 +1,7 @@
 {
   "name": "断弦海峡",
-  "version": "3.2.0",
-  "builtAt": "2026-12-20T13:10:11.629Z",
+  "version": "3.2.1",
+  "builtAt": "2026-12-20T21:34:26.132Z",
   "repo": "AsakuraLime/1",
   "ref": "main",
   "path": "cdn/scripts",
@@ -19,9 +19,9 @@
         "01_game.js",
         "mvu_turn.js"
       ],
-      "bytes": 618004,
-      "sha256": "613b2ce3338aae83bc9b227289cc907462a29f2fb318174a97a5454bb2a668ca",
-      "ver": "613b2ce333"
+      "bytes": 638032,
+      "sha256": "9e486140c89421aec18b817ca4b8cc0d85740cad0d3766cd89dc558c60e84693",
+      "ver": "9e486140c8"
     },
     {
       "name": "fe2049_armory.js",
@@ -29,9 +29,9 @@
         "07_gunsmith_cad_module.js",
         "08_weapon_svg_renderer.js"
       ],
-      "bytes": 239547,
-      "sha256": "42276ea27b54f917dfadb15f9ce451ea412fd2c13920a70234ccf623954003c8",
-      "ver": "42276ea27b"
+      "bytes": 441148,
+      "sha256": "bcdcbcb684a061b35e1592bf3b70937fb5f51184bafa361373854ed2b73e136c",
+      "ver": "bcdcbcb684"
     },
     {
       "name": "fe2049_ui.js",
@@ -46,9 +46,9 @@
         "12_floor_mount_and_stream.js",
         "05_floating_terminal_widget.js"
       ],
-      "bytes": 2012720,
-      "sha256": "4d25fb65510d9628cd179c3c53db50b6997993ae5c587207b2ae75051a78db5c",
-      "ver": "4d25fb6551"
+      "bytes": 2043759,
+      "sha256": "cbec9b04cdca6be26e756e89d661e2a4d1d99bd086c976cf9f855864d5853edc",
+      "ver": "cbec9b04cd"
     }
   ]
 }
