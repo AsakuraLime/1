@@ -2,9 +2,9 @@
   "name": "断弦海峡",
   "version": "1.4",
   "epoch": 2,
-  "builtAt": "2026-12-20T22:44:19.994Z",
+  "builtAt": "2026-12-20T22:46:50.348Z",
   "repo": "AsakuraLime/1",
-  "ref": "v1.4",
+  "ref": "v1.4-r2",
   "path": "cdn/scripts",
   "notes": [
     "载具解绑为当前乘用状态，AI/MVU 可自由认定全岛合理交通工具并按物理性质分配储物格（自行车 2x2|2x2=8、电摩 2x4|2x4=16、轿车 8x6=48 等）",
@@ -12,10 +12,10 @@
     "终端新增打开自动检查更新（无更新不弹，有新版本弹窗确认）、顶部与设置页手动「检查更新」按钮，支持一键拉取替换酒馆世界书并热切换最新远程脚本"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.4/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.4/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.4/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.4/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.4-r2/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.4-r2/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.4-r2/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.4-r2/cdn/scripts/"
   ],
   "bundles": [
     {
@@ -64,7 +64,7 @@
     "path": "cdn/worldbook/fe2049_worldbook.json",
     "entriesCount": 982,
     "bytes": 3321206,
-    "sha256": "b8c040de251c223278873e297f19354108057455ce7cb4e03a3f1917167b9a92",
-    "ver": "b8c040de25"
+    "sha256": "639fb04a9c50e0af2f10c4e9e97e191985b6a20c089675e57b500cbb5e2ff474",
+    "ver": "639fb04a9c"
   }
 }
