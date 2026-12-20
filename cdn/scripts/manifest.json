@@ -2,7 +2,7 @@
   "name": "断弦海峡",
   "version": "1.4",
   "epoch": 2,
-  "builtAt": "2026-12-20T22:32:28.974Z",
+  "builtAt": "2026-12-20T22:44:19.994Z",
   "repo": "AsakuraLime/1",
   "ref": "v1.4",
   "path": "cdn/scripts",
@@ -52,9 +52,9 @@
         "12_floor_mount_and_stream.js",
         "05_floating_terminal_widget.js"
       ],
-      "bytes": 2071698,
-      "sha256": "47aa952c66d57cbcd2ad772817604dccf86809830eb976dbd77b25648d96f887",
-      "ver": "289b367671"
+      "bytes": 2079649,
+      "sha256": "e5cc08805d3d7ceea06517dcbb9c87fc34bc34e8fdcfa6d14bbbc256bfa439e7",
+      "ver": "21ed0bf809"
     }
   ],
   "worldbook": {
@@ -64,7 +64,7 @@
     "path": "cdn/worldbook/fe2049_worldbook.json",
     "entriesCount": 982,
     "bytes": 3321206,
-    "sha256": "526e7c3dde3e6f91a67f6ddf2e13376cfe5412cc02e6dfc25f28e6ad0502444f",
-    "ver": "526e7c3dde"
+    "sha256": "b8c040de251c223278873e297f19354108057455ce7cb4e03a3f1917167b9a92",
+    "ver": "b8c040de25"
   }
 }
