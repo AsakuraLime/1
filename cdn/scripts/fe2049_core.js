@@ -311,11 +311,9 @@ __feDone["fe2049_core.js"]=__feRun;
   NS.parseLayout = parseLayout;
 
   const POCKETS = parseLayout('1x1|1x1|1x1|1x1|1x1', 'k');
+  const DEFAULT_MOTO_LAYOUT_DSL = '2x4|2x4';
   const TRUNK_LAYOUTS = [
-    parseLayout('4x4', 'v'),          
-    parseLayout('4x4', 'v'),          
-    parseLayout('6x6', 'v'),          
-    parseLayout('4x8|4x8', 'v')       
+    parseLayout(DEFAULT_MOTO_LAYOUT_DSL, 'v')  
   ];
   const SAFEHOUSE_LAYOUTS = [
     parseLayout('5x6|5x6', 's'),                  
@@ -604,6 +602,113 @@ __feDone["fe2049_core.js"]=__feRun;
 
   const CARRY = ['战术胸挂', '腰封腿包', '战术背包'];
   NS.CARRY = CARRY;
+  const _vehicleLayoutCache = new Map();
+  const VEHICLE_LAYOUT_RULES = [
+    [/滑板|平衡车|旱冰/, '2x2'],
+    [/自行车|单车|脚踏/, '2x2|2x2'],
+    [/电摩|摩托|机车|踏板|轻骑/, '2x4|2x4'],
+    [/三轮|挎斗|边三轮|沙滩车|全地形/, '4x6'],
+    [/轿车|跑车|出租|轿跑|掀背/, '8x6'],
+    [/越野|SUV|吉普|皮卡|巡逻车/i, '8x8'],
+    [/面包|商务|厢式|厢货|救护|押运|中巴|依维柯/, '6x8|6x8'],
+    [/卡车|重卡|货车|半挂|大巴|装甲车|步战|快艇|渔船|游艇|驳船|汽艇/, '8x8|8x8']
+  ];
+  const VEHICLE_TOTAL_PRESETS = {
+    4: '2x2',
+    6: '2x3',
+    8: '2x2|2x2',
+    9: '3x3',
+    12: '2x3|2x3',
+    16: '2x4|2x4',
+    20: '4x5',
+    24: '4x6',
+    32: '4x8',
+    36: '6x6',
+    40: '8x5',
+    48: '8x6',
+    56: '8x7',
+    64: '8x8',
+    72: '6x6|6x6',
+    80: '8x5|8x5',
+    96: '6x8|6x8',
+    128: '8x8|8x8'
+  };
+
+  function validateVehicleDsl(rawDsl) {
+    if (typeof rawDsl !== 'string') return null;
+    const cleaned = rawDsl.trim().toLowerCase().replace(/×/g, 'x').replace(/\s+/g, '');
+    if (!cleaned || cleaned.length > 64) return null;
+    if (!/^\d{1,2}x\d{1,2}([+/|]\d{1,2}x\d{1,2})*$/.test(cleaned)) return null;
+    let tokens = 0;
+    let total = 0;
+    for (const part of cleaned.split(/[+/|]/)) {
+      const [w, h] = part.split('x').map(Number);
+      if (!Number.isInteger(w) || !Number.isInteger(h) || w < 1 || w > 12 || h < 1 || h > 12) return null;
+      tokens += 1;
+      total += w * h;
+      if (tokens > 8 || total > 160) return null;
+    }
+    if (total < 1) return null;
+    return cleaned;
+  }
+
+  function layoutFromTotalCells(total, modelName) {
+    const t = Math.max(1, Math.min(160, Math.round(Number(total) || 0)));
+    if (t === 16 && !/电摩|摩托|机车|踏板|轻骑/.test(String(modelName || ''))) return '4x4';
+    if (VEHICLE_TOTAL_PRESETS[t]) return VEHICLE_TOTAL_PRESETS[t];
+    let best = null;
+    for (let w = Math.min(10, t); w >= 2; w--) {
+      if (t % w === 0) {
+        const h = t / w;
+        if (h >= 1 && h <= 10) {
+          const diff = Math.abs(w - h);
+          if (!best || diff < best.diff) best = { dsl: `${w}x${h}`, diff };
+        }
+      }
+    }
+    if (best) return best.dsl;
+    const halfA = Math.min(100, Math.ceil(t / 2));
+    const halfB = t - halfA;
+    if (halfB > 0 && halfB <= 100) {
+      const a = halfA <= 10 ? `${halfA}x1` : layoutFromTotalCells(halfA, '');
+      const b = halfB <= 10 ? `${halfB}x1` : layoutFromTotalCells(halfB, '');
+      const merged = `${a}|${b}`;
+      if (validateVehicleDsl(merged)) return merged;
+    }
+    const cols = Math.max(1, Math.min(10, Math.round(Math.sqrt(t))));
+    const rows = Math.floor(t / cols);
+    const rem = t - cols * rows;
+    if (rem > 0 && rows >= 1 && cols <= 10 && rows <= 10 && rem <= 10) return `${cols}x${rows}|${rem}x1`;
+    return `${Math.min(12, Math.max(1, cols))}x${Math.min(12, Math.max(1, Math.ceil(t / Math.max(1, cols))))}`;
+  }
+
+  function getCachedVehicleLayout(dsl) {
+    if (!dsl) return null;
+    if (_vehicleLayoutCache.has(dsl)) return _vehicleLayoutCache.get(dsl);
+    const lay = parseLayout(dsl, 'v');
+    if (_vehicleLayoutCache.size > 64) _vehicleLayoutCache.clear();
+    _vehicleLayoutCache.set(dsl, lay);
+    return lay;
+  }
+
+  function resolveVehicleSpec(model, rawDsl, rawTotal) {
+    const m = model == null ? '' : String(model).trim();
+    if (!m || m === '无') return { hasVehicle: false, dsl: '', total: 0, layout: null };
+    let dsl = validateVehicleDsl(rawDsl);
+    if (!dsl) {
+      const numTotal = Number(rawTotal);
+      if (rawTotal !== '' && rawTotal !== null && rawTotal !== undefined && Number.isFinite(numTotal) && numTotal >= 1) {
+        dsl = layoutFromTotalCells(Math.min(160, Math.round(numTotal)), m);
+      } else {
+        const hit = VEHICLE_LAYOUT_RULES.find(([re]) => re.test(m));
+        dsl = hit ? hit[1] : '4x4';
+      }
+    }
+    const layout = getCachedVehicleLayout(dsl);
+    return { hasVehicle: true, dsl, total: layout ? layout.total : 0, layout };
+  }
+  NS.resolveVehicleSpec = resolveVehicleSpec;
+
   NS.containerLayout = function containerLayout(state, container) {
     const p = state && state.Player;
     if (!p) return null;
@@ -611,8 +716,9 @@ __feDone["fe2049_core.js"]=__feRun;
     if (container === '战术背包') return p.装备 && p.装备.背包 ? BAGS[p.装备.背包] || null : null;
     if (container === '腰封腿包') return POCKETS;
     if (container === '载具货箱') {
-      const lv = Math.max(0, Math.min(3, Number(state.BlackSite && state.BlackSite.facilities && state.BlackSite.facilities.bay_logistics && state.BlackSite.facilities.bay_logistics.level) || 0));
-      return TRUNK_LAYOUTS[lv] || VEHICLE_TRUNK;
+      const veh = p.财务与保障 && p.财务与保障.载具;
+      if (!veh) return null;
+      return resolveVehicleSpec(veh.型号, veh.容量布局, veh.总容量).layout;
     }
     if (container === '安全屋储物') {
       const lv = Math.max(0, Math.min(3, Number(state.BlackSite && state.BlackSite.facilities && state.BlackSite.facilities.vault_stash && state.BlackSite.facilities.vault_stash.level) || 0));
@@ -934,11 +1040,14 @@ __feDone["fe2049_core.js"]=__feRun;
     const curNode = curCode || curNodeFull.split(' ')[0];
     const veh = s && s.Player && s.Player.财务与保障 && s.Player.财务与保障.载具;
     const model = veh && veh.型号 ? String(veh.型号).trim() : '';
-    const hasVehicle = !!(veh && model && model !== '无');
+    const spec = resolveVehicleSpec(model, veh && veh.容量布局, veh && veh.总容量);
+    const hasVehicle = spec.hasVehicle;
     if (!hasVehicle) {
       return {
         hasVehicle: false,
         model: '',
+        layoutDsl: '',
+        totalCells: 0,
         parkedNode: '',
         curNode,
         sameNode: false,
@@ -979,7 +1088,7 @@ __feDone["fe2049_core.js"]=__feRun;
       : sameNode
         ? `载具停放在${parkedLabel}，但人物已远离车旁进入室内/目标区，无法直接存取货箱`
         : `载具停放在${parkedLabel || '其他地点'}，不在当前位置（${curLabel || '未知'}），无法存取货箱`;
-    return { hasVehicle, model, parkedNode, curNode, sameNode, atVehicle, distanceState, reason };
+    return { hasVehicle, model, layoutDsl: spec.dsl, totalCells: spec.total, parkedNode, curNode, sameNode, atVehicle, distanceState, reason };
   };
 
   NS.setVehicleProximity = function setVehicleProximity(stateOrNull, distanceState, parkedNode) {
@@ -1649,7 +1758,7 @@ __feDone["fe2049_core.js"]=__feRun;
           街头恶名: 6,
           白十字保单: { 档位: '基础后送档', 生效中: true, 到期日: '2049-04-21' },
           安全屋: { 档位: '海鸥公寓 402 单间', 节点ID: 'L30' },
-          载具: { 型号: '改装防弹静音电摩', 当前停放节点: 'L26', 人物在旁: true, 距离态: '车旁', 停放备注: '' }
+          载具: { 型号: '改装防弹静音电摩', 容量布局: DEFAULT_MOTO_LAYOUT_DSL, 总容量: 16, 当前停放节点: 'L26', 人物在旁: true, 距离态: '车旁', 停放备注: '' }
         }
       },
       Inventory: {
@@ -1808,7 +1917,7 @@ __feDone["fe2049_core.js"]=__feRun;
           街头恶名: 0,
           白十字保单: { 档位: '无', 生效中: false, 到期日: '' },
           安全屋: { 档位: '海鸥公寓 402 单间', 节点ID: 'L30' },
-          载具: { 型号: '改装防弹静音电摩', 当前停放节点: 'L26', 人物在旁: true, 距离态: '车旁', 停放备注: '' }
+          载具: { 型号: '改装防弹静音电摩', 容量布局: DEFAULT_MOTO_LAYOUT_DSL, 总容量: 16, 当前停放节点: 'L26', 人物在旁: true, 距离态: '车旁', 停放备注: '' }
         }
       },
       Inventory: {
@@ -2123,11 +2232,15 @@ __feDone["fe2049_core.js"]=__feRun;
     if (Object.prototype.hasOwnProperty.call(lo, 'vehicleModel')) {
       const vmStr = lo.vehicleModel == null ? '' : cleanOpeningText(lo.vehicleModel);
       if (!vmStr || vmStr === '无') {
-        s.Player.财务与保障.载具 = { 型号: '', 当前停放节点: '', 人物在旁: false, 距离态: '无载具', 停放备注: '' };
+        s.Player.财务与保障.载具 = { 型号: '无', 容量布局: '', 总容量: 0, 当前停放节点: '', 人物在旁: false, 距离态: '无载具', 停放备注: '' };
       } else {
-        s.Player.财务与保障.载具 = { 型号: vmStr, 当前停放节点: startNodeCode || 'L26', 人物在旁: true, 距离态: '车旁', 停放备注: '' };
+        const vs = resolveVehicleSpec(vmStr, lo.vehicleLayout, lo.vehicleCapacity);
+        s.Player.财务与保障.载具 = { 型号: vmStr, 容量布局: vs.dsl, 总容量: vs.total, 当前停放节点: startNodeCode || 'L26', 人物在旁: true, 距离态: '车旁', 停放备注: '' };
       }
     } else if (startNodeCode && s.Player.财务与保障.载具) {
+      const vs = resolveVehicleSpec(s.Player.财务与保障.载具.型号, s.Player.财务与保障.载具.容量布局, s.Player.财务与保障.载具.总容量);
+      s.Player.财务与保障.载具.容量布局 = vs.dsl;
+      s.Player.财务与保障.载具.总容量 = vs.total;
       s.Player.财务与保障.载具.当前停放节点 = startNodeCode;
       s.Player.财务与保障.载具.人物在旁 = true;
       s.Player.财务与保障.载具.距离态 = '车旁';
@@ -2908,6 +3021,153 @@ __feDone["fe2049_core.js"]=__feRun;
 
    
   NS.isSignatureWeapon = w => !!(w && (w.sigCode || /「[^」]+」/.test(String(w.name || ''))));
+  function reconcileVehicleCargo(state) {
+    if (!state || !state.Inventory) return { movedItems: 0, movedWeapons: 0, pendingItems: 0 };
+    const veh = state.Player && state.Player.财务与保障 && state.Player.财务与保障.载具;
+    const spec = resolveVehicleSpec(veh && veh.型号, veh && veh.容量布局, veh && veh.总容量);
+    const items = Array.isArray(state.Inventory.Items) ? state.Inventory.Items : [];
+    const weapons = Array.isArray(state.Inventory.Weapons) ? state.Inventory.Weapons : [];
+    const trunkItems = items.filter(it => it && it.container === '载具货箱');
+    const trunkGridWeapons = weapons.filter(w => w && w.位置 === '载具货箱' && w.槽位 === '格位');
+    const trunkRackWeapons = weapons.filter(w => w && w.位置 === '载具货箱' && w.槽位 !== '格位');
+    if (!trunkItems.length && !trunkGridWeapons.length && !trunkRackWeapons.length) {
+      return { movedItems: 0, movedWeapons: 0, pendingItems: 0 };
+    }
+    let movedItems = 0, movedWeapons = 0, pendingItems = 0;
+    const nowMin = (state.World && state.World.绝对时间 && Number(state.World.绝对时间.累计分钟)) || 0;
+    const findOverflowSlot = (baseW, baseH, ignoreKey, isWeapon) => {
+      const candidates = isWeapon ? ['战术背包', '安全屋储物', '组织或公司库'] : CARRY.concat(['安全屋储物', '组织或公司库']);
+      for (const c of candidates) {
+        if (!NS.containerLayout(state, c)) continue;
+        const sl = NS.findSlot(state, c, baseW, baseH, ignoreKey);
+        if (sl) return Object.assign({ container: c }, sl);
+      }
+      return null;
+    };
+    const pushPending = (it) => {
+      state.Economy = state.Economy || {};
+      state.Economy.pendingPickups = Array.isArray(state.Economy.pendingPickups) ? state.Economy.pendingPickups : [];
+      const row = {
+        pickupId: 'pk_veh_' + (it.uid || Math.random().toString(36).slice(2, 8)),
+        id: it.id,
+        qty: Math.max(1, Number(it.qty) || 1),
+        reason: '更换或脱离载具货箱暂存',
+        at: nowMin
+      };
+      if (it.dur !== undefined && it.dur !== null) row.dur = it.dur;
+      if (it.durMax !== undefined && it.durMax !== null) row.durMax = it.durMax;
+      state.Economy.pendingPickups.push(row);
+      pendingItems += 1;
+    };
+
+    if (!spec.hasVehicle || !spec.layout) {
+      const keepItems = [];
+      for (const it of items) {
+        if (!it || it.container !== '载具货箱') { keepItems.push(it); continue; }
+        const def = ITEM_DB[it.id] || { w: it.w || 1, h: it.h || 1 };
+        const sl = findOverflowSlot(def.w || it.w || 1, def.h || it.h || 1, it.uid, false);
+        if (sl) {
+          Object.assign(it, { container: sl.container, pouch: sl.pouch, x: sl.x, y: sl.y, w: sl.w, h: sl.h, rot: sl.rot });
+          keepItems.push(it);
+          movedItems += 1;
+        } else {
+          pushPending(it);
+        }
+      }
+      state.Inventory.Items = keepItems;
+      for (const w of trunkGridWeapons.concat(trunkRackWeapons)) {
+        const fp = typeof NS.weaponFootprint === 'function' ? NS.weaponFootprint(w) : { w: w.w || 4, h: w.h || 2 };
+        const sl = findOverflowSlot(fp.w || 4, fp.h || 2, w.wId, true);
+        if (sl) {
+          w.位置 = sl.container; w.槽位 = '格位'; w.pouch = sl.pouch; w.x = sl.x; w.y = sl.y; w.w = sl.w; w.h = sl.h; w.rot = sl.rot;
+        } else {
+          w.位置 = '安全屋储物'; w.槽位 = '枪架'; delete w.pouch; delete w.x; delete w.y; delete w.rot;
+        }
+        movedWeapons += 1;
+      }
+      return { movedItems, movedWeapons, pendingItems };
+    }
+
+    const lay = spec.layout;
+    const validPouch = new Map(lay.pouches.map(p => [p.id, p]));
+    const occByPouch = new Map();
+    const markOcc = (pid, x, y, w, h) => {
+      const p = validPouch.get(pid);
+      if (!p || x < 0 || y < 0 || x + w > p.w || y + h > p.h) return false;
+      let g = occByPouch.get(pid);
+      if (!g) { g = Array.from({ length: p.h }, () => Array(p.w).fill(0)); occByPouch.set(pid, g); }
+      for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) if (g[y + dy][x + dx]) return false;
+      for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) g[y + dy][x + dx] = 1;
+      return true;
+    };
+    const needRepackItems = [];
+    const needRepackWeapons = [];
+    for (const it of trunkItems) {
+      const w = Math.max(1, Number(it.w) || 1);
+      const h = Math.max(1, Number(it.h) || 1);
+      if (!it.pouch || !markOcc(it.pouch, Number(it.x) || 0, Number(it.y) || 0, w, h)) {
+        needRepackItems.push(it);
+      }
+    }
+    for (const wp of trunkGridWeapons) {
+      const fp = typeof NS.weaponFootprint === 'function' ? NS.weaponFootprint(wp) : { w: wp.w || 4, h: wp.h || 2 };
+      const w = Math.max(1, Number(wp.w) || fp.w || 4);
+      const h = Math.max(1, Number(wp.h) || fp.h || 2);
+      if (!wp.pouch || !markOcc(wp.pouch, Number(wp.x) || 0, Number(wp.y) || 0, w, h)) {
+        needRepackWeapons.push(wp);
+      }
+    }
+    if (!needRepackItems.length && !needRepackWeapons.length) {
+      return { movedItems: 0, movedWeapons: 0, pendingItems: 0 };
+    }
+    for (const it of needRepackItems) { delete it.pouch; delete it.x; delete it.y; }
+    for (const wp of needRepackWeapons) { delete wp.pouch; delete wp.x; delete wp.y; }
+    needRepackWeapons.sort((a, b) => {
+      const fa = typeof NS.weaponFootprint === 'function' ? NS.weaponFootprint(a) : { w: 4, h: 2 };
+      const fb = typeof NS.weaponFootprint === 'function' ? NS.weaponFootprint(b) : { w: 4, h: 2 };
+      return (fb.w * fb.h) - (fa.w * fa.h);
+    });
+    for (const wp of needRepackWeapons) {
+      const fp = typeof NS.weaponFootprint === 'function' ? NS.weaponFootprint(wp) : { w: 4, h: 2 };
+      const sl = NS.findSlot(state, '载具货箱', fp.w || 4, fp.h || 2, wp.wId);
+      if (sl) {
+        wp.pouch = sl.pouch; wp.x = sl.x; wp.y = sl.y; wp.w = sl.w; wp.h = sl.h; wp.rot = sl.rot;
+      } else {
+        const ov = findOverflowSlot(fp.w || 4, fp.h || 2, wp.wId, true);
+        if (ov) {
+          wp.位置 = ov.container; wp.槽位 = '格位'; wp.pouch = ov.pouch; wp.x = ov.x; wp.y = ov.y; wp.w = ov.w; wp.h = ov.h; wp.rot = ov.rot;
+        } else {
+          wp.位置 = '安全屋储物'; wp.槽位 = '枪架'; delete wp.pouch; delete wp.x; delete wp.y; delete wp.rot;
+        }
+        movedWeapons += 1;
+      }
+    }
+    needRepackItems.sort((a, b) => ((b.w || 1) * (b.h || 1)) - ((a.w || 1) * (a.h || 1)));
+    const droppedUids = new Set();
+    for (const it of needRepackItems) {
+      const def = ITEM_DB[it.id] || { w: it.w || 1, h: it.h || 1 };
+      const bw = def.w || it.w || 1, bh = def.h || it.h || 1;
+      const sl = NS.findSlot(state, '载具货箱', bw, bh, it.uid);
+      if (sl) {
+        Object.assign(it, { pouch: sl.pouch, x: sl.x, y: sl.y, w: sl.w, h: sl.h, rot: sl.rot });
+      } else {
+        const ov = findOverflowSlot(bw, bh, it.uid, false);
+        if (ov) {
+          Object.assign(it, { container: ov.container, pouch: ov.pouch, x: ov.x, y: ov.y, w: ov.w, h: ov.h, rot: ov.rot });
+          movedItems += 1;
+        } else {
+          pushPending(it);
+          droppedUids.add(it.uid);
+        }
+      }
+    }
+    if (droppedUids.size) {
+      state.Inventory.Items = state.Inventory.Items.filter(it => !it || !droppedUids.has(it.uid));
+    }
+    return { movedItems, movedWeapons, pendingItems };
+  }
+  NS.reconcileVehicleCargo = reconcileVehicleCargo;
+
   NS.normalizeState = function normalizeState(s) {
     if (!s || !s.Player || !s.Inventory) return s;
     const nowMin = (s.World && s.World.绝对时间 && Number.isFinite(+s.World.绝对时间.累计分钟)) ? +s.World.绝对时间.累计分钟 : 149615;
@@ -2942,9 +3202,15 @@ __feDone["fe2049_core.js"]=__feRun;
       const veh = s.Player.财务与保障.载具;
       if (veh.停放备注 === undefined || veh.停放备注 === null) veh.停放备注 = '';
       if (!veh.型号 || veh.型号 === '无') {
+        veh.型号 = '无';
+        veh.容量布局 = '';
+        veh.总容量 = 0;
         veh.距离态 = '无载具';
         veh.人物在旁 = false;
       } else {
+        const spec = resolveVehicleSpec(veh.型号, veh.容量布局, veh.总容量);
+        veh.容量布局 = spec.dsl;
+        veh.总容量 = spec.total;
         if (veh.人物在旁 === undefined || veh.人物在旁 === null) veh.人物在旁 = (veh.距离态 !== '同节点远离' && veh.距离态 !== '异地');
         const curRaw = String((s.FieldState && s.FieldState.所在节点) || '');
         const parkedRaw = String(veh.当前停放节点 || '');
@@ -2964,6 +3230,7 @@ __feDone["fe2049_core.js"]=__feRun;
           veh.人物在旁 = true;
         }
       }
+      reconcileVehicleCargo(s);
     }
 
     s.Career = s.Career || { 当前态: '独身单兵', 编内档案: {}, 退隐与托管: { 托管中公司: null, 叛逃通缉记录: [] } };
@@ -3318,7 +3585,7 @@ __feDone["fe2049_core.js"]=__feRun;
       街头恶名: 0,
       白十字保单: { 档位: '无', 生效中: false, 到期日: '' },
       安全屋: { 档位: '无', 节点ID: '' },
-      载具: { 型号: '无', 当前停放节点: '', 人物在旁: false, 距离态: '无载具', 停放备注: '' }
+      载具: { 型号: '无', 容量布局: '', 总容量: 0, 当前停放节点: '', 人物在旁: false, 距离态: '无载具', 停放备注: '' }
     };
     s.Inventory = { Collection: [], Weapons: [], Items: [] };
     s.RuntimeOps.开局已完成 = false;
@@ -6059,24 +6326,38 @@ __feDone["fe2049_core.js"]=__feRun;
       const m = nv.型号.trim();
       if (m === '无' || m === '') {
         out.型号 = '无';
+        out.容量布局 = '';
+        out.总容量 = 0;
         out.当前停放节点 = '';
         out.人物在旁 = false;
-        out.距离态 = '异地';
+        out.距离态 = '无载具';
         if (typeof nv.停放备注 === 'string' && nv.停放备注.length <= 120) out.停放备注 = nv.停放备注;
         next.Player.财务与保障 ||= {};
         next.Player.财务与保障.载具 = out;
-        record(next,{ok:true,msg:'载具已注销或移除。'},{turn:audit.id,op:'购车',source:'对话'});
+        const rc = typeof NS.reconcileVehicleCargo === 'function' ? NS.reconcileVehicleCargo(next) : null;
+        const ovTxt = rc && (rc.movedItems || rc.movedWeapons || rc.pendingItems)
+          ? `（货箱原有 ${rc.movedItems + rc.pendingItems} 件物品、${rc.movedWeapons} 支枪械已安全转移或暂存待领区）`
+          : '';
+        record(next,{ok:true,msg:`载具已注销或离车放弃。${ovTxt}`},{turn:audit.id,op:'载具',source:'对话'});
         return;
       } else if (m.length <= 48) {
+         
+         
         const fin = next.Player.财务与保障;
         const remSpent = Math.max(0, (cashBudget?.spent || 0) - (cashBudget?.used || 0));
+        let paidNote = '';
         if (remSpent > 0 && (fin.个人现金SDU || 0) >= remSpent) {
           fin.个人现金SDU -= remSpent;
           cashBudget.used += remSpent;
           clearBlocked(audit, 'Player.财务与保障.个人现金SDU');
+          paidNote = `，支付 ${remSpent} SDU`;
         }
-        else { next.Player.财务与保障.载具=clone(pv);record(next,{ok:false,msg:'载具未登记：缺少有效购置扣款'},{turn:audit.id,op:'购车',source:'对话'});return; }
         out.型号 = m;
+        const spec = typeof NS.resolveVehicleSpec === 'function'
+          ? NS.resolveVehicleSpec(m, nv.容量布局, nv.总容量)
+          : { dsl: '4x4', total: 16 };
+        out.容量布局 = spec.dsl;
+        out.总容量 = spec.total;
         const prevNoVeh = !pv.型号 || pv.型号 === '无';
         const rawNode = String(next.FieldState?.所在节点 || '');
         const parkedChanged = typeof nv.当前停放节点 === 'string' && nv.当前停放节点.trim() && nv.当前停放节点.trim() !== String(pv.当前停放节点 || '').trim();
@@ -6094,15 +6375,35 @@ __feDone["fe2049_core.js"]=__feRun;
         if (typeof nv.停放备注 === 'string' && nv.停放备注.length <= 120) out.停放备注 = nv.停放备注;
         next.Player.财务与保障 ||= {};
         next.Player.财务与保障.载具 = out;
-        record(next,{ok:true,msg:`已启用新载具「${m}」，停放于 ${parked || '当前地点'}。`},{turn:audit.id,op:'购车',source:'对话'});
+        const rc = typeof NS.reconcileVehicleCargo === 'function' ? NS.reconcileVehicleCargo(next) : null;
+        const ovTxt = rc && (rc.movedItems || rc.movedWeapons || rc.pendingItems)
+          ? `；原货箱溢出 ${rc.movedItems + rc.pendingItems} 件物品、${rc.movedWeapons} 支枪械已安全转移或暂存待领区`
+          : '';
+        record(next,{ok:true,msg:`已认定当前载具「${m}」（货箱 ${out.容量布局}，共 ${out.总容量} 格），停放于 ${parked || '当前地点'}${paidNote}${ovTxt}。`},{turn:audit.id,op:'载具',source:'对话'});
         return;
       }
     }
     if (pv.型号 && pv.型号 !== '无') {
+      let layoutChanged = false;
       if (nv) {
         for (const k of ['当前停放节点', '停放备注']) if (typeof nv[k] === 'string' && nv[k].length <= 120) out[k] = nv[k];
         if (typeof nv.人物在旁 === 'boolean') out.人物在旁 = nv.人物在旁;
         if (DISTANCE.includes(nv.距离态)) out.距离态 = nv.距离态;
+        const dslChanged = typeof nv.容量布局 === 'string' && nv.容量布局.trim() !== String(pv.容量布局 || '').trim();
+        const totalChanged = nv.总容量 != null && Number.isFinite(Number(nv.总容量)) && Math.round(Number(nv.总容量)) !== Number(pv.总容量);
+        if (!combat && (dslChanged || totalChanged) && typeof NS.resolveVehicleSpec === 'function') {
+          const spec = NS.resolveVehicleSpec(out.型号, dslChanged ? nv.容量布局 : (totalChanged ? '' : pv.容量布局), totalChanged ? nv.总容量 : pv.总容量);
+          if (spec.dsl !== out.容量布局 || spec.total !== out.总容量) {
+            out.容量布局 = spec.dsl;
+            out.总容量 = spec.total;
+            layoutChanged = true;
+          }
+        }
+      }
+      if (!out.容量布局 && typeof NS.resolveVehicleSpec === 'function') {
+        const spec = NS.resolveVehicleSpec(out.型号, pv.容量布局, pv.总容量);
+        out.容量布局 = spec.dsl;
+        out.总容量 = spec.total;
       }
       const prevLoc = locationKey(prev);
       const nextLoc = locationKey(next);
@@ -6113,6 +6414,10 @@ __feDone["fe2049_core.js"]=__feRun;
         out.人物在旁 = true;
         out.距离态 = '车旁';
       }
+      next.Player.财务与保障 ||= {};
+      next.Player.财务与保障.载具 = out;
+      if (layoutChanged && typeof NS.reconcileVehicleCargo === 'function') NS.reconcileVehicleCargo(next);
+      return;
     }
     next.Player.财务与保障 ||= {};
     next.Player.财务与保障.载具 = out;
@@ -6534,12 +6839,16 @@ __feDone["fe2049_core.js"]=__feRun;
       const tier=short(q.档位)||short(q.型号)||key;
       if(!tier)throw Error('缺少档位或型号');
       const amount=op==='投保'?insurancePrice(tier,s):toInt(q.金额);
-      if(!Number.isSafeInteger(amount)||amount<0||(!amount&&op!=='投保')||amount>money(s))throw Error('缺少单项成交价或资金不足');
+      if(!Number.isSafeInteger(amount)||amount<0||(!amount&&op==='租房')||amount>money(s))throw Error('缺少单项成交价或资金不足');
       if(op==='租房')fin.安全屋={档位:tier,节点ID:short(q.节点ID)||loc};
-      if(op==='购车')fin.载具={...fin.载具,型号:tier,当前停放节点:loc,人物在旁:true,距离态:'车旁',停放备注:short(q.停放备注)||''};
+      if(op==='购车'){
+        const spec=typeof NS.resolveVehicleSpec==='function'?NS.resolveVehicleSpec(tier,q.容量布局,q.总容量):{dsl:'4x4',total:16};
+        fin.载具={...fin.载具,型号:tier,容量布局:spec.dsl,总容量:spec.total,当前停放节点:loc,人物在旁:true,距离态:'车旁',停放备注:short(q.停放备注)||''};
+        if(typeof NS.reconcileVehicleCargo==='function')NS.reconcileVehicleCargo(s);
+      }
       if(op==='投保')fin.白十字保单={档位:tier,生效中:true,到期日:addDaysYmd(s.World.绝对时间,7)};
       fin.个人现金SDU-=amount;
-      return ok(tier+' 已办理，支付 '+amount+' SDU');
+      return ok(tier+(op==='购车'?' 已启用（货箱 '+fin.载具.容量布局+' / '+fin.载具.总容量+'格）':' 已办理')+(amount>0?'，支付 '+amount+' SDU':'（无偿认领/赠予）'));
     }
     if(op==='购买'||op==='出售') {
       const tr=NS.rx?.trade;
@@ -7041,17 +7350,13 @@ __feDone["fe2049_core.js"]=__feRun;
      
     if(!explicit('投保'))settleInsurance(next, prev, wantIns, cashBudget, combat, audit, safeChanged || vehChanged);
     else next.Player.财务与保障.白十字保单=clone(prev.Player.财务与保障.白十字保单);
-    if((safeChanged||vehChanged)&&cashBudget.spent>0){
+    if(safeChanged&&cashBudget.spent>0){
       const other=clone(next);
       const before=money(other);
       for(const q of [...(order?.requests||[]),...cmds.filter(q=>q&&!order?.requests.some(p=>p.操作===q.操作&&p.编号===q.编号))]){
         if(['购买','收支','军需直购','易货','批发','后勤'].includes(q.操作))transact(other,q,id,{preview:true});
       }
       cashBudget.used+=Math.max(0,before-money(other));
-      if(safeChanged&&vehChanged&&!explicit('租房')&&!explicit('购车')){
-        cashBudget.used=cashBudget.spent;
-        record(next,{ok:false,msg:'租房和购车请逐项列明金额，未按总价重复扣款'},{turn:id});
-      }
     }
     if(!explicit('租房'))settleSafehouse(next, prev, wantSafe, cashBudget, combat, audit);
     else finance(next).安全屋=clone(finance(prev).安全屋);
@@ -7361,4 +7666,4 @@ __feDone["fe2049_core.js"]=__feRun;
 
 }
 }
-export const bundle="fe2049_core.js";export const bundleVer="ce5198d05d";
+export const bundle="fe2049_core.js";export const bundleVer="4e1c311769";

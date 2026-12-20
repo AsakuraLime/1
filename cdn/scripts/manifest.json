@@ -1,15 +1,20 @@
 {
   "name": "断弦海峡",
-  "version": "3.2.1",
-  "builtAt": "2026-12-20T21:44:21.516Z",
+  "version": "3.2.2",
+  "builtAt": "2026-12-20T22:27:17.809Z",
   "repo": "AsakuraLime/1",
-  "ref": "v3.2.1",
+  "ref": "v3.2.2",
   "path": "cdn/scripts",
+  "notes": [
+    "载具解绑为当前乘用状态，AI/MVU 可自由认定全岛合理交通工具并按物理性质分配储物格（自行车 2x2|2x2=8、电摩 2x4|2x4=16、轿车 8x6=48 等）",
+    "换乘更小载具或弃车时，溢出物品与枪械自动安全转移或暂存待领区，不丢物不越界",
+    "终端新增打开自动检查更新（无更新不弹，有新版本弹窗确认）、顶部与设置页手动「检查更新」按钮，支持一键拉取替换酒馆世界书并热切换最新远程脚本"
+  ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v3.2.1/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v3.2.1/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v3.2.1/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v3.2.1/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v3.2.2/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v3.2.2/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v3.2.2/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v3.2.2/cdn/scripts/"
   ],
   "bundles": [
     {
@@ -19,9 +24,9 @@
         "01_game.js",
         "mvu_turn.js"
       ],
-      "bytes": 638068,
-      "sha256": "a394a32e8dd5997ab9b615ae2b6649b4932cca2ad4a9eaa1e509b312012f6b84",
-      "ver": "ce5198d05d"
+      "bytes": 652935,
+      "sha256": "4e90b9581b660b869337740c2f7389d0fc68a65d5a9d94152dfce438b72cd43e",
+      "ver": "4e1c311769"
     },
     {
       "name": "fe2049_armory.js",
@@ -46,9 +51,18 @@
         "12_floor_mount_and_stream.js",
         "05_floating_terminal_widget.js"
       ],
-      "bytes": 2043795,
-      "sha256": "34e27cd4cfc0544aff761d8ba373d4c297e9a30cbe7d0f089309ed0d8edb653b",
-      "ver": "6f2aaf268d"
+      "bytes": 2070358,
+      "sha256": "5cbb5670383373565caf6e0990cbcfa4418456e7c0fe169df91b88040697fb9b",
+      "ver": "a0bc771177"
     }
-  ]
+  ],
+  "worldbook": {
+    "name": "断弦海峡 全境世界书",
+    "version": "3.2.2",
+    "path": "cdn/worldbook/fe2049_worldbook.json",
+    "entriesCount": 982,
+    "bytes": 3321198,
+    "sha256": "fd9640e0584e1dfb4484b1dbdc12de2dd38ec5960c12ddfcbe9ea5a82c2b8cf1",
+    "ver": "fd9640e058"
+  }
 }
