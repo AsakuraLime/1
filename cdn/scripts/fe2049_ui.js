@@ -3630,6 +3630,8 @@ __feDone["fe2049_ui.js"]=__feRun;
   }
 
    
+  let _internalApiInFlight = 0;
+  NS.isInternalApiRunning = () => _internalApiInFlight > 0;
   (function bindHostGuards() {
     try {
       const eventOn = host('eventOn');
@@ -3639,7 +3641,10 @@ __feDone["fe2049_ui.js"]=__feRun;
       NS._unsubs_09 = [];
       if (eventOn && te) {
         [te.CHAT_CHANGED, te.MESSAGE_SWIPED, te.MESSAGE_DELETED].filter(Boolean).forEach(evName => {
-          const h = () => { bumpSerial(); };
+          const h = () => {
+            bumpSerial();
+            if (typeof net === 'object' && net) net.loading = null;
+          };
           eventOn(evName, h);
           if (eventOff) NS._unsubs_09.push(() => eventOff(evName, h));
         });
@@ -3773,7 +3778,23 @@ __feDone["fe2049_ui.js"]=__feRun;
       with_depth_entries: false,
       should_stream: false
     };
-    return withTimeout(Promise.resolve(gr(cfg)).then(t => String(t || '')), timeoutMs);
+    _internalApiInFlight += 1;
+    let released = false;
+    const releaseInternal = () => {
+      if (released) return;
+      released = true;
+      _internalApiInFlight = Math.max(0, _internalApiInFlight - 1);
+    };
+    let rawPromise;
+    try {
+      rawPromise = Promise.resolve(gr(cfg)).then(t => String(t || ''));
+    } catch (syncErr) {
+      releaseInternal();
+      return Promise.reject(syncErr);
+    }
+    const p = withTimeout(rawPromise, timeoutMs);
+    p.then(releaseInternal, releaseInternal);
+    return p;
   };
 
   NS.apiAvailable = function () {
@@ -8249,7 +8270,110 @@ __feDone["fe2049_ui.js"]=__feRun;
 
   function buildBlackMarketCatalogSample(s) {
     const all = getExchangeCatalog(s, { channel: 'black_buy', includeOverrides: true });
-    return all.filter(x => x.kind !== 'attachment').slice(0, 60);
+    const prefCats = ['weapons', 'ammo', 'meds', 'keys', 'armor', 'attachments', 'collectibles', 'rigs_bags', 'materials', 'throwables'];
+    const buckets = {};
+    prefCats.forEach(c => { buckets[c] = []; });
+    all.forEach(it => {
+      if (!it || !it.id) return;
+      const cat = it.category || 'materials';
+      if (!buckets[cat]) buckets[cat] = [];
+      buckets[cat].push(it);
+    });
+     
+    if (Array.isArray(buckets.attachments)) {
+      buckets.attachments.sort((a, b) => (Number(b.basePrice) || 0) - (Number(a.basePrice) || 0));
+    }
+    const out = [];
+    const seen = new Set();
+    let round = 0;
+    let added = true;
+    while (out.length < 60 && added) {
+      added = false;
+      for (let i = 0; i < prefCats.length && out.length < 60; i++) {
+        const list = buckets[prefCats[i]] || [];
+        if (round < list.length) {
+          const it = list[round];
+          if (it && !seen.has(it.id)) {
+            seen.add(it.id);
+            out.push(it);
+            added = true;
+          }
+        }
+      }
+      round += 1;
+    }
+    return out;
+  }
+
+  function buildBlackMarketSkuIndex(s) {
+    const catalog = getExchangeCatalog(s, { channel: 'black_buy', includeOverrides: true });
+    const byExact = new Map();
+    const byLower = new Map();
+    const byName = new Map();
+    const put = (key, entry) => {
+      if (!key) return;
+      const k = String(key).trim();
+      if (!k) return;
+      if (!byExact.has(k)) byExact.set(k, entry);
+      const kl = k.toLowerCase();
+      if (!byLower.has(kl)) byLower.set(kl, entry);
+    };
+    catalog.forEach(it => {
+      if (!it || !it.id) return;
+      put(it.id, it);
+      if (it.rawId) put(it.rawId, it);
+      if (it.id.startsWith('WEAPON:')) put(it.id.slice(7), it);
+      else if (it.id.startsWith('SIG:')) put(it.id.slice(4), it);
+      else if (it.id.startsWith('ATT:')) put(it.id.slice(4), it);
+      else if (it.id.startsWith('AMMO:')) put(it.id.slice(5), it);
+      if (it.partId) {
+        put(it.partId, it);
+        put('ATT:' + it.partId, it);
+      }
+      if (it.name) {
+        const nm = String(it.name).trim().toLowerCase();
+        if (nm && !byName.has(nm)) byName.set(nm, it);
+      }
+    });
+    return { catalog, byExact, byLower, byName };
+  }
+
+  function resolveBlackMarketSku(s, rawRow, idx) {
+    if (!rawRow || typeof rawRow !== 'object') return null;
+    const rawId = String(rawRow.id || rawRow.sku || rawRow.itemId || '').trim();
+    const rawName = String(rawRow.name || rawRow.名称 || rawRow.标题 || '').trim();
+    const tryLookup = val => {
+      if (!val) return null;
+      const v = String(val).trim();
+      if (idx.byExact.has(v)) return idx.byExact.get(v);
+      const vl = v.toLowerCase();
+      if (idx.byLower.has(vl)) return idx.byLower.get(vl);
+      const prefixed = ['WEAPON:' + v, 'ATT:' + v, 'AMMO:' + v, 'SIG:' + v];
+      for (let i = 0; i < prefixed.length; i++) {
+        if (idx.byExact.has(prefixed[i])) return idx.byExact.get(prefixed[i]);
+        if (idx.byLower.has(prefixed[i].toLowerCase())) return idx.byLower.get(prefixed[i].toLowerCase());
+      }
+      if (idx.byName.has(vl)) return idx.byName.get(vl);
+      return null;
+    };
+    const hit = tryLookup(rawId) || tryLookup(rawName);
+    if (hit) return hit;
+     
+    const candIds = [];
+    if (rawId) candIds.push(rawId, 'WEAPON:' + rawId, 'SIG:' + rawId, 'ATT:' + rawId, 'AMMO:' + rawId);
+    for (let i = 0; i < candIds.length; i++) {
+      const m = NS.economy && NS.economy.getItemMeta ? NS.economy.getItemMeta(candIds[i]) : null;
+      if (m && m.price > 0) {
+        const q = livePriceOf(s, m.id, 'black_buy', { includeOverrides: true });
+        return {
+          id: m.id,
+          name: m.name || m.id,
+          basePrice: m.price,
+          price: (q && q.unitPrice > 0) ? q.unitPrice : m.price
+        };
+      }
+    }
+    return null;
   }
 
    
@@ -8445,12 +8569,52 @@ __feDone["fe2049_ui.js"]=__feRun;
       return pageData;
     }
     if (norm === 'black') {
-      const DB = (NS.CATALOG && NS.CATALOG.ITEM_DB) || {};
+      if (!d || typeof d !== 'object') throw new Error('黑市返回格式无效');
       const gate = canTradeBlackMarket(s);
-      d.货架 = (Array.isArray(d.货架) ? d.货架 : []).filter(r => r && DB[r.id] && DB[r.id].price > 0).map(r => {
-        const b = DB[r.id].price;
-        return Object.assign({}, r, { 价格: Math.round(clamp(+r.价格 || b, b * 0.5, b * 2.5)) });
-      });
+      const skuIndex = buildBlackMarketSkuIndex(s);
+      const seenIds = new Set();
+      const validShelf = [];
+      const rawShelf = Array.isArray(d.货架) ? d.货架 : [];
+      for (let i = 0; i < rawShelf.length && validShelf.length < 10; i++) {
+        const r = rawShelf[i];
+        const sku = resolveBlackMarketSku(s, r, skuIndex);
+        if (!sku || seenIds.has(sku.id)) continue;
+        const b = Math.max(1, Number(sku.price || sku.basePrice) || 1);
+        const rawRisk = scrubText(r.风险 || '中', 4);
+        const risk = /^(低|中|高)$/.test(rawRisk) ? rawRisk : '中';
+        seenIds.add(sku.id);
+        validShelf.push({
+          id: sku.id,
+          name: sku.name || sku.id,
+          价格: Math.round(clamp(+r.价格 || b, b * 0.5, b * 2.5)),
+          basePrice: Number(sku.basePrice) || b,
+          卖家: scrubText(r.卖家 || '匿名', 16) || '匿名',
+          风险: risk,
+          备注: scrubText(r.备注 || '拆机流出的现货，成色请当面核验', 48)
+        });
+      }
+       
+      if (validShelf.length < 6) {
+        const dk = NS.getDateKey ? NS.getDateKey(s) : '2049-04-14';
+        const R = rng(hash(dk + '|black_backfill'));
+        const pick = arr => arr[Math.floor(R() * arr.length)];
+        const pool = buildBlackMarketCatalogSample(s).slice().sort(() => R() - 0.5);
+        for (let i = 0; i < pool.length && validShelf.length < 6; i++) {
+          const c = pool[i];
+          if (!c || seenIds.has(c.id)) continue;
+          seenIds.add(c.id);
+          validShelf.push({
+            id: c.id,
+            name: c.name,
+            价格: c.price,
+            basePrice: c.basePrice,
+            卖家: pick(['夜枭', '旧船长', '铁锈', '黑猫', '十三号', '盐巴']),
+            风险: pick(['低', '中', '中', '高']),
+            备注: pick(['拆机流出的现货，成色请当面核验', '码头直出且数量有限，先到先得', '只接熟客现结，谢绝远程议价', '今早刚拆封的一批，售完无补'])
+          });
+        }
+      }
+      d.货架 = validShelf;
       const buy = {};
       SELL_GROUPS.forEach(g => { buy[g] = clamp(+((d.收购 || {})[g]) || 0.45, 0.25, 0.9); });
       d.收购 = buy;
@@ -8458,7 +8622,6 @@ __feDone["fe2049_ui.js"]=__feRun;
       d.atBlackMarketNode = isAtBlackMarketNode(s);
       d.locationNotice = gate.ok ? '' : gate.msg;
       d.mode = 'live';
-      if (!d.货架.length) throw new Error('没有有效货架');
       return enrichBlackData(s, d);
     }
     if (norm === 'contracts') {
@@ -8516,7 +8679,8 @@ __feDone["fe2049_ui.js"]=__feRun;
     const chatKey = getChatKey();
     const floorCount = getFloorCount();
     const token = { serial };
-    net.loading = { site: norm, token, serial };
+    net.status = '';
+    net.loading = { site: norm, token, serial, startedAt: Date.now() };
 
     const pendingEcho = SITE_ECHO_PROB[norm] != null
       ? selectEchoForSite(s, norm, { commit: false })
@@ -8546,6 +8710,7 @@ __feDone["fe2049_ui.js"]=__feRun;
         curPages[k] = { data: localRes.data, at: Date.now(), src: 'local', archived: false, windowKey: norm === 'mercury' ? getWindowKey(NS.getState()) : undefined };
       }
       savePages(curPages);
+      net.lastErrorAt = Date.now();
       net.status = `页面刷新失败，显示的是${curPages[k].src === 'api' ? '上一次' : '本地缓存'}的内容（${String((err && err.message) || err)}）。`;
       return curPages[k];
     }).then(res => {
@@ -9124,7 +9289,14 @@ __feDone["fe2049_ui.js"]=__feRun;
     const eco = NS.economy;
     if (eco && typeof eco.buyMercury === 'function') {
       const ch = norm === 'black' ? 'black_buy' : 'mercury';
-      return eco.buyMercury(null, id, count, Object.assign({ channel: ch }, opts || {}));
+      const extraOpts = {};
+      if (norm === 'black') {
+        const pg = NS.sitePage(norm);
+        const shelf = pg && pg.data && Array.isArray(pg.data.货架) ? pg.data.货架 : null;
+        const row = shelf && shelf.find(r => r && r.id === id && Number(r.价格) > 0);
+        if (row) extraOpts.shelfPrice = Number(row.价格);
+      }
+      return eco.buyMercury(null, id, count, Object.assign({ channel: ch }, extraOpts, opts || {}));
     }
 
      
@@ -10603,7 +10775,11 @@ __feDone["fe2049_ui.js"]=__feRun;
     const meta = getItemMeta(p.itemId);
     if (!meta) return { ok: false, msg: `未知商品：${p.itemId}` };
     const quote = getLivePrice(s, meta.id, channel, p.opts);
-    const totalCost = quote.unitPrice * qty;
+    const reqShelf = Number((p.opts && p.opts.shelfPrice) || p.shelfPrice);
+    const unitPrice = (channel === 'black_buy' && Number.isFinite(reqShelf) && reqShelf > 0)
+      ? Math.round(clamp(reqShelf, Math.max(1, Math.round(meta.price * 0.4)), Math.max(1, Math.round(meta.price * 2.6))))
+      : quote.unitPrice;
+    const totalCost = unitPrice * qty;
     const fin = s.Player.财务与保障;
     if (fin.个人现金SDU < totalCost) {
       return { ok: false, msg: `资金不足：需要 ${totalCost} SDU（当前 ${fin.个人现金SDU} SDU）` };
@@ -16708,6 +16884,7 @@ else window.parent.addEventListener("fe2049:access-ready", attachFloorBridge, { 
   
 
   function isStreaming() {
+    if (typeof NS.isInternalApiRunning === 'function' && NS.isInternalApiRunning()) return false;
     const ctx = getContext();
     const now = nowMs();
 
@@ -17690,7 +17867,8 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
     const ev = Object.assign({}, hostWin.tavern_events || {}, (ctx && ctx.eventTypes) || {});
 
     bindEvent(ev.GENERATION_STARTED || 'generation_started', function (type, _params, dryRun) {
-      if (dryRun === true || type === 'quiet' || type === 'impersonate') return;
+      if (dryRun === true || type === 'quiet' || type === 'impersonate' || type === 'raw') return;
+      if (typeof NS.isInternalApiRunning === 'function' && NS.isInternalApiRunning()) return;
       lastGenType = String(type || 'normal');
       setLocalGenerating(true);
       scheduleScan();
@@ -18395,7 +18573,7 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
 .in-site-bar-r{margin-left:auto;display:flex;align-items:center;gap:6px}
 .spin{font-style:normal;font-size:11px;color:var(--fe-muted);display:inline-flex;align-items:center;gap:6px}.spin:before{content:'';width:9px;height:9px;border:1.5px solid var(--fe-line-dark);border-top-color:var(--fe-mint);border-radius:50%;animation:fe-spin .8s linear infinite}
 @keyframes fe-spin{to{transform:rotate(360deg)}}
-.br-status{font-size:11.5px;color:var(--fe-yellow);margin:0 0 8px;padding:6px 9px;background:rgba(217,155,56,.08);border:1px solid rgba(217,155,56,.35)}
+.br-status{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11.5px;color:var(--fe-yellow);margin:0 0 8px;padding:6px 9px;background:rgba(217,155,56,.08);border:1px solid rgba(217,155,56,.35)}
 .br-empty{color:var(--fe-muted);font-size:12px;padding:18px 8px;text-align:center}
 
 .netdir{display:flex;flex-direction:column;gap:9px}
@@ -20605,9 +20783,14 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
     if (!sid || isContractsSite(sid)) return;
     if (!force && NS.sitePage && NS.sitePage(sid)) return;
     if (NS.openSite) {
-      NS.openSite(sid, !!force).then(() => {
-        if (!destroyed && ui.tab === 'intel' && ui.netView === 'site' && resolveSiteId(ui.site) === sid) render();
-      });
+      const p = NS.openSite(sid, !!force);
+      if (!destroyed && ui.open && ui.tab === 'intel' && ui.netView === 'site' && resolveSiteId(ui.site) === sid) {
+        render();
+      }
+      Promise.resolve(p).then(
+        () => { if (!destroyed && ui.tab === 'intel' && ui.netView === 'site' && resolveSiteId(ui.site) === sid) render(); },
+        () => { if (!destroyed && ui.tab === 'intel' && ui.netView === 'site' && resolveSiteId(ui.site) === sid) render(); }
+      );
     }
   }
 
@@ -22327,7 +22510,9 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
       const localRes = NS.net.refreshSiteLocal(s, site.id);
       pg = { data: localRes && localRes.data ? localRes.data : {}, src: 'local' };
     }
-    const status = NS.net && NS.net.status && !loading ? `<div class="br-status">${esc(NS.net.status)}</div>` : '';
+    const status = NS.net && NS.net.status && !loading
+      ? `<div class="br-status"><span>${esc(NS.net.status)}</span><button type="button" class="sp-live" data-site-refresh style="margin-left:auto;flex-shrink:0">重试刷新</button></div>`
+      : '';
     const d = (pg && pg.data) || {};
 
     let body = '';
@@ -22355,7 +22540,7 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
         <div class="sp-top-r">
           ${loading ? '<em class="spin">同步中</em>' : liveBadge}
           ${archiveBtn}
-          ${!isContractsSite(site.id) ? '<button class="sp-live" data-site-refresh>刷新实时</button>' : ''}
+          ${!isContractsSite(site.id) ? `<button class="sp-live" data-site-refresh>${loading ? '重新请求' : '刷新实时'}</button>` : ''}
         </div>
       </div>
       <div class="sp-body">${status}${body}</div>
@@ -23572,8 +23757,9 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
     } catch (_) { return false; }
   }
 
-  function render() {
+  function render(opts) {
     if (destroyed) return;
+    const passive = !!(opts && opts.passive);
     const panel = doc.getElementById('fe2049-panel'), orb = doc.getElementById('fe2049-orb');
     if (!panel || !orb) return;
     if (isForeignCardActive()) {
@@ -23595,7 +23781,7 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
       ui._dirty = true;
       return;
     }
-    if (NS.stream && typeof NS.stream.isStreaming === 'function' && NS.stream.isStreaming()) {
+    if (passive && NS.stream && typeof NS.stream.isStreaming === 'function' && NS.stream.isStreaming()) {
       ui._dirty = true;
       updateStripInPlace(panel, s);
       return;
@@ -25117,7 +25303,7 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
         updateStripInPlace(curPanel, NS.getState());
         return;
       }
-      render();
+      render({ passive: true });
     };
     if (NS.onStateChange) unsubscribeState = NS.onStateChange(stateChangeHandler);
     if (NS.stream && typeof NS.stream.onChange === 'function') {
@@ -25205,4 +25391,4 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
 
 }
 }
-export const bundle="fe2049_ui.js";export const bundleVer="21ed0bf809";
+export const bundle="fe2049_ui.js";export const bundleVer="b505578016";
