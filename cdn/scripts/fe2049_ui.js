@@ -22636,7 +22636,8 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
   }
 
    
-  const FALLBACK_VERSION = '3.2.2';
+  const FALLBACK_VERSION = '1.4';
+  const FALLBACK_EPOCH = 2;
   const FALLBACK_REPO = 'AsakuraLime/1';
   const FALLBACK_SCRIPT_PATH = 'cdn/scripts';
   const FALLBACK_WB_PATH = 'cdn/worldbook/fe2049_worldbook.json';
@@ -22644,6 +22645,7 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
   const UPD_DISMISS_KEY = 'fe2049_upd_dismissed_ver';
   const HOT_MANIFEST_KEY = 'fe2049_hot_manifest';
   const WB_VERSION_KEY = 'fe2049_wb_version';
+  const WB_EPOCH_KEY = 'fe2049_wb_epoch';
 
   const updState = {
     checking: false,
@@ -22681,12 +22683,25 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
     return 0;
   }
 
+  function fmtVer(v) {
+    return 'V' + String(v || FALLBACK_VERSION).trim().replace(/^v/i, '');
+  }
+
+  function compareRelease(aVer, aEpoch, bVer, bEpoch) {
+    const ea = Number(aEpoch) || 1;
+    const eb = Number(bEpoch) || 1;
+    if (ea !== eb) return ea > eb ? 1 : -1;
+    return compareSemver(aVer, bVer);
+  }
+
   function getActiveManifestMeta() {
     const m = hostWin.__FE2049_ACTIVE_MANIFEST__ || {};
     return {
       cardVersion: String(m.cardVersion || FALLBACK_VERSION),
+      cardEpoch: Number(m.cardEpoch) || FALLBACK_EPOCH,
       version: String(m.version || FALLBACK_VERSION),
-      ref: String(m.ref || ('v' + (m.version || FALLBACK_VERSION))),
+      epoch: Number(m.epoch) || FALLBACK_EPOCH,
+      ref: String(m.ref || ('v' + String(m.version || FALLBACK_VERSION).replace(/^v/i, ''))),
       repo: String(m.repo || FALLBACK_REPO),
       path: String(m.path || FALLBACK_SCRIPT_PATH)
     };
@@ -22694,8 +22709,22 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
 
   function getCurrentVersions() {
     const meta = getActiveManifestMeta();
-    const wbVer = updReadStore(WB_VERSION_KEY) || meta.version;
-    return { version: meta.version, cardVersion: meta.cardVersion, ref: meta.ref, repo: meta.repo, path: meta.path, wbVersion: wbVer };
+    const rawWbVer = updReadStore(WB_VERSION_KEY);
+    const rawWbEp = Number(updReadStore(WB_EPOCH_KEY)) || 1;
+    const wbValid = rawWbVer && rawWbEp >= meta.cardEpoch;
+    const wbVer = wbValid ? rawWbVer : meta.version;
+    const wbEpoch = wbValid ? rawWbEp : meta.epoch;
+    return {
+      version: meta.version,
+      epoch: meta.epoch,
+      cardVersion: meta.cardVersion,
+      cardEpoch: meta.cardEpoch,
+      ref: meta.ref,
+      repo: meta.repo,
+      path: meta.path,
+      wbVersion: wbVer,
+      wbEpoch
+    };
   }
 
   function updFetchFn() {
@@ -22907,9 +22936,9 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
     wrap.setAttribute('role', 'dialog');
     wrap.setAttribute('aria-modal', 'true');
     wrap.innerHTML = `<div class="fu-card">
-      <div class="fu-hd"><b>${isSyncOnly ? '同步世界书与脚本' : '发现新版本'}</b><span>v${esc(remote.version)}</span></div>
+      <div class="fu-hd"><b>${isSyncOnly ? '同步世界书与脚本' : '发现新版本'}</b><span>${esc(fmtVer(remote.version))}</span></div>
       <div class="fu-bd">
-        <div class="fu-ver"><span>当前 v${esc(cur.version)}</span><span>→</span><span class="new">最新 v${esc(remote.version)}</span></div>
+        <div class="fu-ver"><span>当前 ${esc(fmtVer(cur.version))}</span><span>→</span><span class="new">最新 ${esc(fmtVer(remote.version))}</span></div>
         <ul class="fu-notes">${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>
         <div class="fu-meta">确认后将自动从 GitHub 拉取并替换当前角色绑定的世界书${esc(wbCnt)}，同时切换并加载最新远程脚本。</div>
         <div class="fu-msg" id="fe2049-upd-status" style="display:none"></div>
@@ -22966,10 +22995,13 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
       const wbData = await fetchRemoteWorldbook(remote);
       step(`2/3 正在替换酒馆世界书（${wbData.entries.length} 条）…`);
       const wbRes = await replaceLocalWorldbook(wbData);
+      const remoteEpoch = Number(remote.epoch) || 1;
       updWriteStore(WB_VERSION_KEY, String(remote.version));
+      updWriteStore(WB_EPOCH_KEY, String(remoteEpoch));
       updWriteStore(HOT_MANIFEST_KEY, JSON.stringify({
         version: String(remote.version),
-        ref: String(remote.ref || ('v' + remote.version)),
+        epoch: remoteEpoch,
+        ref: String(remote.ref || ('v' + String(remote.version).replace(/^v/i, ''))),
         repo: String(remote.repo || FALLBACK_REPO),
         path: String(remote.path || FALLBACK_SCRIPT_PATH),
         bundles: Array.isArray(remote.bundles) ? remote.bundles.map(b => ({ name: b.name, ver: b.ver })) : [],
@@ -22978,11 +23010,13 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
       const prevMeta = getActiveManifestMeta();
       hostWin.__FE2049_ACTIVE_MANIFEST__ = {
         cardVersion: prevMeta.cardVersion,
+        cardEpoch: prevMeta.cardEpoch,
         version: String(remote.version),
-        ref: String(remote.ref || ('v' + remote.version)),
+        epoch: remoteEpoch,
+        ref: String(remote.ref || ('v' + String(remote.version).replace(/^v/i, ''))),
         repo: String(remote.repo || prevMeta.repo),
         path: String(remote.path || prevMeta.path),
-        usedHot: compareSemver(remote.version, prevMeta.cardVersion) > 0
+        usedHot: compareRelease(remote.version, remoteEpoch, prevMeta.cardVersion, prevMeta.cardEpoch) > 0
       };
       updState.hasUpdate = false;
       updState.remote = remote;
@@ -22995,7 +23029,7 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
       } catch (re) {
         reloadNote = '（世界书已更新；脚本热加载失败，请刷新酒馆页面生效）';
       }
-      const msg = `已更新至 v${remote.version}：世界书「${wbRes.targetName}」（${wbRes.count} 条）已替换${reloadNote}。`;
+      const msg = `已更新至 ${fmtVer(remote.version)}：世界书「${wbRes.targetName}」（${wbRes.count} 条）已替换${reloadNote}。`;
       updState.msg = msg;
       updState.msgKind = 'ok';
       try {
@@ -23028,8 +23062,9 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
     try {
       const remote = await fetchRemoteManifest();
       const cur = getCurrentVersions();
-      const verCmp = compareSemver(remote.version, cur.version);
-      const wbOutdated = compareSemver(remote.version, cur.wbVersion) > 0;
+      const remoteEpoch = Number(remote.epoch) || 1;
+      const verCmp = compareRelease(remote.version, remoteEpoch, cur.version, cur.epoch);
+      const wbOutdated = compareRelease(remote.version, remoteEpoch, cur.wbVersion, cur.wbEpoch) > 0;
       const hasUpdate = verCmp > 0 || wbOutdated;
       updState.remote = remote;
       updState.hasUpdate = hasUpdate;
@@ -23039,14 +23074,14 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
         return { ok: true, hasUpdate, remote, current: cur };
       }
       if (hasUpdate) {
-        updState.msg = `发现新版本 v${remote.version}（当前 v${cur.version}）`;
+        updState.msg = `发现新版本 ${fmtVer(remote.version)}（当前 ${fmtVer(cur.version)}）`;
         updState.msgKind = 'ok';
         const dismissedVer = updReadSession(UPD_DISMISS_KEY);
         if (manual || forceModal || dismissedVer !== String(remote.version)) {
           openUpdateModal(remote, { syncOnly: false });
         }
       } else {
-        updState.msg = `当前已是最新版本（v${cur.version}）`;
+        updState.msg = `当前已是最新版本（${fmtVer(cur.version)}）`;
         updState.msgKind = 'ok';
         if (manual) {
           try {
@@ -23071,6 +23106,7 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
   NS.updater = {
     getCurrentVersions,
     compareSemver,
+    compareRelease,
     fetchRemoteManifest,
     fetchRemoteWorldbook,
     replaceLocalWorldbook,
@@ -23088,11 +23124,11 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
     const updBarHtml = `
       <div class="upd-bar">
         <div class="ub-l">
-          <b>版本与热更新 · v${esc(curVer.version)}</b>
-          <small>世界书已同步版本：v${esc(curVer.wbVersion)}${updState.hasUpdate && updState.remote ? ` · 发现新版本 v${esc(updState.remote.version)}` : ''}</small>
+          <b>版本与热更新 · ${esc(fmtVer(curVer.version))}</b>
+          <small>世界书已同步版本：${esc(fmtVer(curVer.wbVersion))}${updState.hasUpdate && updState.remote ? ` · 发现新版本 ${esc(fmtVer(updState.remote.version))}` : ''}</small>
         </div>
         <div class="ub-r">
-          <button type="button" class="fe-btn sm ${updState.hasUpdate ? 'primary' : ''}" data-check-update ${updState.checking || updState.applying ? 'disabled' : ''}>${updState.checking ? '检查中…' : (updState.hasUpdate && updState.remote ? `更新至 v${esc(updState.remote.version)}` : '检查更新')}</button>
+          <button type="button" class="fe-btn sm ${updState.hasUpdate ? 'primary' : ''}" data-check-update ${updState.checking || updState.applying ? 'disabled' : ''}>${updState.checking ? '检查中…' : (updState.hasUpdate && updState.remote ? `更新至 ${esc(fmtVer(updState.remote.version))}` : '检查更新')}</button>
           <button type="button" class="fe-btn sm" data-sync-wb ${updState.checking || updState.applying ? 'disabled' : ''}>重新同步世界书</button>
         </div>
       </div>
@@ -23491,7 +23527,7 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
 
     panel.innerHTML = `
       <div class="fe-top"><div class="fe-brand"><div class="fe-mark"><i></i>断弦海峡</div><div class="fe-title"><b>阿斯帕拉战术终端</b><small>${esc(hw.name)}</small></div></div>
-        <div class="fe-topr"><button type="button" class="fe-x ${updState.hasUpdate ? 'has-upd' : ''}" data-check-update ${updState.checking || updState.applying ? 'disabled' : ''}>${updState.hasUpdate && updState.remote ? `<i class="fe-upd-dot"></i>新版本 v${esc(updState.remote.version)}` : (updState.checking ? '检查中…' : '检查更新')}</button><button class="fe-x" data-act="close">收起</button></div></div>
+        <div class="fe-topr"><button type="button" class="fe-x ${updState.hasUpdate ? 'has-upd' : ''}" data-check-update ${updState.checking || updState.applying ? 'disabled' : ''}>${updState.hasUpdate && updState.remote ? `<i class="fe-upd-dot"></i>新版本 ${esc(fmtVer(updState.remote.version))}` : (updState.checking ? '检查中…' : '检查更新')}</button><button class="fe-x" data-act="close">收起</button></div></div>
       <div class="fe-strip">
         <div><small>时间</small><b>${esc(timeStr)}</b></div>
         <div><small>${esc(regStr)}</small><b class="loc">${esc(nodeStr)}</b></div>
@@ -25016,4 +25052,4 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
 
 }
 }
-export const bundle="fe2049_ui.js";export const bundleVer="a0bc771177";
+export const bundle="fe2049_ui.js";export const bundleVer="289b367671";
