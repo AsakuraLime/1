@@ -2,9 +2,9 @@
   "name": "断弦海峡",
   "version": "1.5.1",
   "epoch": 2,
-  "builtAt": "2026-12-21T23:32:36.325Z",
+  "builtAt": "2026-12-21T23:32:58.395Z",
   "repo": "AsakuraLime/1",
-  "ref": "v1.5.1",
+  "ref": "b1e68097fcec5a90b66f9da6f4ef80b7dfda5c97",
   "path": "cdn/scripts",
   "notes": [
     "开局终端 AI 完善不再覆盖玩家已输入/已选内容，改为在原基础上润色与补全空白项",
@@ -14,13 +14,13 @@
     "全量清洗开局终端 105 位联动/二游干员代号与命名（对齐世界书标准，去掉自创外号与真名/代号颠倒），并修复 EX62 伊内丝触发词冲突"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.5.1/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.5.1/cdn/scripts/",
-    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@v1.5.1/cdn/scripts/",
-    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@v1.5.1/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.5.1/cdn/scripts/",
-    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/v1.5.1/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.5.1/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@b1e68097fcec5a90b66f9da6f4ef80b7dfda5c97/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@b1e68097fcec5a90b66f9da6f4ef80b7dfda5c97/cdn/scripts/",
+    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@b1e68097fcec5a90b66f9da6f4ef80b7dfda5c97/cdn/scripts/",
+    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@b1e68097fcec5a90b66f9da6f4ef80b7dfda5c97/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@b1e68097fcec5a90b66f9da6f4ef80b7dfda5c97/cdn/scripts/",
+    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/b1e68097fcec5a90b66f9da6f4ef80b7dfda5c97/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@b1e68097fcec5a90b66f9da6f4ef80b7dfda5c97/cdn/scripts/"
   ],
   "bundles": [
     {
