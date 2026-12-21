@@ -1,25 +1,26 @@
 {
   "name": "断弦海峡",
-  "version": "1.5",
+  "version": "1.5.1",
   "epoch": 2,
-  "builtAt": "2026-12-21T23:14:16.550Z",
+  "builtAt": "2026-12-21T23:32:36.325Z",
   "repo": "AsakuraLime/1",
-  "ref": "58030dc1abbea3adf67b472b7c9ec8e3bd66135e",
+  "ref": "v1.5.1",
   "path": "cdn/scripts",
   "notes": [
-    "终端与前端组件完成 Pad 端适配，远程脚本与外链资源接入国内镜像多源轮询回退",
-    "解除技能判定、配发券核销等行为的脚本写死限制，交由正文 AI 与 MVU 配合结算（修复开启装甲误放温压弹及配发券无法消耗）",
-    "物资容器新增区域已搜索状态保留与状态栏「已搜索 [x/x]」配合，重访已搜区域不再重复刷箱",
-    "世界书全量人物穿搭个性化与描写规范重修，同步校正二游/联动干员代号、本名、外貌与性格设定"
+    "开局终端 AI 完善不再覆盖玩家已输入/已选内容，改为在原基础上润色与补全空白项",
+    "外貌拆分为面部/身材 2 栏，日常穿搭拆分为上装/下装/鞋履/饰品 4 栏，完整兼容旧版 JSON/YAML 干员存档导入",
+    "关系类型与相识渊源支持自定义输入（选自定义后展开输入框并附带 AI 完善按钮）",
+    "初始装备接入全量 49 把枪械，改按枪械 1/2/3 级划分备战点数",
+    "全量清洗开局终端 105 位联动/二游干员代号与命名（对齐世界书标准，去掉自创外号与真名/代号颠倒），并修复 EX62 伊内丝触发词冲突"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@58030dc1abbea3adf67b472b7c9ec8e3bd66135e/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@58030dc1abbea3adf67b472b7c9ec8e3bd66135e/cdn/scripts/",
-    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@58030dc1abbea3adf67b472b7c9ec8e3bd66135e/cdn/scripts/",
-    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@58030dc1abbea3adf67b472b7c9ec8e3bd66135e/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@58030dc1abbea3adf67b472b7c9ec8e3bd66135e/cdn/scripts/",
-    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/58030dc1abbea3adf67b472b7c9ec8e3bd66135e/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@58030dc1abbea3adf67b472b7c9ec8e3bd66135e/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.5.1/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.5.1/cdn/scripts/",
+    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@v1.5.1/cdn/scripts/",
+    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@v1.5.1/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.5.1/cdn/scripts/",
+    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/v1.5.1/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.5.1/cdn/scripts/"
   ],
   "bundles": [
     {
@@ -29,9 +30,9 @@
         "01_game.js",
         "mvu_turn.js"
       ],
-      "bytes": 668917,
-      "sha256": "9107caa699d89821e47aabd8ec785628eaf56c758b6423f6d4db7115cc5cba52",
-      "ver": "694b301f96"
+      "bytes": 668899,
+      "sha256": "e9968390144c4e9c2e9dd08a5844552cc1711cf0dd18f60383bf942a583ce5c7",
+      "ver": "0dcfdb5d52"
     },
     {
       "name": "fe2049_armory.js",
@@ -56,19 +57,19 @@
         "12_floor_mount_and_stream.js",
         "05_floating_terminal_widget.js"
       ],
-      "bytes": 2209751,
-      "sha256": "875096b6c54557094c6feb7b4f991d90eaba1edee9c7b5a7421404d1db5bdfd0",
-      "ver": "814bc30982"
+      "bytes": 2211819,
+      "sha256": "3b070cdec289ed7e877893eb4b26e3e58d1d095ef8e177228b9eda441caa7ea1",
+      "ver": "f055a46823"
     }
   ],
   "worldbook": {
     "name": "断弦海峡 全境世界书",
-    "version": "1.5",
+    "version": "1.5.1",
     "epoch": 2,
     "path": "cdn/worldbook/fe2049_worldbook.json",
     "entriesCount": 982,
-    "bytes": 3358950,
-    "sha256": "2822bf03d900d59499a8011803dbf62715e51141cf65e58a767ac23f3126f095",
-    "ver": "c503075853"
+    "bytes": 3359003,
+    "sha256": "481859c3ea1d23c5c738dde3a4c7da27f9404b18eeb56065655c11d52d545230",
+    "ver": "b7aac03dd7"
   }
 }

@@ -3596,7 +3596,7 @@ __feDone["fe2049_core.js"]=__feRun;
     if (!Array.isArray(st.Social.通讯录)) st.Social.通讯录 = [];
     let c = st.Social.通讯录.find(x => x && x.id === 'EX12');
     if (!c) {
-      c = { id: 'EX12', name: '火花（假面主播）', relation: member.relation || '熟识' };
+      c = { id: 'EX12', name: '火花', relation: member.relation || '熟识' };
       st.Social.通讯录.push(c);
     }
     c.faction = '灰区独立主播';
@@ -7955,4 +7955,4 @@ __feDone["fe2049_core.js"]=__feRun;
 
 }
 }
-export const bundle="fe2049_core.js";export const bundleVer="694b301f96";
+export const bundle="fe2049_core.js";export const bundleVer="0dcfdb5d52";
