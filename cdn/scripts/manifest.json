@@ -1,22 +1,22 @@
 {
   "name": "断弦海峡",
-  "version": "1.4",
+  "version": "1.4.1",
   "epoch": 2,
-  "builtAt": "2026-12-21T00:03:30.068Z",
+  "builtAt": "2026-12-21T00:15:46.647Z",
   "repo": "AsakuraLime/1",
-  "ref": "v1.4-r4",
+  "ref": "v1.4.1",
   "path": "cdn/scripts",
   "notes": [
-    "终端设置中的自定义 API 地址、密钥与模型完整缓存在本地浏览器（localStorage），下次打开免重复输入",
-    "终端各板块接入世界书三级筛选读取（全局必读 / 板块专属必读 / 大区与正文动态可选，硬排除 MVU 与终局黑幕）",
-    "楼层正文改为优先提取 <now_plot>/<content> 标签内 100% 全量内容，彻底取消 600 字截断并将层数上限扩至 12 层",
-    "矫正阿斯帕拉本土人口民族与局域网账号 ID 规范（高加索/东斯拉夫/南欧裔与拉丁转写 ID 为主），清除本地兜底模板的中式违和名字与饮食"
+    "世界书更新：矫正阿斯帕拉本土高加索/东斯拉夫/南欧裔人口结构与拉丁转写网名 ID 设定，并清除本地兜底模板中式违和名字与饮食",
+    "终端各板块接入世界书三级筛选读取（全局必读 / 板块专属必读 / 大区与正文动态可选，硬排除 MVU 与终局黑幕），并支持 <now_plot>/<content> 全量正文提取",
+    "自定义 API 地址、密钥与模型完整缓存在本地浏览器（localStorage），下次打开免重复输入",
+    "远程脚本改为启动时直连 GitHub 自动静默同步最新版；「检查更新」与弹窗专注检测并拉取替换酒馆世界书"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.4-r4/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.4-r4/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.4-r4/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.4-r4/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.4.1/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.4.1/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.4.1/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.4.1/cdn/scripts/"
   ],
   "bundles": [
     {
@@ -53,19 +53,19 @@
         "12_floor_mount_and_stream.js",
         "05_floating_terminal_widget.js"
       ],
-      "bytes": 2106756,
-      "sha256": "a799512f9b1cb6278397d20cdd9abd0df30e3050b2b167041b98d1db1fa2bd1e",
-      "ver": "9dfb45256c"
+      "bytes": 2110445,
+      "sha256": "c9258506609596df38f77bbf4f71d317725253672ffbc9a5e1b3695f1925b199",
+      "ver": "edd2fea7aa"
     }
   ],
   "worldbook": {
     "name": "断弦海峡 全境世界书",
-    "version": "1.4",
+    "version": "1.4.1",
     "epoch": 2,
     "path": "cdn/worldbook/fe2049_worldbook.json",
     "entriesCount": 982,
-    "bytes": 3322459,
-    "sha256": "cb0bcab2bdbce9feb774f687054c725d40ff494138fc98fb9d3f1e03ce34216b",
-    "ver": "cb0bcab2bd"
+    "bytes": 3322461,
+    "sha256": "6c2d508f644548fa72c98236bec5ca137ba390f7e0eed0dde7e2d1ac91fea826",
+    "ver": "7d5ee2f786"
   }
 }

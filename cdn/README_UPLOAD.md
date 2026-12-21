@@ -3,7 +3,7 @@
 把本目录下 `scripts/` 与 `worldbook/` 文件夹推送到你的 GitHub 仓库对应路径即可：
 
 - 仓库：`https://github.com/AsakuraLime/1`
-- 分支 / 标签：`v1.4-r4`
+- 分支 / 标签：`v1.4.1`
 - 脚本路径：`cdn/scripts/`
 - 世界书路径：`cdn/worldbook/fe2049_worldbook.json`
 
@@ -11,14 +11,15 @@
 
 - `scripts/fe2049_core.js`（637.6 KB，短哈希 `4e1c311769`）
 - `scripts/fe2049_armory.js`（430.8 KB，短哈希 `eae75f3ac9`）
-- `scripts/fe2049_ui.js`（2057.4 KB，短哈希 `9dfb45256c`）
+- `scripts/fe2049_ui.js`（2061.0 KB，短哈希 `edd2fea7aa`）
 - `scripts/manifest.json`（清单、更新说明与校验哈希）
-- `worldbook/fe2049_worldbook.json`（3244.6 KB，982 条，短哈希 `cb0bcab2bd`）
+- `worldbook/fe2049_worldbook.json`（3244.6 KB，982 条，短哈希 `7d5ee2f786`）
 
 ## 热更新与刷新缓存提示
 
-- 终端打开后会自动读取 `raw.githubusercontent.com/.../main/cdn/scripts/manifest.json` 检测新版本；无更新静默不弹窗，有更新弹窗提示玩家确认拉取世界书与脚本。
-- 每次发版同步推送 `main` 并打上对应 Git 标签（如 `v1.4`），即可避免 jsDelivr `@main` 陈旧镜像缓存。
+- 远程脚本直连 GitHub 自动静默同步最新版本：启动引导器与终端后台会自动读取 `raw.githubusercontent.com/.../main/cdn/scripts/manifest.json` 并加载最新脚本包。
+- 终端「检查更新」专门检测远端世界书内容哈希是否变更；仅改脚本时静默同步不弹窗，只有世界书内容真正改动时才弹窗提示玩家拉取替换酒馆世界书。
+- 每次小更新递增小版本号（如 `1.4.1`、`1.4.2`），同步推送 `main` 并打上对应 Git 标签（如 `v1.4.1`），即可避免 jsDelivr `@main` 陈旧镜像缓存。
 
 ## 本地调试 / 临时换源
 

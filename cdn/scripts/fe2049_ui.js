@@ -23314,7 +23314,7 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
   }
 
    
-  const FALLBACK_VERSION = '1.4';
+  const FALLBACK_VERSION = '1.4.1';
   const FALLBACK_EPOCH = 2;
   const FALLBACK_REPO = 'AsakuraLime/1';
   const FALLBACK_SCRIPT_PATH = 'cdn/scripts';
@@ -23324,6 +23324,7 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
   const HOT_MANIFEST_KEY = 'fe2049_hot_manifest';
   const WB_VERSION_KEY = 'fe2049_wb_version';
   const WB_EPOCH_KEY = 'fe2049_wb_epoch';
+  const WB_HASH_KEY = 'fe2049_wb_ver';
 
   const updState = {
     checking: false,
@@ -23377,6 +23378,7 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
     return {
       cardVersion: String(m.cardVersion || FALLBACK_VERSION),
       cardEpoch: Number(m.cardEpoch) || FALLBACK_EPOCH,
+      cardWbVer: String(m.cardWbVer || ''),
       version: String(m.version || FALLBACK_VERSION),
       epoch: Number(m.epoch) || FALLBACK_EPOCH,
       ref: String(m.ref || ('v' + String(m.version || FALLBACK_VERSION).replace(/^v/i, ''))),
@@ -23401,20 +23403,24 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
     const meta = getActiveManifestMeta();
     const rawWbVer = updReadStore(WB_VERSION_KEY);
     const rawWbEp = Number(updReadStore(WB_EPOCH_KEY)) || 1;
-    const wbValid = rawWbVer && rawWbEp >= meta.cardEpoch;
-    const wbVer = wbValid ? rawWbVer : meta.version;
-    const wbEpoch = wbValid ? rawWbEp : meta.epoch;
+    const rawWbHash = updReadStore(WB_HASH_KEY);
+    const wbValid = Boolean(rawWbVer) && rawWbEp >= meta.cardEpoch && compareRelease(rawWbVer, rawWbEp, meta.cardVersion, meta.cardEpoch) >= 0;
+    const wbVersion = wbValid ? rawWbVer : meta.cardVersion;
+    const wbEpoch = wbValid ? rawWbEp : meta.cardEpoch;
+    const wbVer = wbValid ? String(rawWbHash || '') : meta.cardWbVer;
     return {
       version: meta.version,
       epoch: meta.epoch,
       cardVersion: meta.cardVersion,
       cardEpoch: meta.cardEpoch,
+      cardWbVer: meta.cardWbVer,
       ref: meta.ref,
       bundles: meta.bundles,
       repo: meta.repo,
       path: meta.path,
-      wbVersion: wbVer,
-      wbEpoch
+      wbVersion,
+      wbEpoch,
+      wbVer
     };
   }
 
@@ -23620,9 +23626,11 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
     closeUpdateModal();
     const cur = getCurrentVersions();
     const isSyncOnly = !!(opts && opts.syncOnly);
+    const remoteWbVersion = String((remote.worldbook && remote.worldbook.version) || remote.version);
+    const remoteWbVer = String((remote.worldbook && remote.worldbook.ver) || '');
     const notes = Array.isArray(remote.notes) && remote.notes.length
       ? remote.notes
-      : ['同步最新脚本包与酒馆世界书条目。'];
+      : ['拉取并替换酒馆当前角色绑定的世界书条目。'];
     const wbCnt = (remote.worldbook && remote.worldbook.entriesCount) ? `（共 ${remote.worldbook.entriesCount} 条）` : '';
 
     const wrap = doc.createElement('div');
@@ -23630,16 +23638,16 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
     wrap.setAttribute('role', 'dialog');
     wrap.setAttribute('aria-modal', 'true');
     wrap.innerHTML = `<div class="fu-card">
-      <div class="fu-hd"><b>${isSyncOnly ? '同步世界书与脚本' : '发现新版本'}</b><span>${esc(fmtVer(remote.version))}</span></div>
+      <div class="fu-hd"><b>${isSyncOnly ? '重新同步酒馆世界书' : '发现世界书更新'}</b><span>${esc(fmtVer(remoteWbVersion))}</span></div>
       <div class="fu-bd">
-        <div class="fu-ver"><span>当前 ${esc(fmtVer(cur.version))}</span><span>→</span><span class="new">最新 ${esc(fmtVer(remote.version))}</span></div>
+        <div class="fu-ver"><span>当前世界书 ${esc(fmtVer(cur.wbVersion))}</span><span>→</span><span class="new">最新世界书 ${esc(fmtVer(remoteWbVersion))}</span></div>
         <ul class="fu-notes">${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>
-        <div class="fu-meta">确认后将自动从 GitHub 拉取并替换当前角色绑定的世界书${esc(wbCnt)}，同时切换并加载最新远程脚本。</div>
+        <div class="fu-meta">远程脚本已直连 GitHub 自动保持最新；确认后将从 GitHub 拉取并替换当前角色在酒馆中的世界书${esc(wbCnt)}。</div>
         <div class="fu-msg" id="fe2049-upd-status" style="display:none"></div>
       </div>
       <div class="fu-ft">
         <button type="button" class="fu-btn" data-fu-cancel>稍后再说</button>
-        <button type="button" class="fu-btn pri" data-fu-ok>${isSyncOnly ? '确认同步' : '立即更新'}</button>
+        <button type="button" class="fu-btn pri" data-fu-ok>${isSyncOnly ? '确认同步世界书' : '立即更新世界书'}</button>
       </div>
     </div>`;
     doc.body.appendChild(wrap);
@@ -23648,7 +23656,7 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
     const okBtn = wrap.querySelector('[data-fu-ok]');
     const dismiss = () => {
       if (updState.applying) return;
-      if (!isSyncOnly) updWriteSession(UPD_DISMISS_KEY, String(remote.version));
+      if (!isSyncOnly) updWriteSession(UPD_DISMISS_KEY, `${remoteWbVersion}|${remoteWbVer}`);
       closeUpdateModal();
     };
     wrap.addEventListener('click', e => { if (e.target === wrap) dismiss(); });
@@ -23659,7 +23667,7 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
         okBtn.disabled = true;
         if (cancelBtn) cancelBtn.disabled = true;
         okBtn.textContent = '更新中…';
-        setUpdateModalStatus('正在拉取远端世界书…', '');
+        setUpdateModalStatus('正在从 GitHub 下载最新世界书…', '');
         try {
           const res = await applyHotUpdate(remote, msg => setUpdateModalStatus(msg, ''));
           setUpdateModalStatus(res.msg, 'ok');
@@ -23678,20 +23686,63 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
     }
   }
 
+  function syncRemoteScriptManifest(remote) {
+    if (!remote || !remote.version) return { synced: false };
+    const prevMeta = getActiveManifestMeta();
+    const remoteEpoch = Number(remote.epoch) || 1;
+    const remoteRef = String(remote.ref || ('v' + String(remote.version).replace(/^v/i, '')));
+    const scriptVerCmp = compareRelease(remote.version, remoteEpoch, prevMeta.version, prevMeta.epoch);
+    const scriptHashDiff = hasBundleHashDiff(remote.bundles, prevMeta.bundles);
+    const hasBundles = Array.isArray(remote.bundles) && remote.bundles.length > 0;
+    if (!hasBundles || !(scriptVerCmp > 0 || (scriptVerCmp === 0 && scriptHashDiff))) {
+      return { synced: false };
+    }
+    const nextBundles = remote.bundles.map(b => ({ name: String(b.name), ver: String(b.ver) }));
+    updWriteStore(HOT_MANIFEST_KEY, JSON.stringify({
+      version: String(remote.version),
+      epoch: remoteEpoch,
+      ref: remoteRef,
+      repo: String(remote.repo || prevMeta.repo || FALLBACK_REPO),
+      path: String(remote.path || prevMeta.path || FALLBACK_SCRIPT_PATH),
+      bundles: nextBundles,
+      worldbook: remote.worldbook || null
+    }));
+    hostWin.__FE2049_ACTIVE_MANIFEST__ = {
+      cardVersion: prevMeta.cardVersion,
+      cardEpoch: prevMeta.cardEpoch,
+      cardWbVer: prevMeta.cardWbVer,
+      version: String(remote.version),
+      epoch: remoteEpoch,
+      ref: remoteRef,
+      repo: String(remote.repo || prevMeta.repo),
+      path: String(remote.path || prevMeta.path),
+      bundles: nextBundles,
+      usedHot: (remoteRef !== ('v' + prevMeta.cardVersion.replace(/^v/i, '')) || compareRelease(remote.version, remoteEpoch, prevMeta.cardVersion, prevMeta.cardEpoch) > 0)
+    };
+    return { synced: true, scriptVerCmp, scriptHashDiff };
+  }
+
   async function applyHotUpdate(remote, onProgress) {
     if (!remote || !remote.version) throw new Error('无效的远端版本信息');
     updState.applying = true;
-    updState.msg = '正在更新…';
+    updState.msg = '正在拉取最新世界书…';
     updState.msgKind = '';
     try {
       const step = m => { if (typeof onProgress === 'function') onProgress(m); };
-      step('1/3 正在下载最新世界书…');
+      const prevMeta = getActiveManifestMeta();
+      const prevNeedReload = compareRelease(remote.version, Number(remote.epoch) || 1, prevMeta.version, prevMeta.epoch) > 0
+        || hasBundleHashDiff(remote.bundles, prevMeta.bundles);
+      step('1/2 正在从 GitHub 下载最新世界书…');
       const wbData = await fetchRemoteWorldbook(remote);
-      step(`2/3 正在替换酒馆世界书（${wbData.entries.length} 条）…`);
+      step(`2/2 正在替换酒馆世界书（${wbData.entries.length} 条）…`);
       const wbRes = await replaceLocalWorldbook(wbData);
       const remoteEpoch = Number(remote.epoch) || 1;
-      updWriteStore(WB_VERSION_KEY, String(remote.version));
-      updWriteStore(WB_EPOCH_KEY, String(remoteEpoch));
+      const remoteWbVersion = String((remote.worldbook && remote.worldbook.version) || remote.version);
+      const remoteWbEpoch = Number((remote.worldbook && remote.worldbook.epoch) || remoteEpoch) || 1;
+      const remoteWbVer = String((remote.worldbook && remote.worldbook.ver) || '');
+      updWriteStore(WB_VERSION_KEY, remoteWbVersion);
+      updWriteStore(WB_EPOCH_KEY, String(remoteWbEpoch));
+      if (remoteWbVer) updWriteStore(WB_HASH_KEY, remoteWbVer);
       updWriteStore(HOT_MANIFEST_KEY, JSON.stringify({
         version: String(remote.version),
         epoch: remoteEpoch,
@@ -23701,10 +23752,10 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
         bundles: Array.isArray(remote.bundles) ? remote.bundles.map(b => ({ name: b.name, ver: b.ver })) : [],
         worldbook: remote.worldbook || null
       }));
-      const prevMeta = getActiveManifestMeta();
       hostWin.__FE2049_ACTIVE_MANIFEST__ = {
         cardVersion: prevMeta.cardVersion,
         cardEpoch: prevMeta.cardEpoch,
+        cardWbVer: prevMeta.cardWbVer,
         version: String(remote.version),
         epoch: remoteEpoch,
         ref: String(remote.ref || ('v' + String(remote.version).replace(/^v/i, ''))),
@@ -23715,22 +23766,16 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
       };
       updState.hasUpdate = false;
       updState.remote = remote;
-      step('3/3 正在热加载最新脚本包…');
-      let reloadNote = '';
-      try {
-        const rr = await reloadRemoteBundles(remote);
-        if (rr && rr.reloaded) reloadNote = '，脚本已热重载生效';
-        else reloadNote = '，脚本将在下次刷新时加载新版';
-      } catch (re) {
-        reloadNote = '（世界书已更新；脚本热加载失败，请刷新酒馆页面生效）';
-      }
-      const msg = `已更新至 ${fmtVer(remote.version)}：世界书「${wbRes.targetName}」（${wbRes.count} 条）已替换${reloadNote}。`;
+      const msg = `世界书「${wbRes.targetName}」（${wbRes.count} 条）已同步至 ${fmtVer(remoteWbVersion)}。`;
       updState.msg = msg;
       updState.msgKind = 'ok';
       try {
         if (hostWin.toastr && typeof hostWin.toastr.success === 'function') hostWin.toastr.success(msg, '断弦海峡');
       } catch (_) {}
       if (!destroyed) render();
+      if (prevNeedReload) {
+        reloadRemoteBundles(remote).catch(() => {});
+      }
       return { ok: true, msg, wb: wbRes };
     } catch (err) {
       const em = String((err && err.message) || err || '更新失败');
@@ -23750,7 +23795,7 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
     if (updState.checking) return { ok: false, busy: true };
     updState.checking = true;
     if (manual) {
-      updState.msg = '正在检查远端版本…';
+      updState.msg = '正在检查远端世界书…';
       updState.msgKind = '';
       if (!destroyed) render();
     }
@@ -23758,28 +23803,42 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
       const remote = await fetchRemoteManifest();
       const cur = getCurrentVersions();
       const remoteEpoch = Number(remote.epoch) || 1;
-      const verCmp = compareRelease(remote.version, remoteEpoch, cur.version, cur.epoch);
-      const wbOutdated = compareRelease(remote.version, remoteEpoch, cur.wbVersion, cur.wbEpoch) > 0;
-      const sameVerPatched = verCmp === 0 && hasBundleHashDiff(remote.bundles, cur.bundles);
-      const hasUpdate = verCmp > 0 || wbOutdated || sameVerPatched;
+      const scriptSync = syncRemoteScriptManifest(remote);
+      const remoteWbVer = String((remote.worldbook && remote.worldbook.ver) || '');
+      const remoteWbVersion = String((remote.worldbook && remote.worldbook.version) || remote.version);
+      const remoteWbEpoch = Number((remote.worldbook && remote.worldbook.epoch) || remoteEpoch) || 1;
+      let wbNeedsUpdate = false;
+      if (remoteWbVer && cur.wbVer) {
+        wbNeedsUpdate = (remoteWbVer !== cur.wbVer);
+        if (!wbNeedsUpdate && compareRelease(remoteWbVersion, remoteWbEpoch, cur.wbVersion, cur.wbEpoch) > 0) {
+          updWriteStore(WB_VERSION_KEY, remoteWbVersion);
+          updWriteStore(WB_EPOCH_KEY, String(remoteWbEpoch));
+          updWriteStore(WB_HASH_KEY, remoteWbVer);
+        }
+      } else {
+        wbNeedsUpdate = compareRelease(remoteWbVersion, remoteWbEpoch, cur.wbVersion, cur.wbEpoch) > 0;
+      }
+      if (scriptSync.synced && !wbNeedsUpdate && !ui.open) {
+        reloadRemoteBundles(remote).catch(() => {});
+      }
+      const hasUpdate = wbNeedsUpdate;
       updState.remote = remote;
       updState.hasUpdate = hasUpdate;
 
       if (syncOnly) {
         openUpdateModal(remote, { syncOnly: true });
-        return { ok: true, hasUpdate, remote, current: cur };
+        return { ok: true, hasUpdate, scriptSynced: scriptSync.synced, remote, current: cur };
       }
       if (hasUpdate) {
-        updState.msg = sameVerPatched
-          ? `检测到 ${fmtVer(remote.version)} 新热修补包`
-          : `发现新版本 ${fmtVer(remote.version)}（当前 ${fmtVer(cur.version)}）`;
+        updState.msg = `发现世界书更新 ${fmtVer(remoteWbVersion)}（当前世界书 ${fmtVer(cur.wbVersion)}）`;
         updState.msgKind = 'ok';
-        const dismissedVer = updReadSession(UPD_DISMISS_KEY);
-        if (manual || forceModal || dismissedVer !== String(remote.version)) {
+        const dismissToken = `${remoteWbVersion}|${remoteWbVer}`;
+        const dismissedToken = updReadSession(UPD_DISMISS_KEY);
+        if (manual || forceModal || dismissedToken !== dismissToken) {
           openUpdateModal(remote, { syncOnly: false });
         }
       } else {
-        updState.msg = `当前已是最新版本（${fmtVer(cur.version)}）`;
+        updState.msg = `当前世界书已是最新（${fmtVer(remoteWbVersion)}），远程脚本已直连 GitHub 自动同步`;
         updState.msgKind = 'ok';
         if (manual) {
           try {
@@ -23787,7 +23846,7 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
           } catch (_) {}
         }
       }
-      return { ok: true, hasUpdate, remote, current: cur };
+      return { ok: true, hasUpdate, scriptSynced: scriptSync.synced, remote, current: cur };
     } catch (err) {
       const em = String((err && err.message) || err || '网络异常');
       if (manual) {
@@ -23822,11 +23881,11 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
     const updBarHtml = `
       <div class="upd-bar">
         <div class="ub-l">
-          <b>版本与热更新 · ${esc(fmtVer(curVer.version))}</b>
-          <small>世界书已同步版本：${esc(fmtVer(curVer.wbVersion))}${updState.hasUpdate && updState.remote ? ` · 发现新版本 ${esc(fmtVer(updState.remote.version))}` : ''}</small>
+          <b>世界书同步 · 当前世界书 ${esc(fmtVer(curVer.wbVersion))}</b>
+          <small>远程脚本 ${esc(fmtVer(curVer.version))} 已直连 GitHub 自动加载${updState.hasUpdate && updState.remote ? ` · 发现世界书更新 ${esc(fmtVer((updState.remote.worldbook && updState.remote.worldbook.version) || updState.remote.version))}` : ''}</small>
         </div>
         <div class="ub-r">
-          <button type="button" class="fe-btn sm ${updState.hasUpdate ? 'primary' : ''}" data-check-update ${updState.checking || updState.applying ? 'disabled' : ''}>${updState.checking ? '检查中…' : (updState.hasUpdate && updState.remote ? `更新至 ${esc(fmtVer(updState.remote.version))}` : '检查更新')}</button>
+          <button type="button" class="fe-btn sm ${updState.hasUpdate ? 'primary' : ''}" data-check-update ${updState.checking || updState.applying ? 'disabled' : ''}>${updState.checking ? '检查中…' : (updState.hasUpdate && updState.remote ? `拉取新世界书 ${esc(fmtVer((updState.remote.worldbook && updState.remote.worldbook.version) || updState.remote.version))}` : '检查世界书更新')}</button>
           <button type="button" class="fe-btn sm" data-sync-wb ${updState.checking || updState.applying ? 'disabled' : ''}>重新同步世界书</button>
         </div>
       </div>
@@ -24226,7 +24285,7 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
 
     panel.innerHTML = `
       <div class="fe-top"><div class="fe-brand"><div class="fe-mark"><i></i>断弦海峡</div><div class="fe-title"><b>阿斯帕拉战术终端</b><small>${esc(hw.name)}</small></div></div>
-        <div class="fe-topr"><button type="button" class="fe-x ${updState.hasUpdate ? 'has-upd' : ''}" data-check-update ${updState.checking || updState.applying ? 'disabled' : ''}>${updState.hasUpdate && updState.remote ? `<i class="fe-upd-dot"></i>新版本 ${esc(fmtVer(updState.remote.version))}` : (updState.checking ? '检查中…' : '检查更新')}</button><button class="fe-x" data-act="close">收起</button></div></div>
+        <div class="fe-topr"><button type="button" class="fe-x ${updState.hasUpdate ? 'has-upd' : ''}" data-check-update ${updState.checking || updState.applying ? 'disabled' : ''}>${updState.hasUpdate && updState.remote ? `<i class="fe-upd-dot"></i>世界书 ${esc(fmtVer((updState.remote.worldbook && updState.remote.worldbook.version) || updState.remote.version))}` : (updState.checking ? '检查中…' : '检查更新')}</button><button class="fe-x" data-act="close">收起</button></div></div>
       <div class="fe-strip">
         <div><small>时间</small><b>${esc(timeStr)}</b></div>
         <div><small>${esc(regStr)}</small><b class="loc">${esc(nodeStr)}</b></div>
@@ -25780,4 +25839,4 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
 
 }
 }
-export const bundle="fe2049_ui.js";export const bundleVer="9dfb45256c";
+export const bundle="fe2049_ui.js";export const bundleVer="edd2fea7aa";
