@@ -2,9 +2,9 @@
   "name": "断弦海峡",
   "version": "1.5",
   "epoch": 2,
-  "builtAt": "2026-12-21T17:13:03.297Z",
+  "builtAt": "2026-12-21T17:36:47.629Z",
   "repo": "AsakuraLime/1",
-  "ref": "v1.5",
+  "ref": "37923452f96a1e6543001d582402c30c3186a0d5",
   "path": "cdn/scripts",
   "notes": [
     "终端与前端组件完成 Pad 端适配，远程脚本与外链资源接入国内镜像多源轮询回退",
@@ -13,12 +13,12 @@
     "世界书全量人物穿搭个性化与描写规范重修，同步校正二游/联动干员代号、本名、外貌与性格设定"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.5/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.5/cdn/scripts/",
-    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@v1.5/cdn/scripts/",
-    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@v1.5/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.5/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.5/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@37923452f96a1e6543001d582402c30c3186a0d5/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@37923452f96a1e6543001d582402c30c3186a0d5/cdn/scripts/",
+    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@37923452f96a1e6543001d582402c30c3186a0d5/cdn/scripts/",
+    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@37923452f96a1e6543001d582402c30c3186a0d5/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@37923452f96a1e6543001d582402c30c3186a0d5/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@37923452f96a1e6543001d582402c30c3186a0d5/cdn/scripts/"
   ],
   "bundles": [
     {
@@ -55,9 +55,9 @@
         "12_floor_mount_and_stream.js",
         "05_floating_terminal_widget.js"
       ],
-      "bytes": 2155584,
-      "sha256": "7ff10593f34c5ba5132afdf9c905a94ad4ad3a92aca290c0899efbd1cac843bc",
-      "ver": "089acc6177"
+      "bytes": 2155776,
+      "sha256": "f940e1653fbf653ba884cbe35e01f958d8b7fa91dbf12746cb384fc41e192871",
+      "ver": "635e306356"
     }
   ],
   "worldbook": {
