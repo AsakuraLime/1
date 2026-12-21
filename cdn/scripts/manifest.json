@@ -1,22 +1,21 @@
 {
   "name": "断弦海峡",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "epoch": 2,
-  "builtAt": "2026-12-21T00:15:46.647Z",
+  "builtAt": "2026-12-21T00:23:15.992Z",
   "repo": "AsakuraLime/1",
-  "ref": "v1.4.1",
+  "ref": "v1.4.2",
   "path": "cdn/scripts",
   "notes": [
-    "世界书更新：矫正阿斯帕拉本土高加索/东斯拉夫/南欧裔人口结构与拉丁转写网名 ID 设定，并清除本地兜底模板中式违和名字与饮食",
-    "终端各板块接入世界书三级筛选读取（全局必读 / 板块专属必读 / 大区与正文动态可选，硬排除 MVU 与终局黑幕），并支持 <now_plot>/<content> 全量正文提取",
-    "自定义 API 地址、密钥与模型完整缓存在本地浏览器（localStorage），下次打开免重复输入",
-    "远程脚本改为启动时直连 GitHub 自动静默同步最新版；「检查更新」与弹窗专注检测并拉取替换酒馆世界书"
+    "终端与开局生成器默认最大输出提升至 40960（滑条上限 65536），并自动迁移旧本地缓存，防止思考/推理模型输出被截断",
+    "移除委托大厅、天气推进与开局生成器的硬编码低输出上限，自动剥离 <think> 推理块，并在小上限网关返回 400 max_tokens 时自动回退 8192 重试",
+    "远程脚本直连 GitHub 自动静默同步最新版；本次世界书内容未改动，V1.4.1 用户无弹窗静默生效"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.4.1/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.4.1/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.4.1/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.4.1/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.4.2/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.4.2/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.4.2/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.4.2/cdn/scripts/"
   ],
   "bundles": [
     {
@@ -53,19 +52,19 @@
         "12_floor_mount_and_stream.js",
         "05_floating_terminal_widget.js"
       ],
-      "bytes": 2110445,
-      "sha256": "c9258506609596df38f77bbf4f71d317725253672ffbc9a5e1b3695f1925b199",
-      "ver": "edd2fea7aa"
+      "bytes": 2112018,
+      "sha256": "b1bf7652cbf1987133700f84e8e00cd6568b818430236d572acefbd0aa0d6e90",
+      "ver": "7a53630d54"
     }
   ],
   "worldbook": {
     "name": "断弦海峡 全境世界书",
-    "version": "1.4.1",
+    "version": "1.4.2",
     "epoch": 2,
     "path": "cdn/worldbook/fe2049_worldbook.json",
     "entriesCount": 982,
     "bytes": 3322461,
-    "sha256": "6c2d508f644548fa72c98236bec5ca137ba390f7e0eed0dde7e2d1ac91fea826",
+    "sha256": "8d1301da5d0c8d1520c5eabec0af2dbcd49fd87c16df0eb8710985d1777e0228",
     "ver": "7d5ee2f786"
   }
 }
