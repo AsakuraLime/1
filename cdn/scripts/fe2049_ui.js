@@ -1885,7 +1885,7 @@ __feDone["fe2049_ui.js"]=__feRun;
     });
     memo.set(key, {result,commit:NS._pendingCombatCommit});
     if (memo.size > 24) memo.delete(memo.keys().next().value);
-    NS.saveState(sNow,result.summaryLines.slice(0,2).join('；'));
+    NS.saveState(sNow);
     return result;
   }
   
@@ -2135,7 +2135,7 @@ __feDone["fe2049_ui.js"]=__feRun;
     memo.set(key, { result, commit });
     if (memo.size > 24) memo.delete(memo.keys().next().value);
     if (!opts.inPlace && opts.save !== false) {
-      NS.saveState(sNow, result.summaryLines.slice(0, 2).join('；'));
+      NS.saveState(sNow);
     }
     return { result, commit, state: sNow };
   }
@@ -24581,6 +24581,18 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
     });
   };
 
+  function visibleFootReceipt(s) {
+    const q = s && s.RuntimeOps && s.RuntimeOps.最近回执队列;
+    if (!Array.isArray(q)) return '';
+    for (let i = 0; i < q.length; i++) {
+      const txt = String(q[i] || '').trim();
+      if (!txt) continue;
+      if (/^第\d+项\s.*·\s*(?:已判定|未执行|无法执行)|交火第\s*\d+\s*轮/.test(txt)) continue;
+      return txt;
+    }
+    return '';
+  }
+
   function updateStripInPlace(panel, s) {
     const P = s.Player, T = s.World.绝对时间, F = s.FieldState;
     const strip = panel.querySelector('.fe-strip');
@@ -24593,7 +24605,7 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
     }
     const foot = panel.querySelector('.fe-foot span');
     if (foot) {
-      const receipt = (s.RuntimeOps && s.RuntimeOps.最近回执队列 && s.RuntimeOps.最近回执队列[0]) || '';
+      const receipt = visibleFootReceipt(s);
       const streamHint = (NS.stream && typeof NS.stream.isMvuUpdating === 'function' && NS.stream.isMvuUpdating())
         ? '本回合变量结算中…'
         : ((NS.stream && typeof NS.stream.isStreaming === 'function' && NS.stream.isStreaming()) ? '回复生成中…' : '');
@@ -24707,7 +24719,7 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
           ? `<div class="fe-nav">${TABS.map(t => `<button class="fe-tab ${ui.tab === t.id ? 'on' : ''}" data-tab="${t.id}">${t.label}${t.id === 'status' && pickupsCnt > 0 ? '<i class="fe-dot"></i>' : ''}</button>`).join('')}</div>`
           : `<div class="fe-nav"><button class="fe-tab ${ui.tab !== 'loadout' && ui.tab !== 'settings' && !(offMerc && ui.tab === 'mercury_offline') ? 'on' : ''}" data-tab="status">终端状态</button>${offMerc ? `<button class="fe-tab ${ui.tab === 'mercury_offline' ? 'on' : ''}" data-tab="mercury_offline">水星柜台</button>` : ''}<button class="fe-tab ${ui.tab === 'loadout' ? 'on' : ''}" data-tab="loadout">携行</button><button class="fe-tab ${ui.tab === 'settings' ? 'on' : ''}" data-tab="settings">设置</button></div>`)}
       <div class="fe-body ${entering ? 'enter' : ''}" data-tab="${ui.tab}">${body}</div>
-      <div class="fe-foot"><span>${esc((s.RuntimeOps.最近回执队列 && s.RuntimeOps.最近回执队列[0]) || '')}</span><span>${esc(footStatus)}</span></div>
+      <div class="fe-foot"><span>${esc(visibleFootReceipt(s))}</span><span>${esc(footStatus)}</span></div>
       ${renderModal(s)}`;
 
     const nb = panel.querySelector('.fe-body');
@@ -26248,4 +26260,4 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
 
 }
 }
-export const bundle="fe2049_ui.js";export const bundleVer="089acc6177";
+export const bundle="fe2049_ui.js";export const bundleVer="635e306356";
