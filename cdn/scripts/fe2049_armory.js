@@ -1382,8 +1382,11 @@ __feDone["fe2049_armory.js"]=__feRun;
 .gs-bill .tot{border-top:1px solid var(--fe-line);padding-top:6px}.gs-bill .tot b{font-size:14px;color:var(--fe-ink)}
 .gs-note{border:1px dashed var(--fe-line-dark);background:var(--fe-card);color:var(--fe-ink-2);padding:7px 10px;font-size:12px}
 .gs-alert{border:1px solid var(--fe-red);background:rgba(201,54,54,.06);color:var(--fe-red);padding:6px 10px;font-size:12px;font-weight:700}
+@media (max-width:1180px) and (min-width:701px){.gs-main{grid-template-columns:1fr}.gs-side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.gs-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:1040px){.gs-main{grid-template-columns:1fr}}
+@media (max-width:900px){.gs-stage{overflow-x:auto;-webkit-overflow-scrolling:touch}.gs-tree{min-width:680px}}
 @media (max-width:700px){.gs-stage{overflow:hidden}.gs-stage.zoom{overflow-x:auto;-webkit-overflow-scrolling:touch}.gs-tree{min-width:0;width:100%}.gs-stage.zoom .gs-tree{min-width:900px}.gs-sel{flex:1;min-width:0}.gs-list{grid-template-columns:1fr}.gs-list-wrap{max-height:300px}.gs-stat span{min-width:70px}}
+@media (hover:none),(pointer:coarse){.gs-opt{min-height:48px;padding:8px 10px}.gs-pick .gs-opt{touch-action:manipulation}.gs-cal input[type=range]{height:28px}.gs-sel,.gs-btn{min-height:36px;touch-action:manipulation}.gs-opt:hover{background:inherit}}
 `;
     doc.head.appendChild(st);
   }
@@ -6458,4 +6461,4 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
 
 }
 }
-export const bundle="fe2049_armory.js";export const bundleVer="eae75f3ac9";
+export const bundle="fe2049_armory.js";export const bundleVer="ec56e6bb4c";

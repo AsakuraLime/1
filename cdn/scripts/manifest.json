@@ -1,21 +1,24 @@
 {
   "name": "断弦海峡",
-  "version": "1.4.3",
+  "version": "1.5",
   "epoch": 2,
-  "builtAt": "2026-12-21T00:41:31.650Z",
+  "builtAt": "2026-12-21T17:13:03.297Z",
   "repo": "AsakuraLime/1",
-  "ref": "v1.4.3",
+  "ref": "v1.5",
   "path": "cdn/scripts",
   "notes": [
-    "终端自定义 API 与开局生成器默认切换为 stream: true 流式接收（SSE 实时分片拼接，兼容非流 JSON 及不支持流式网关的自动回退），避免反代网关超过 30 秒掐断非流式连接导致空包",
-    "优化空正文与思考-only 回包的错误诊断，直接提示具体 finish_reason / 错误信息而不再笼统报「没有找到 JSON」",
-    "本次世界书内容未改动，V1.4.1 / V1.4.2 用户打开酒馆后自动静默同步至 V1.4.3 新脚本"
+    "终端与前端组件完成 Pad 端适配，远程脚本与外链资源接入国内镜像多源轮询回退",
+    "解除技能判定、配发券核销等行为的脚本写死限制，交由正文 AI 与 MVU 配合结算（修复开启装甲误放温压弹及配发券无法消耗）",
+    "物资容器新增区域已搜索状态保留与状态栏「已搜索 [x/x]」配合，重访已搜区域不再重复刷箱",
+    "世界书全量人物穿搭个性化与描写规范重修，同步校正二游/联动干员代号、本名、外貌与性格设定"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.4.3/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.4.3/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.4.3/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.4.3/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.5/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.5/cdn/scripts/",
+    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@v1.5/cdn/scripts/",
+    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@v1.5/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.5/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.5/cdn/scripts/"
   ],
   "bundles": [
     {
@@ -25,9 +28,9 @@
         "01_game.js",
         "mvu_turn.js"
       ],
-      "bytes": 652935,
-      "sha256": "4e90b9581b660b869337740c2f7389d0fc68a65d5a9d94152dfce438b72cd43e",
-      "ver": "4e1c311769"
+      "bytes": 667145,
+      "sha256": "f826d7a0eab90bb18a7d710280d07717b6bc8912c36c36bd7c18336bb3566883",
+      "ver": "aa672f1a32"
     },
     {
       "name": "fe2049_armory.js",
@@ -35,9 +38,9 @@
         "07_gunsmith_cad_module.js",
         "08_weapon_svg_renderer.js"
       ],
-      "bytes": 441184,
-      "sha256": "87b0baa1587489ce20a4710eff7de8234ca840d7f654c644713808322befc406",
-      "ver": "eae75f3ac9"
+      "bytes": 441764,
+      "sha256": "511da67432d8497768acf9400467bbe3aec669bae2cff44b101bed34046f82b8",
+      "ver": "ec56e6bb4c"
     },
     {
       "name": "fe2049_ui.js",
@@ -52,19 +55,19 @@
         "12_floor_mount_and_stream.js",
         "05_floating_terminal_widget.js"
       ],
-      "bytes": 2120431,
-      "sha256": "62a54b0553375b6ca1b3dddcb5d4a0535d4117aadfa82ee8c62fab63cef4bc71",
-      "ver": "f977fbc8e6"
+      "bytes": 2155584,
+      "sha256": "7ff10593f34c5ba5132afdf9c905a94ad4ad3a92aca290c0899efbd1cac843bc",
+      "ver": "089acc6177"
     }
   ],
   "worldbook": {
     "name": "断弦海峡 全境世界书",
-    "version": "1.4.3",
+    "version": "1.5",
     "epoch": 2,
     "path": "cdn/worldbook/fe2049_worldbook.json",
     "entriesCount": 982,
-    "bytes": 3322461,
-    "sha256": "b449c210dcdcb4f502c1282785ff06c6976476cb3bfa0a656d7a2978754c79a7",
-    "ver": "7d5ee2f786"
+    "bytes": 3358950,
+    "sha256": "6650e61c8eb2ba993d6bad0a3425166dadbe384963ee98c9ece3119212f031a9",
+    "ver": "c503075853"
   }
 }
