@@ -1768,7 +1768,7 @@ __feDone["fe2049_core.js"]=__feRun;
       },
       Player: {
         身份: { 呼号: '', 本名: '', 性别: '男', 年龄: '', 出身: '格奥尔基老城退役技术兵', 出身类型: '独身单兵', 背景备注: '' },
-        外貌与穿搭: { 外貌: '', 穿搭: '', 强化外显: '' },
+        外貌与穿搭: { 面部: '', 身材: '', 上装: '', 下装: '', 鞋履: '', 饰品: '', 外貌: '', 穿搭: '', 强化外显: '' },
         角色构建: createDefaultBuild(),
         倒地裁定: null,
         六维能力: { 枪械掌控: 18, 战术机动: 17, 潜入隐蔽: 15, 工程医疗: 18, 情报交涉: 14, 抗压意志: 17 },
@@ -1929,7 +1929,7 @@ __feDone["fe2049_core.js"]=__feRun;
       },
       Player: {
         身份: { 呼号: '', 本名: '', 性别: '男', 年龄: '', 出身: '独立战术干员', 出身类型: '独身单兵', 背景备注: '' },
-        外貌与穿搭: { 外貌: '', 穿搭: '', 强化外显: '' },
+        外貌与穿搭: { 面部: '', 身材: '', 上装: '', 下装: '', 鞋履: '', 饰品: '', 外貌: '', 穿搭: '', 强化外显: '' },
         角色构建: createDefaultBuild(),
         倒地裁定: null,
         六维能力: { 枪械掌控: 15, 战术机动: 15, 潜入隐蔽: 15, 工程医疗: 15, 情报交涉: 15, 抗压意志: 15 },
@@ -2176,9 +2176,23 @@ __feDone["fe2049_core.js"]=__feRun;
 
      
     const app = p.appearance || {};
+    const face = cleanOpeningText(app.面部 || app.face || '');
+    const physique = cleanOpeningText(app.身材 || app.physique || '');
+    const top = cleanOpeningText(app.上装 || app.top || '');
+    const bottom = cleanOpeningText(app.下装 || app.bottom || '');
+    const footwear = cleanOpeningText(app.鞋履 || app.footwear || '');
+    const accessories = cleanOpeningText(app.饰品 || app.accessories || '');
+    const synthApp = [face ? `面部：${face}` : '', physique ? `身材：${physique}` : ''].filter(Boolean).join('；');
+    const synthOutfit = [top ? `上装：${top}` : '', bottom ? `下装：${bottom}` : '', footwear ? `鞋履：${footwear}` : '', accessories ? `饰品：${accessories}` : ''].filter(Boolean).join('；');
     s.Player.外貌与穿搭 = {
-      外貌: cleanOpeningText(app.外貌 || ''),
-      穿搭: cleanOpeningText(app.穿搭 || ''),
+      面部: face,
+      身材: physique,
+      上装: top,
+      下装: bottom,
+      鞋履: footwear,
+      饰品: accessories,
+      外貌: cleanOpeningText(app.外貌 || synthApp || ''),
+      穿搭: cleanOpeningText(app.穿搭 || synthOutfit || ''),
       强化外显: cleanOpeningText(app.强化外显 || '')
     };
 
@@ -2663,8 +2677,20 @@ __feDone["fe2049_core.js"]=__feRun;
         origin: cleanOpeningText(id.出身 || ''),
         origin_type: cleanOpeningText(id.出身类型 || (s.Career && s.Career.当前态) || '独身单兵'),
         background_note: cleanOpeningText(id.背景备注 || ''),
-        appearance: cleanOpeningText(app.外貌 || ''),
-        outfit: cleanOpeningText(app.穿搭 || ''),
+        appearance: (cleanOpeningText(app.面部 || '') || cleanOpeningText(app.身材 || ''))
+          ? {
+            face: cleanOpeningText(app.面部 || ''),
+            physique: cleanOpeningText(app.身材 || '')
+          }
+          : cleanOpeningText(app.外貌 || ''),
+        outfit: (cleanOpeningText(app.上装 || '') || cleanOpeningText(app.下装 || '') || cleanOpeningText(app.鞋履 || '') || cleanOpeningText(app.饰品 || ''))
+          ? {
+            top: cleanOpeningText(app.上装 || ''),
+            bottom: cleanOpeningText(app.下装 || ''),
+            footwear: cleanOpeningText(app.鞋履 || ''),
+            accessories: cleanOpeningText(app.饰品 || '')
+          }
+          : cleanOpeningText(app.穿搭 || ''),
         augment_visible: cleanOpeningText(app.强化外显 || '')
       },
       difficulty_and_rules: {
@@ -3227,7 +3253,7 @@ __feDone["fe2049_core.js"]=__feRun;
     if (!Number.isFinite(Number(s.FieldState.战斗累计秒)) || Number(s.FieldState.战斗累计秒) < 0) s.FieldState.战斗累计秒 = 0;
 
     s.Player.身份 = deepFill(s.Player.身份 || {}, { 呼号: '', 本名: '', 性别: '男', 年龄: '', 出身: '', 出身类型: '独身单兵', 背景备注: '' });
-    s.Player.外貌与穿搭 = deepFill(s.Player.外貌与穿搭 || {}, { 外貌: '', 穿搭: '', 强化外显: '' });
+    s.Player.外貌与穿搭 = deepFill(s.Player.外貌与穿搭 || {}, { 面部: '', 身材: '', 上装: '', 下装: '', 鞋履: '', 饰品: '', 外貌: '', 穿搭: '', 强化外显: '' });
     s.Player.角色构建 = deepFill(s.Player.角色构建 || {}, createDefaultBuild());
     if ((s.Player.角色构建.特殊技能 === undefined || s.Player.角色构建.特殊技能 === null) && s.Player.角色构建.大招 !== undefined && s.Player.角色构建.大招 !== null) {
       s.Player.角色构建.特殊技能 = s.Player.角色构建.大招;
@@ -7929,4 +7955,4 @@ __feDone["fe2049_core.js"]=__feRun;
 
 }
 }
-export const bundle="fe2049_core.js";export const bundleVer="f4a61f1d25";
+export const bundle="fe2049_core.js";export const bundleVer="694b301f96";
