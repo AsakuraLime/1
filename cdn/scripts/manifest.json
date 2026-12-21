@@ -2,20 +2,21 @@
   "name": "断弦海峡",
   "version": "1.4",
   "epoch": 2,
-  "builtAt": "2026-12-20T23:08:29.516Z",
+  "builtAt": "2026-12-21T00:03:30.068Z",
   "repo": "AsakuraLime/1",
-  "ref": "v1.4-r3",
+  "ref": "v1.4-r4",
   "path": "cdn/scripts",
   "notes": [
-    "载具解绑为当前乘用状态，AI/MVU 可自由认定全岛合理交通工具并按物理性质分配储物格（自行车 2x2|2x2=8、电摩 2x4|2x4=16、轿车 8x6=48 等）",
-    "换乘更小载具或弃车时，溢出物品与枪械自动安全转移或暂存待领区，不丢物不越界",
-    "终端新增打开自动检查更新（无更新不弹，有新版本弹窗确认）、顶部与设置页手动「检查更新」按钮，支持一键拉取替换酒馆世界书并热切换最新远程脚本"
+    "终端设置中的自定义 API 地址、密钥与模型完整缓存在本地浏览器（localStorage），下次打开免重复输入",
+    "终端各板块接入世界书三级筛选读取（全局必读 / 板块专属必读 / 大区与正文动态可选，硬排除 MVU 与终局黑幕）",
+    "楼层正文改为优先提取 <now_plot>/<content> 标签内 100% 全量内容，彻底取消 600 字截断并将层数上限扩至 12 层",
+    "矫正阿斯帕拉本土人口民族与局域网账号 ID 规范（高加索/东斯拉夫/南欧裔与拉丁转写 ID 为主），清除本地兜底模板的中式违和名字与饮食"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.4-r3/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.4-r3/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.4-r3/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.4-r3/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.4-r4/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.4-r4/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.4-r4/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.4-r4/cdn/scripts/"
   ],
   "bundles": [
     {
@@ -52,9 +53,9 @@
         "12_floor_mount_and_stream.js",
         "05_floating_terminal_widget.js"
       ],
-      "bytes": 2087424,
-      "sha256": "05f81e74f03d6abb3828725c9897a8ca0a999b786119ad1b9b52ef285a6c5118",
-      "ver": "b505578016"
+      "bytes": 2106756,
+      "sha256": "a799512f9b1cb6278397d20cdd9abd0df30e3050b2b167041b98d1db1fa2bd1e",
+      "ver": "9dfb45256c"
     }
   ],
   "worldbook": {
@@ -63,8 +64,8 @@
     "epoch": 2,
     "path": "cdn/worldbook/fe2049_worldbook.json",
     "entriesCount": 982,
-    "bytes": 3321206,
-    "sha256": "10b3d2e89e0f6f5c8d601c999cac0e60680f07f53de673fb6b0982f6862ae6dd",
-    "ver": "10b3d2e89e"
+    "bytes": 3322459,
+    "sha256": "cb0bcab2bdbce9feb774f687054c725d40ff494138fc98fb9d3f1e03ce34216b",
+    "ver": "cb0bcab2bd"
   }
 }

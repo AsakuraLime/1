@@ -3,7 +3,7 @@
 把本目录下 `scripts/` 与 `worldbook/` 文件夹推送到你的 GitHub 仓库对应路径即可：
 
 - 仓库：`https://github.com/AsakuraLime/1`
-- 分支 / 标签：`v1.4-r3`
+- 分支 / 标签：`v1.4-r4`
 - 脚本路径：`cdn/scripts/`
 - 世界书路径：`cdn/worldbook/fe2049_worldbook.json`
 
@@ -11,9 +11,9 @@
 
 - `scripts/fe2049_core.js`（637.6 KB，短哈希 `4e1c311769`）
 - `scripts/fe2049_armory.js`（430.8 KB，短哈希 `eae75f3ac9`）
-- `scripts/fe2049_ui.js`（2038.5 KB，短哈希 `b505578016`）
+- `scripts/fe2049_ui.js`（2057.4 KB，短哈希 `9dfb45256c`）
 - `scripts/manifest.json`（清单、更新说明与校验哈希）
-- `worldbook/fe2049_worldbook.json`（3243.4 KB，982 条，短哈希 `10b3d2e89e`）
+- `worldbook/fe2049_worldbook.json`（3244.6 KB，982 条，短哈希 `cb0bcab2bd`）
 
 ## 热更新与刷新缓存提示
 
