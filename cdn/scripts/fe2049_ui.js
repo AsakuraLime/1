@@ -3613,8 +3613,8 @@ __feDone["fe2049_ui.js"]=__feRun;
             `https://fastly.jsdelivr.net/gh/${repo}@${ref}/${wbPath}`,
             `https://jsd.onmicrosoft.cn/gh/${repo}@${ref}/${wbPath}`,
             `https://cdn.jsdmirror.com/gh/${repo}@${ref}/${wbPath}`,
-            `https://ghfast.top/https://raw.githubusercontent.com/${repo}/${ref}/${wbPath}`,
             `https://gcore.jsdelivr.net/gh/${repo}@${ref}/${wbPath}`,
+            `https://gh-proxy.com/https://raw.githubusercontent.com/${repo}/${ref}/${wbPath}`,
             `https://cdn.jsdelivr.net/gh/${repo}@${ref}/${wbPath}`
           ];
           for (const url of hosts) {
@@ -23882,12 +23882,13 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
     const meta = getActiveManifestMeta();
     const t = Date.now();
     const sources = [
-      { url: `https://raw.githubusercontent.com/${meta.repo}/main/${meta.path}/manifest.json?t=${t}`, authoritative: true, priority: 6, timeoutMs: 4500 },
+      { url: `https://raw.githubusercontent.com/${meta.repo}/main/${meta.path}/manifest.json?t=${t}`, authoritative: true, priority: 7, timeoutMs: 4500 },
+      { url: `https://gh-proxy.com/https://raw.githubusercontent.com/${meta.repo}/main/${meta.path}/manifest.json?t=${t}`, authoritative: true, priority: 6, timeoutMs: 4500 },
       { url: `https://api.github.com/repos/${meta.repo}/contents/${meta.path}/manifest.json?ref=main`, authoritative: true, priority: 5, timeoutMs: 4500, githubContent: true, headers: { Accept: 'application/vnd.github.raw+json' } },
-      { url: `https://fastly.jsdelivr.net/gh/${meta.repo}@main/${meta.path}/manifest.json?t=${t}`, authoritative: false, priority: 4, timeoutMs: 5500 },
+      { url: `https://gcore.jsdelivr.net/gh/${meta.repo}@main/${meta.path}/manifest.json?t=${t}`, authoritative: false, priority: 4, timeoutMs: 5500 },
+      { url: `https://fastly.jsdelivr.net/gh/${meta.repo}@main/${meta.path}/manifest.json?t=${t}`, authoritative: false, priority: 3, timeoutMs: 5500 },
       { url: `https://jsd.onmicrosoft.cn/gh/${meta.repo}@main/${meta.path}/manifest.json?t=${t}`, authoritative: false, priority: 3, timeoutMs: 5500 },
       { url: `https://cdn.jsdmirror.com/gh/${meta.repo}@main/${meta.path}/manifest.json?t=${t}`, authoritative: false, priority: 2, timeoutMs: 5500 },
-      { url: `https://ghfast.top/https://raw.githubusercontent.com/${meta.repo}/main/${meta.path}/manifest.json?t=${t}`, authoritative: false, priority: 2, timeoutMs: 5500 },
       { url: `https://testingcf.jsdelivr.net/gh/${meta.repo}@main/${meta.path}/manifest.json?t=${t}`, authoritative: false, priority: 1, timeoutMs: 5500 }
     ];
     return await new Promise((resolve, reject) => {
@@ -23947,8 +23948,8 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
       `https://fastly.jsdelivr.net/gh/${repo}@${ref}/${wbRel}${q}`,
       `https://jsd.onmicrosoft.cn/gh/${repo}@${ref}/${wbRel}${q}`,
       `https://cdn.jsdmirror.com/gh/${repo}@${ref}/${wbRel}${q}`,
-      `https://ghfast.top/https://raw.githubusercontent.com/${repo}/${ref}/${wbRel}${q}`,
       `https://gcore.jsdelivr.net/gh/${repo}@${ref}/${wbRel}${q}`,
+      `https://gh-proxy.com/https://raw.githubusercontent.com/${repo}/${ref}/${wbRel}${q}`,
       `https://cdn.jsdelivr.net/gh/${repo}@${ref}/${wbRel}${q}`,
       `https://raw.githubusercontent.com/${repo}/${ref}/${wbRel}${q}`
     ];
@@ -26320,4 +26321,4 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
 
 }
 }
-export const bundle="fe2049_ui.js";export const bundleVer="d9778681fe";
+export const bundle="fe2049_ui.js";export const bundleVer="c8228b37fe";

@@ -9,9 +9,9 @@
 
 ## 需要上传的文件
 
-- `scripts/fe2049_core.js`（651.5 KB，短哈希 `aa672f1a32`）
+- `scripts/fe2049_core.js`（651.5 KB，短哈希 `f4a61f1d25`）
 - `scripts/fe2049_armory.js`（431.4 KB，短哈希 `ec56e6bb4c`）
-- `scripts/fe2049_ui.js`（2105.1 KB，短哈希 `089acc6177`）
+- `scripts/fe2049_ui.js`（2108.0 KB，短哈希 `c8228b37fe`）
 - `scripts/manifest.json`（清单、更新说明与校验哈希）
 - `worldbook/fe2049_worldbook.json`（3280.2 KB，982 条，短哈希 `c503075853`）
 

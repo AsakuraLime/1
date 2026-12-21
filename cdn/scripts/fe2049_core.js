@@ -5555,8 +5555,8 @@ __feDone["fe2049_core.js"]=__feRun;
     'https://fastly.jsdelivr.net/gh/AsakuraLime/1@main/',
     'https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@main/',
     'https://cdn.jsdmirror.com/gh/AsakuraLime/1@main/',
-    'https://ghfast.top/https://raw.githubusercontent.com/AsakuraLime/1/main/',
     'https://gcore.jsdelivr.net/gh/AsakuraLime/1@main/',
+    'https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/main/',
     'https://cdn.jsdelivr.net/gh/AsakuraLime/1@main/',
     'https://raw.githubusercontent.com/AsakuraLime/1/main/'
   ];
@@ -7929,4 +7929,4 @@ __feDone["fe2049_core.js"]=__feRun;
 
 }
 }
-export const bundle="fe2049_core.js";export const bundleVer="aa672f1a32";
+export const bundle="fe2049_core.js";export const bundleVer="f4a61f1d25";
