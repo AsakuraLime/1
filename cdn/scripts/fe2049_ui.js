@@ -23863,28 +23863,76 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
     }
   }
 
+  function compareManifestFreshness(a, b) {
+    if (!a && !b) return 0;
+    if (!a) return -1;
+    if (!b) return 1;
+    const rel = compareRelease(a.version, Number(a.epoch) || 1, b.version, Number(b.epoch) || 1);
+    if (rel !== 0) return rel;
+    const ta = Date.parse(String(a.builtAt || '')) || 0;
+    const tb = Date.parse(String(b.builtAt || '')) || 0;
+    if (ta !== tb) return ta > tb ? 1 : -1;
+    const wa = String((a.worldbook && a.worldbook.ver) || '');
+    const wb = String((b.worldbook && b.worldbook.ver) || '');
+    if (wa !== wb) return wa > wb ? 1 : -1;
+    return 0;
+  }
+
   async function fetchRemoteManifest() {
     const meta = getActiveManifestMeta();
     const t = Date.now();
-    const urls = [
-      { url: `https://testingcf.jsdelivr.net/gh/${meta.repo}@main/${meta.path}/manifest.json?t=${t}` },
-      { url: `https://fastly.jsdelivr.net/gh/${meta.repo}@main/${meta.path}/manifest.json?t=${t}` },
-      { url: `https://jsd.onmicrosoft.cn/gh/${meta.repo}@main/${meta.path}/manifest.json?t=${t}` },
-      { url: `https://cdn.jsdmirror.com/gh/${meta.repo}@main/${meta.path}/manifest.json?t=${t}` },
-      { url: `https://ghfast.top/https://raw.githubusercontent.com/${meta.repo}/main/${meta.path}/manifest.json?t=${t}` },
-      { url: `https://raw.githubusercontent.com/${meta.repo}/main/${meta.path}/manifest.json?t=${t}` },
-      { url: `https://api.github.com/repos/${meta.repo}/contents/${meta.path}/manifest.json?ref=main`, githubContent: true, headers: { Accept: 'application/vnd.github.raw+json' } }
+    const sources = [
+      { url: `https://raw.githubusercontent.com/${meta.repo}/main/${meta.path}/manifest.json?t=${t}`, authoritative: true, priority: 6, timeoutMs: 4500 },
+      { url: `https://api.github.com/repos/${meta.repo}/contents/${meta.path}/manifest.json?ref=main`, authoritative: true, priority: 5, timeoutMs: 4500, githubContent: true, headers: { Accept: 'application/vnd.github.raw+json' } },
+      { url: `https://fastly.jsdelivr.net/gh/${meta.repo}@main/${meta.path}/manifest.json?t=${t}`, authoritative: false, priority: 4, timeoutMs: 5500 },
+      { url: `https://jsd.onmicrosoft.cn/gh/${meta.repo}@main/${meta.path}/manifest.json?t=${t}`, authoritative: false, priority: 3, timeoutMs: 5500 },
+      { url: `https://cdn.jsdmirror.com/gh/${meta.repo}@main/${meta.path}/manifest.json?t=${t}`, authoritative: false, priority: 2, timeoutMs: 5500 },
+      { url: `https://ghfast.top/https://raw.githubusercontent.com/${meta.repo}/main/${meta.path}/manifest.json?t=${t}`, authoritative: false, priority: 2, timeoutMs: 5500 },
+      { url: `https://testingcf.jsdelivr.net/gh/${meta.repo}@main/${meta.path}/manifest.json?t=${t}`, authoritative: false, priority: 1, timeoutMs: 5500 }
     ];
-    let lastErr = null;
-    for (const item of urls) {
-      try {
-        const data = await fetchJsonNoCache(item.url, item);
-        if (data && typeof data === 'object' && data.version) return data;
-      } catch (e) {
-        lastErr = e;
+    return await new Promise((resolve, reject) => {
+      let remaining = sources.length;
+      let done = false;
+      let best = null;
+      let bestPriority = -1;
+      let lastErr = null;
+      let graceTimer = null;
+
+      const finish = () => {
+        if (done) return;
+        done = true;
+        if (graceTimer) { try { clearTimeout(graceTimer); } catch (_) {} graceTimer = null; }
+        if (best) resolve(best);
+        else reject(lastErr || new Error('未能读取远端版本清单'));
+      };
+
+      const consider = (item, data) => {
+        if (!data || typeof data !== 'object' || !data.version) return;
+        const cmp = best ? compareManifestFreshness(data, best) : 1;
+        if (cmp > 0 || (cmp === 0 && item.priority > bestPriority)) {
+          best = data;
+          bestPriority = item.priority;
+        }
+        const vsLocal = compareRelease(data.version, Number(data.epoch) || 1, meta.version, meta.epoch);
+        if (item.authoritative && vsLocal >= 0) {
+          finish();
+          return;
+        }
+        if (vsLocal >= 0 && !graceTimer) {
+          graceTimer = setTimeout(finish, 1200);
+        }
+      };
+
+      for (const item of sources) {
+        fetchJsonNoCache(item.url, item).then(
+          data => { if (!done) consider(item, data); },
+          err => { lastErr = err; }
+        ).finally(() => {
+          remaining -= 1;
+          if (!done && remaining <= 0) finish();
+        });
       }
-    }
-    throw lastErr || new Error('未能读取远端版本清单');
+    });
   }
 
   async function fetchRemoteWorldbook(remote) {
@@ -24216,16 +24264,28 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
       const remoteWbVer = String((remote.worldbook && remote.worldbook.ver) || '');
       const remoteWbVersion = String((remote.worldbook && remote.worldbook.version) || remote.version);
       const remoteWbEpoch = Number((remote.worldbook && remote.worldbook.epoch) || remoteEpoch) || 1;
+      const wbRelCmp = compareRelease(remoteWbVersion, remoteWbEpoch, cur.wbVersion, cur.wbEpoch);
+      if (wbRelCmp < 0) {
+        updState.hasUpdate = false;
+        updState.msg = `远端镜像缓存尚未同步（仅获取到 ${fmtVer(remoteWbVersion)}，低于当前 ${fmtVer(cur.wbVersion)}），请稍后再试`;
+        updState.msgKind = 'err';
+        if (manual || syncOnly) {
+          try {
+            if (hostWin.toastr && typeof hostWin.toastr.warning === 'function') hostWin.toastr.warning(updState.msg, '断弦海峡');
+          } catch (_) {}
+        }
+        return { ok: false, staleMirror: true, hasUpdate: false, scriptSynced: false, remote, current: cur };
+      }
       let wbNeedsUpdate = false;
       if (remoteWbVer && cur.wbVer) {
         wbNeedsUpdate = (remoteWbVer !== cur.wbVer);
-        if (!wbNeedsUpdate && compareRelease(remoteWbVersion, remoteWbEpoch, cur.wbVersion, cur.wbEpoch) > 0) {
+        if (!wbNeedsUpdate && wbRelCmp > 0) {
           updWriteStore(WB_VERSION_KEY, remoteWbVersion);
           updWriteStore(WB_EPOCH_KEY, String(remoteWbEpoch));
           updWriteStore(WB_HASH_KEY, remoteWbVer);
         }
       } else {
-        wbNeedsUpdate = compareRelease(remoteWbVersion, remoteWbEpoch, cur.wbVersion, cur.wbEpoch) > 0;
+        wbNeedsUpdate = wbRelCmp > 0;
       }
       if (scriptSync.synced && !wbNeedsUpdate && !ui.open) {
         reloadRemoteBundles(remote).catch(() => {});
@@ -26260,4 +26320,4 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
 
 }
 }
-export const bundle="fe2049_ui.js";export const bundleVer="635e306356";
+export const bundle="fe2049_ui.js";export const bundleVer="d9778681fe";
