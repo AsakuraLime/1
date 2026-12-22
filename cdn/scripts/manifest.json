@@ -4,7 +4,7 @@
   "epoch": 2,
   "builtAt": "2026-12-22T00:32:22.154Z",
   "repo": "AsakuraLime/1",
-  "ref": "v1.5.1",
+  "ref": "3454601791a046295bd79f0472a4a5205e91c90a",
   "path": "cdn/scripts",
   "notes": [
     "开局终端 AI 完善不再覆盖玩家已输入/已选内容，改为在原基础上润色与补全空白项",
@@ -14,13 +14,13 @@
     "全量清洗开局终端 105 位联动/二游干员代号与命名（对齐世界书标准，去掉自创外号与真名/代号颠倒），并修复 EX62 伊内丝触发词冲突"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.5.1/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.5.1/cdn/scripts/",
-    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@v1.5.1/cdn/scripts/",
-    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@v1.5.1/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.5.1/cdn/scripts/",
-    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/v1.5.1/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.5.1/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@3454601791a046295bd79f0472a4a5205e91c90a/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@3454601791a046295bd79f0472a4a5205e91c90a/cdn/scripts/",
+    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@3454601791a046295bd79f0472a4a5205e91c90a/cdn/scripts/",
+    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@3454601791a046295bd79f0472a4a5205e91c90a/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@3454601791a046295bd79f0472a4a5205e91c90a/cdn/scripts/",
+    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/3454601791a046295bd79f0472a4a5205e91c90a/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@3454601791a046295bd79f0472a4a5205e91c90a/cdn/scripts/"
   ],
   "bundles": [
     {
