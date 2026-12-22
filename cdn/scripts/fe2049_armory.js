@@ -96,15 +96,16 @@ __feDone["fe2049_armory.js"]=__feRun;
     'SIG-49 Spear-C': { sys: 'AR', th: '65', mg: 'm65', b: B(62, 64, 66, 70, 60, 480, 4, 30), kg: 3.4, noise: 84, tier: 3 },
     'ASM Val':        { sys: 'VAL', th: null, mg: 'val', b: B(76, 74, 74, 68, 74, 200, 4, 20), kg: 2.5, noise: 36, tier: 3 },
     'SCAR-H Mk22':    { sys: 'SCAR', th: '762N', mg: 'scar', b: B(54, 60, 60, 72, 54, 560, 5, 20), kg: 3.6, noise: 86, tier: 3 },
-    'ASH-12.7M':      { sys: 'BULLPUP', th: '127s', mg: 'ash', b: B(38, 46, 54, 60, 62, 190, 4, 20), kg: 6.2, noise: 76, tier: 3 },
-    'Mk14 Mod 1 EBR': { sys: 'EBR', th: '762N', mg: 'ebr', b: B(52, 58, 52, 78, 48, 660, 6, 20), kg: 5.1, noise: 88, tier: 3 },
-    'SR-25M4':        { sys: 'AR10', th: '762N', mg: 'ar10', b: B(64, 70, 56, 80, 44, 740, 5, 20), kg: 4.4, noise: 86, tier: 3 },
-    'SVCh-49':        { sys: 'SVD', th: '76254', mg: 'svd', b: B(58, 62, 60, 78, 46, 780, 5, 15), kg: 4.3, noise: 88, tier: 3 },
     'Mk46 Mod 2':     { sys: 'LMG', th: '556', mg: 'belt556', b: B(66, 62, 46, 74, 54, 560, 6, 100), kg: 5.8, noise: 87, tier: 3 },
-    'XM250-L':        { sys: 'LMG', th: '65', mg: 'belt', b: B(60, 58, 40, 74, 48, 620, 6, 100), kg: 6.2, noise: 88, tier: 3 },
-    'ORSIS-T5000M':   { sys: 'BOLT', th: '338', mg: 'b338', b: B(48, 68, 48, 86, 28, 1100, 6, 5), kg: 6.5, noise: 96, tier: 3 },
-    'AXMC-49':        { sys: 'BOLT', th: '338', mg: 'b338', b: B(46, 66, 44, 88, 25, 1180, 6, 5), kg: 6.8, noise: 96, tier: 3 },
-    'KSVK-49':        { sys: 'BULLPUP', th: '127', mg: 'ksvk', b: B(24, 46, 26, 84, 15, 1400, 7, 5), kg: 12.5, noise: 99, tier: 3 }
+     
+    'ASH-12.7M':      { sys: 'BULLPUP', th: '127s', mg: 'ash', b: B(38, 46, 54, 60, 62, 190, 4, 20), kg: 6.2, noise: 76, tier: 4 },
+    'Mk14 Mod 1 EBR': { sys: 'EBR', th: '762N', mg: 'ebr', b: B(52, 58, 52, 78, 48, 660, 6, 20), kg: 5.1, noise: 88, tier: 4 },
+    'SR-25M4':        { sys: 'AR10', th: '762N', mg: 'ar10', b: B(64, 70, 56, 80, 44, 740, 5, 20), kg: 4.4, noise: 86, tier: 4 },
+    'SVCh-49':        { sys: 'SVD', th: '76254', mg: 'svd', b: B(58, 62, 60, 78, 46, 780, 5, 15), kg: 4.3, noise: 88, tier: 4 },
+    'XM250-L':        { sys: 'LMG', th: '65', mg: 'belt', b: B(60, 58, 40, 74, 48, 620, 6, 100), kg: 6.2, noise: 88, tier: 4 },
+    'ORSIS-T5000M':   { sys: 'BOLT', th: '338', mg: 'b338', b: B(48, 68, 48, 86, 28, 1100, 6, 5), kg: 6.5, noise: 96, tier: 4 },
+    'AXMC-49':        { sys: 'BOLT', th: '338', mg: 'b338', b: B(46, 66, 44, 88, 25, 1180, 6, 5), kg: 6.8, noise: 96, tier: 4 },
+    'KSVK-49':        { sys: 'BULLPUP', th: '127', mg: 'ksvk', b: B(24, 46, 26, 84, 15, 1400, 7, 5), kg: 12.5, noise: 99, tier: 4 }
   };
 
   const ARCH_FALLBACK = { ar: 'HK-437', qbz: 'QBZ-242C', ak: 'AK-29M', smg: 'MPX-SD', pistol: 'FN-57 Mk5', dmr: 'SR-25M4', sniper: 'AXMC-49', shotgun: 'M4-Super90', lmg: 'XM250-L' };
@@ -741,6 +742,93 @@ __feDone["fe2049_armory.js"]=__feRun;
     return { w: fw, h: fh, cells: fw * fh };
   }
 
+  function partModScore(p) {
+    if (!p || !p.price) return 0;
+    if (p.craft) return 0.4;
+    const t = Number(p.tier) || 1;
+    if (t >= 3) return 1.4;
+    if (t === 2) return (Number(p.price) || 0) >= 1800 ? 1.15 : 1.0;
+    return 0.6;
+  }
+
+  function isHighTierPart(p) {
+    if (!p || !p.price || p.craft) return false;
+    const t = Number(p.tier) || 1;
+    return t >= 3 || (t === 2 && (Number(p.price) || 0) >= 1800);
+  }
+
+  function evaluateModGrade(w, cfgOpt) {
+    const empty = {
+      grade: '白板', tierIndex: 0, ratio: 0, score: 0, maxScore: 0,
+      effectiveSlots: 0, moddedSlots: 0, highTierSlots: 0,
+      isFullMod: false, isPrecisionMod: false,
+      hitBonus: 0, burstBonus: 0, aimPrecisionBonus: 0,
+      detail: '无有效改装槽位'
+    };
+    if (!w || w.family === 'MELEE' || w.archetype === 'melee') {
+      return Object.assign({}, empty, { grade: '无', detail: '近战武器不参与改枪评级' });
+    }
+    const pl = platformOf(w);
+    if (!pl) return empty;
+    const cfg = cfgOpt || (w.attachments && Object.keys(w.attachments).length ? w.attachments : defaultBuild(pl.id));
+    const live = slotsFor(pl, cfg);
+    let score = 0, maxScore = 0, effectiveSlots = 0, moddedSlots = 0, highTierSlots = 0;
+    live.forEach(sl => {
+      const pool = partsFor(w, sl, cfg).filter(x => x && !x.onlyIntegral);
+       
+      const floor = Math.min(...pool.filter(x=>!x.craft).map(x=>Number(x.price)||0));
+      const paidPool = pool.filter(x => x.price > floor && !x.craft);
+      if (!paidPool.length) return;
+      effectiveSlots += 1;
+      const slotMax = Math.min(1.4, paidPool.reduce((m, x) => Math.max(m, partModScore(x)), 0.6));
+      maxScore += slotMax;
+      const p = PARTS[cfg[sl]];
+      if (p && p.price > floor) {
+        moddedSlots += 1;
+        score += Math.min(slotMax, partModScore(p));
+        if (isHighTierPart(p)) highTierSlots += 1;
+      }
+    });
+    let ratio = maxScore > 0 ? Math.min(1, score / maxScore) : 0;
+    const isSig = !!(w.sigCode && NS.CATALOG && NS.CATALOG.SIG_WEAPONS && NS.CATALOG.SIG_WEAPONS[w.sigCode]);
+    if (isSig && effectiveSlots <= 3 && moddedSlots >= effectiveSlots && ratio >= 0.7) {
+      ratio = Math.max(ratio, 0.88);
+    } else if (isSig && ratio < 0.72) {
+      ratio = Math.min(1, ratio + 0.14);
+    }
+    const minFullSlots = Math.min(3, Math.max(1, effectiveSlots));
+    let grade = '白板', tierIndex = 0;
+    if (moddedSlots === 0 && !isSig) {
+      grade = '白板'; tierIndex = 0;
+    } else if (ratio >= 0.85 && moddedSlots >= minFullSlots) {
+      grade = '满改'; tierIndex = 4;
+    } else if (ratio >= 0.66) {
+      grade = '精改'; tierIndex = 3;
+    } else if (ratio >= 0.42) {
+      grade = '半改'; tierIndex = 2;
+    } else if (ratio >= 0.18 || moddedSlots >= 1) {
+      grade = '轻改'; tierIndex = 1;
+    }
+    const isFullMod = tierIndex === 4;
+    const isPrecisionMod = tierIndex >= 3;
+    return {
+      grade,
+      tierIndex,
+      ratio: +ratio.toFixed(3),
+      score: +score.toFixed(2),
+      maxScore: +maxScore.toFixed(2),
+      effectiveSlots,
+      moddedSlots,
+      highTierSlots,
+      isFullMod,
+      isPrecisionMod,
+      hitBonus: isFullMod ? 1 : 0,
+      burstBonus: isFullMod ? 1 : 0,
+      aimPrecisionBonus: isFullMod ? 20 : isPrecisionMod ? 10 : 0,
+      detail: `${grade}（已改${moddedSlots}/${effectiveSlots}槽，紫金${highTierSlots}件，完成度${Math.round(ratio * 100)}%）`
+    };
+  }
+
   function computeStats(w, cfg, calib) {
     const pl = platformOf(w);
     if (!pl) return null;
@@ -776,12 +864,14 @@ __feDone["fe2049_armory.js"]=__feRun;
   }
 
   function getPlatformTier(id) {
+    const cw = NS.CATALOG && NS.CATALOG.WEAPONS && NS.CATALOG.WEAPONS[id];
+    if (cw && Number.isFinite(Number(cw.tier))) return Number(cw.tier);
     const pl = PLATFORMS[id];
     return (pl && pl.tier) || 1;
   }
   function listPlatformsByTier(tier) {
     const t = Number(tier);
-    return Object.keys(PLATFORMS).filter(id => !t || (PLATFORMS[id].tier || 1) === t);
+    return Object.keys(PLATFORMS).filter(id => !t || getPlatformTier(id) === t);
   }
   function getPartTier(partId) {
     const p = getPart(partId);
@@ -797,42 +887,53 @@ __feDone["fe2049_armory.js"]=__feRun;
     const norm = String(caliber || '').replace(/mm$/i, '').toLowerCase();
     const list = Object.keys(ammoDb).filter(k => String(ammoDb[k].cal || '').replace(/mm$/i, '').toLowerCase() === norm);
     if (!list.length) return '';
-    const pref = presetLevel === 'full' ? ['金', '紫', '红', '蓝', '绿'] : presetLevel === 'semi' ? ['蓝', '紫', '绿', '金', '红'] : ['绿', '蓝', '紫', '金', '红'];
+    const pref = ['full','precision'].includes(presetLevel) ? ['金', '紫', '红', '蓝', '绿'] : presetLevel === 'semi' ? ['蓝', '紫', '绿', '金', '红'] : ['绿', '蓝', '紫', '金', '红'];
     list.sort((a, b) => pref.indexOf(ammoDb[a].quality) - pref.indexOf(ammoDb[b].quality));
     return list[0];
+  }
+   
+  const presetCache = new Map();
+  const presetGrades = ['stock','light','semi','precision','full'];
+  function presetBuild(platformId, level) {
+    const key = platformId + '|' + level;
+    if (presetCache.has(key)) return {...presetCache.get(key)};
+    const w = {platformId}, pl = PLATFORMS[platformId], target = presetGrades.indexOf(level);
+    let cfg = defaultBuild(platformId);
+    let grade = evaluateModGrade(w,cfg);
+    const weight = g => Math.abs(g.tierIndex-target)*2 + Math.abs(g.ratio-[0,.28,.55,.76,1][target]);
+    const order = ['mount','handguard','barrel','gas','muzzle','optic','optic_aux','underbarrel','side','grip','stock','mag'];
+    for (let pass=0; pass<3 && grade.tierIndex !== target; ++pass) {
+      const before = weight(grade);
+      const live = slotsFor(pl,cfg);
+      for (const sl of new Set([...order,...live])) {
+        if (!slotsFor(pl,cfg).includes(sl)) continue;
+        const sign = grade.tierIndex < target ? 1 : -1;
+        const pool = partsFor(w,sl,cfg).filter(p=> !p.craft && !p.onlyIntegral && !['op_therm','ub_m320','ub_shotty'].includes(p.id))
+          .sort((a,b)=>sign*(partModScore(b)-partModScore(a) || b.price-a.price));
+        const basePrice = Math.min(...pool.map(p=>Number(p.price)||0));
+        const score = p => p?.price > basePrice ? partModScore(p) : 0;
+        const current = score(PARTS[cfg[sl]]);
+        for (const p of pool) {
+          if (sign*(score(p)-current)<=0) continue;
+          const candidate = sanitize(w,{...cfg,[sl]:p.id},sl);
+          if (candidate[sl] !== p.id || conflicts(w,candidate).length) continue;
+          const next = evaluateModGrade(w,candidate);
+          if (weight(next) >= weight(grade)) continue;
+          cfg = candidate; grade = next; break;
+        }
+        if (grade.tierIndex === target) break;
+      }
+      if (weight(grade) >= before) break;
+    }
+    presetCache.set(key,{...cfg});
+    return cfg;
   }
   function buildPresetWeapon(platformId, presetLevel) {
     const pl = PLATFORMS[platformId];
     if (!pl) return null;
-    const lv = (presetLevel === 'full' || presetLevel === 'semi') ? presetLevel : 'stock';
-    let cfg = defaultBuild(platformId);
-    const maxTier = lv === 'full' ? 3 : lv === 'semi' ? 2 : 1;
-    if (lv !== 'stock') {
-       
-      const order = ['mount', 'handguard', 'gas', 'muzzle', 'optic', 'optic_aux', 'underbarrel', 'side', 'grip', 'stock', 'mag'];
-      order.forEach(sl => {
-        const live = slotsFor(platformOf(platformId), cfg);
-        if (!live.includes(sl)) return;
-        const pool = partsFor(platformId, sl, cfg).filter(p => !p.craft && !p.onlyIntegral && (p.tier || 1) <= maxTier && p.id !== 'op_therm' && p.id !== 'ub_m320' && p.id !== 'ub_shotty');
-        if (!pool.length) return;
-        const scored = pool.slice().sort((a, b) => {
-          const dt = (b.tier || 1) - (a.tier || 1);
-          if (dt !== 0) return dt;
-          if (sl === 'muzzle' && lv === 'full') {
-            const ah = /hux|ti9|supp/.test(a.id) ? 1 : 0;
-            const bh = /hux|ti9|supp/.test(b.id) ? 1 : 0;
-            if (bh !== ah) return bh - ah;
-          }
-          if (sl === 'mag') return ((b.m && b.m.mag) || 0) - ((a.m && a.m.mag) || 0);
-          return (b.price || 0) - (a.price || 0);
-        });
-        const pick = scored.find(p => p.price > 0 && !conflicts(platformId, sanitize(platformId, Object.assign({}, cfg, { [sl]: p.id }), sl)).length);
-        if (pick) cfg = sanitize(platformId, Object.assign({}, cfg, { [sl]: pick.id }), sl);
-      });
-    } else {
-       
-      cfg = sanitize(platformId, cfg);
-    }
+    const request = presetGrades.includes(presetLevel) ? presetLevel : 'stock';
+    const cfg = presetBuild(platformId, request);
+    const lv = presetGrades[evaluateModGrade({platformId}, cfg).tierIndex];
     const calib = { fore: 0, weight: 0, cheek: 0, gas: 0 };
     const stats = computeStats(platformId, cfg, calib);
     const fp = calcFootprint(platformId, cfg);
@@ -840,7 +941,8 @@ __feDone["fe2049_armory.js"]=__feRun;
     const cal = cw.caliber || '';
     const ammoId = _pickPresetAmmo(cal, lv);
     const partPrice = Object.values(cfg).reduce((sum, pid) => sum + ((PARTS[pid] && PARTS[pid].price) || 0), 0);
-    const basePrice = Number(cw.price) || (pl.tier === 3 ? 25000 : pl.tier === 2 ? 14000 : 6000);
+    const cwTier = getPlatformTier(platformId);
+    const basePrice = Number(cw.price) || (cwTier === 4 ? 52000 : cwTier === 3 ? 28000 : cwTier === 2 ? 14000 : 6000);
     const price = basePrice + (lv === 'stock' ? 0 : Math.round(partPrice * 0.85));
     const f = cw.family || '';
     let archetype = 'ar', family = 'WEST_AR', classTag = '压制';
@@ -1320,6 +1422,478 @@ __feDone["fe2049_armory.js"]=__feRun;
   }
 
    
+  function _normDur(w) {
+    if (typeof NS.normalizeWeaponDurability === 'function') return NS.normalizeWeaponDurability(w);
+    if (!w || typeof w !== 'object') return w;
+    const dm = Number(w.durMax);
+    w.durMax = Number.isFinite(dm) && dm > 0 ? Math.max(1, Math.min(100, Math.round(dm * 10) / 10)) : 100;
+    const d = Number(w.dur);
+    w.dur = Number.isFinite(d) ? Math.max(0, Math.min(w.durMax, Math.round(d * 10) / 10)) : w.durMax;
+    const rf = Number(w.roundsFired);
+    w.roundsFired = Number.isFinite(rf) && rf >= 0 ? Math.floor(rf) : 0;
+    return w;
+  }
+
+  function _resolveStateArg(stateOrId, secondArg, thirdArg) {
+    if (stateOrId && typeof stateOrId === 'object' && stateOrId.Inventory) {
+      return { passedState: true, state: stateOrId, a: secondArg, b: thirdArg };
+    }
+    const s0 = NS.getState ? NS.getState() : null;
+    const cloned = s0 ? (NS.cloneState ? NS.cloneState(s0) : JSON.parse(JSON.stringify(s0))) : null;
+    return { passedState: false, state: cloned, a: stateOrId, b: secondArg };
+  }
+
+  function _storeRemovedPart(s, returnTo, partId, allowPending) {
+    const p = PARTS[partId];
+    if (!p) return { ok: false, reason: '未知配件' };
+    const key = 'ATT:' + partId;
+    const def = (NS.itemDef && NS.itemDef(key)) || { name: p.name, w: p.w || 1, h: p.h || 1 };
+    const slot = NS.findSlotIn && NS.findSlotIn(s, returnTo, def.w || 1, def.h || 1, null);
+    if (slot) {
+      const it = NS.makeItem
+        ? NS.makeItem(key, slot.container, 1, { pouch: slot.pouch, x: slot.x, y: slot.y, w: slot.w, h: slot.h, rot: slot.rot })
+        : { uid: 'ATT_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), id: key, qty: 1, container: slot.container, pouch: slot.pouch, x: slot.x, y: slot.y, w: slot.w, h: slot.h, rot: slot.rot };
+      s.Inventory.Items.push(it);
+      const contLabel = slot.container === '腰封腿包' ? '口袋' : slot.container === '安全屋储物' ? '安全屋' : slot.container === '组织或公司库' ? '组织/公司库' : slot.container;
+      return { ok: true, where: contLabel, pending: false, item: it };
+    }
+    if (allowPending) {
+      s.Economy = s.Economy || {};
+      s.Economy.pendingPickups = Array.isArray(s.Economy.pendingPickups) ? s.Economy.pendingPickups : [];
+      s.Economy.pendingPickups.push({
+        pickupId: 'PKP_ATT_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5),
+        kind: 'item',
+        id: key,
+        name: p.name,
+        qty: 1,
+        source: 'gunsmith_strip'
+      });
+      return { ok: true, where: '待领区', pending: true };
+    }
+    return { ok: false, reason: `拆下的${p.name}没有空间存放` };
+  }
+
+  function stripParts(stateOrWId, wIdOrOpts, optsMaybe) {
+    const resolved = _resolveStateArg(stateOrWId, wIdOrOpts, optsMaybe);
+    const s = resolved.state;
+    const wId = resolved.a;
+    const opts = (resolved.b && typeof resolved.b === 'object') ? resolved.b : {};
+    if (!s || !s.Inventory) return { ok: false, msg: '存档状态不可用。' };
+    const ctx = context(s);
+    if (ctx.mode === 'combat' && !opts.ignoreCombat) return { ok: false, msg: '交火中无法拆卸配件。' };
+    const w = (s.Inventory.Weapons || []).find(x => x && x.wId === wId);
+    if (!w) return { ok: false, msg: '找不到这把枪。' };
+    if (w.family === 'MELEE' || w.archetype === 'melee' || !platformOf(w)) return { ok: false, msg: '近战武器没有可拆配件。' };
+    if (!(w.位置 === '持握' || (NS.containerAccessible && NS.containerAccessible(s, w.位置))) && !opts.ignoreLocation) {
+      return { ok: false, msg: `这把枪在${w.位置}，到达后才能拆件。` };
+    }
+    ensureBuild(w);
+    const mode = opts.mode === 'high_tier' ? 'high_tier' : 'all';
+    const pl = platformOf(w);
+    const cur = Object.assign({}, w.attachments);
+    const next = Object.assign({}, cur);
+    const toStrip = [];
+    slotsFor(pl, cur).forEach(sl => {
+      const pid = cur[sl];
+      const p = PARTS[pid];
+      if (!p || !p.price) return;
+      if (mode === 'high_tier' && !isHighTierPart(p)) return;
+      const free = partsFor(w, sl, next).find(x => !x.craft && !x.price);
+      if (free) {
+        next[sl] = free.id;
+        toStrip.push({ sl, pid, name: p.name });
+      }
+    });
+    if (!toStrip.length) {
+      return { ok: false, msg: mode === 'high_tier' ? '这把枪上没有可拆下的紫金高阶配件。' : '这把枪上没有可拆下的付费配件。' };
+    }
+    const cleanNext = sanitize(w, next);
+    const removedIds = [];
+    Object.keys(cur).forEach(sl => {
+      const oldId = cur[sl];
+      if (oldId && oldId !== cleanNext[sl] && PARTS[oldId] && PARTS[oldId].price) {
+        removedIds.push(oldId);
+      }
+    });
+    const stored = [], pending = [];
+    const returnTo = Array.isArray(opts.returnTo) && opts.returnTo.length ? opts.returnTo : ctx.returnTo;
+    for (const pid of removedIds) {
+      const stRes = _storeRemovedPart(s, returnTo, pid, opts.allowPending !== false);
+      if (!stRes.ok) return { ok: false, msg: stRes.reason + '，请先腾出空间。' };
+      const label = `${PARTS[pid].name}→${stRes.where}`;
+      if (stRes.pending) pending.push(label); else stored.push(label);
+    }
+    w.attachments = cleanNext;
+    const after = computeStats(w, w.attachments, w.calib);
+    if (after && after.magMax) { w.magMax = after.magMax; w.magCur = Math.min(w.magCur || 0, w.magMax); }
+    const msg = `已从 ${w.platformId} 拆下 ${removedIds.length} 件${mode === 'high_tier' ? '紫金' : ''}配件：${stored.concat(pending).slice(0, 4).join('、')}${removedIds.length > 4 ? '等' : ''}。`;
+    if (!resolved.passedState || opts.save) NS.saveState(s, msg);
+    return { ok: true, msg, removed: removedIds, stored, pending, state: s };
+  }
+
+  function stripHighTierParts(stateOrWId, wIdOrOpts, optsMaybe) {
+    const resolved = _resolveStateArg(stateOrWId, wIdOrOpts, optsMaybe);
+    const opts = Object.assign({}, (resolved.b && typeof resolved.b === 'object') ? resolved.b : {}, { mode: 'high_tier' });
+    return resolved.passedState ? stripParts(resolved.state, resolved.a, opts) : stripParts(resolved.a, opts);
+  }
+
+  function transferParts(stateOrFrom, fromOrTo, toOrOpts, optsMaybe) {
+    let passedState = false, s, fromId, toId, opts;
+    if (stateOrFrom && typeof stateOrFrom === 'object' && stateOrFrom.Inventory) {
+      passedState = true; s = stateOrFrom; fromId = fromOrTo; toId = toOrOpts; opts = optsMaybe || {};
+    } else {
+      const s0 = NS.getState ? NS.getState() : null;
+      s = s0 ? (NS.cloneState ? NS.cloneState(s0) : JSON.parse(JSON.stringify(s0))) : null;
+      fromId = stateOrFrom; toId = fromOrTo; opts = toOrOpts || {};
+    }
+    if (!s || !s.Inventory) return { ok: false, msg: '存档状态不可用。' };
+    if (fromId === toId) return { ok: false, msg: '源枪与目标枪不能相同。' };
+    const ctx = context(s);
+    if (ctx.mode === 'combat' && !opts.ignoreCombat) return { ok: false, msg: '交火中无法转移配件。' };
+    const ws = s.Inventory.Weapons || [];
+    const fromW = ws.find(x => x && x.wId === fromId);
+    const toW = ws.find(x => x && x.wId === toId);
+    if (!fromW || !toW) return { ok: false, msg: '找不到指定的源枪或目标枪。' };
+    if (!platformOf(fromW) || !platformOf(toW) || fromW.family === 'MELEE' || toW.family === 'MELEE') {
+      return { ok: false, msg: '仅支持枪械之间转移配件。' };
+    }
+    ensureBuild(fromW);
+    ensureBuild(toW);
+    const mode = opts.mode === 'all' ? 'all' : 'high_tier';
+    const plFrom = platformOf(fromW), plTo = platformOf(toW);
+    const nextFrom = Object.assign({}, fromW.attachments);
+    const nextTo = Object.assign({}, toW.attachments);
+    const moved = [], swappedOut = [], skipped = [];
+    const order = ['mount', 'barrel', 'gas', 'handguard', 'muzzle', 'optic', 'optic_aux', 'underbarrel', 'side', 'grip', 'stock', 'mag'];
+    order.forEach(sl => {
+      if (!slotsFor(plFrom, nextFrom).includes(sl)) return;
+      const pid = nextFrom[sl];
+      const p = PARTS[pid];
+      if (!p || !p.price) return;
+      if (mode === 'high_tier' && !isHighTierPart(p)) return;
+      if (!slotsFor(plTo, nextTo).includes(sl)) { skipped.push(`${p.name}(目标无${SLOT_NAME[sl]}槽)`); return; }
+      const fits = partsFor(toW, sl, nextTo).some(x => x.id === pid);
+      if (!fits) { skipped.push(`${p.name}(不兼容)`); return; }
+      if (nextTo[sl] === pid) return;
+      const trialTo = sanitize(toW, Object.assign({}, nextTo, { [sl]: pid }), sl);
+      if (trialTo[sl] !== pid || conflicts(toW, trialTo).length) { skipped.push(`${p.name}(结构冲突)`); return; }
+      const freeFrom = partsFor(fromW, sl, nextFrom).find(x => !x.craft && !x.price);
+      if (!freeFrom) { skipped.push(`${p.name}(源枪无原厂替换件)`); return; }
+      const oldToPid = nextTo[sl];
+      if (oldToPid && oldToPid !== pid && PARTS[oldToPid] && PARTS[oldToPid].price) {
+        swappedOut.push(oldToPid);
+      }
+      nextTo[sl] = pid;
+      Object.assign(nextTo, trialTo);
+      nextFrom[sl] = freeFrom.id;
+      moved.push({ sl, pid, name: p.name });
+    });
+    if (!moved.length) {
+      return { ok: false, msg: `没有可从 ${fromW.platformId} 转移至 ${toW.platformId} 的兼容${mode === 'high_tier' ? '紫金' : ''}配件。`, skipped };
+    }
+    const cleanFrom = sanitize(fromW, nextFrom);
+    const cleanTo = sanitize(toW, nextTo);
+    const returnTo = Array.isArray(opts.returnTo) && opts.returnTo.length ? opts.returnTo : ctx.returnTo;
+    const returned = [];
+    for (const oldPid of swappedOut) {
+      const stRes = _storeRemovedPart(s, returnTo, oldPid, opts.allowPending !== false);
+      if (!stRes.ok) return { ok: false, msg: stRes.reason + '，转移已取消。' };
+      returned.push(`${PARTS[oldPid].name}→${stRes.where}`);
+    }
+    fromW.attachments = cleanFrom;
+    toW.attachments = cleanTo;
+    const stFrom = computeStats(fromW, fromW.attachments, fromW.calib);
+    const stTo = computeStats(toW, toW.attachments, toW.calib);
+    if (stFrom && stFrom.magMax) { fromW.magMax = stFrom.magMax; fromW.magCur = Math.min(fromW.magCur || 0, fromW.magMax); }
+    if (stTo && stTo.magMax) { toW.magMax = stTo.magMax; toW.magCur = Math.min(toW.magCur || 0, toW.magMax); }
+    const msg = `已从 ${fromW.platformId} 向 ${toW.platformId} 转移 ${moved.length} 件配件：${moved.map(m => m.name).join('、')}${returned.length ? `；换下件入库：${returned.join('、')}` : ''}。`;
+    if (!passedState || opts.save) NS.saveState(s, msg);
+    return { ok: true, msg, moved, returned, skipped, state: s };
+  }
+
+  function quoteScrapWeapon(state, wId, opts) {
+    const s = state || (NS.getState && NS.getState());
+    const o = opts || {};
+    if (!s || !s.Inventory) return { ok: false, msg: '存档状态不可用。' };
+    const w = (s.Inventory.Weapons || []).find(x => x && x.wId === wId);
+    if (!w) return { ok: false, msg: '找不到这把枪。' };
+    if (w.family === 'MELEE' || w.archetype === 'melee' || !platformOf(w)) return { ok: false, msg: '近战武器不可按废枪壳折价卖出。' };
+    _normDur(w);
+    ensureBuild(w);
+    const tier = getPlatformTier(w.platformId);
+    const cw = (NS.CATALOG && NS.CATALOG.WEAPONS && NS.CATALOG.WEAPONS[w.platformId]) || {};
+    const isSig = !!(w.sigCode && NS.CATALOG && NS.CATALOG.SIG_WEAPONS && NS.CATALOG.SIG_WEAPONS[w.sigCode]);
+    const basePrice = Number(cw.price) || (tier === 4 ? 52000 : tier === 3 ? 28000 : tier === 2 ? 14000 : 6000);
+    const tierRate = ({ 1: 0.28, 2: 0.32, 3: 0.36, 4: 0.40 }[tier]) || 0.30;
+    const durFactor = 0.25 + 0.75 * (Math.max(0, Math.min(100, w.dur)) / 100);
+    const maxFactor = 0.40 + 0.60 * (Math.max(10, Math.min(100, w.durMax)) / 100);
+    const sigMult = isSig ? 1.15 : 1.0;
+    const shellValue = Math.max(150, Math.round(basePrice * tierRate * durFactor * maxFactor * sigMult / 10) * 10);
+    const paidParts = Object.values(w.attachments || {}).map(pid => PARTS[pid]).filter(p => p && p.price > 0);
+    const partsValue = paidParts.reduce((sum, p) => sum + Math.round((Number(p.price) || 0) * 0.45), 0);
+    const sellWithParts = !!o.sellWithParts;
+    return {
+      ok: true,
+      wId: w.wId,
+      platformId: w.platformId,
+      tier,
+      dur: w.dur,
+      durMax: w.durMax,
+      lockedOut: w.dur < 10,
+      shellValue,
+      partsValue,
+      paidPartCount: paidParts.length,
+      totalValue: sellWithParts ? shellValue + partsValue : shellValue,
+      sellWithParts
+    };
+  }
+
+  function sellScrapWeapon(stateOrWId, wIdOrOpts, optsMaybe) {
+    const resolved = _resolveStateArg(stateOrWId, wIdOrOpts, optsMaybe);
+    const s = resolved.state;
+    const wId = resolved.a;
+    const opts = (resolved.b && typeof resolved.b === 'object') ? resolved.b : {};
+    if (!s || !s.Inventory) return { ok: false, msg: '存档状态不可用。' };
+    const ctx = context(s);
+    if (ctx.mode === 'combat' && !opts.ignoreCombat) return { ok: false, msg: '交火中无法变卖枪械。' };
+    const idx = (s.Inventory.Weapons || []).findIndex(x => x && x.wId === wId);
+    if (idx < 0) return { ok: false, msg: '找不到这把枪。' };
+    const w = s.Inventory.Weapons[idx];
+    if (w.family === 'MELEE' || w.archetype === 'melee' || !platformOf(w)) return { ok: false, msg: '近战武器不可按废枪壳折价卖出。' };
+    if (!(w.位置 === '持握' || (NS.containerAccessible && NS.containerAccessible(s, w.位置))) && !opts.ignoreLocation) {
+      return { ok: false, msg: `这把枪在${w.位置}，到达后才能处置。` };
+    }
+    const q = quoteScrapWeapon(s, wId, opts);
+    if (!q.ok) return q;
+    const strippedParts = [];
+    if (!opts.sellWithParts && opts.stripParts !== false && q.paidPartCount > 0) {
+      const returnTo = Array.isArray(opts.returnTo) && opts.returnTo.length ? opts.returnTo : ctx.returnTo;
+      for (const pid of Object.values(w.attachments || {})) {
+        const p = PARTS[pid];
+        if (!p || !p.price) continue;
+        const stRes = _storeRemovedPart(s, returnTo, pid, opts.allowPending !== false);
+        if (!stRes.ok) return { ok: false, msg: stRes.reason + '，请先腾出空间或选择连同配件折价卖出。' };
+        strippedParts.push(`${p.name}→${stRes.where}`);
+      }
+    }
+    if ((w.magCur || 0) > 0 && w.ammoId && typeof NS.addItem === 'function') {
+      try { NS.addItem(s, 'AMMO:' + w.ammoId, w.magCur, ctx.returnTo[0] || '战术背包'); } catch (_) {}
+    }
+    s.Inventory.Weapons.splice(idx, 1);
+    s.Player = s.Player || {};
+    s.Player.财务与保障 = s.Player.财务与保障 || {};
+    const fin = s.Player.财务与保障;
+    fin.个人现金SDU = Math.round((Number(fin.个人现金SDU) || 0) + q.totalValue);
+    const msg = `已将旧枪壳 ${w.platformId}（T${q.tier}，工况 ${q.dur}/${q.durMax}）折价卖出，实得 ${q.totalValue.toLocaleString()} SDU${strippedParts.length ? `；已拆回配件 ${strippedParts.length} 件` : (opts.sellWithParts && q.paidPartCount ? `（含 ${q.paidPartCount} 件配件折价）` : '')}。`;
+    if (!resolved.passedState || opts.save) NS.saveState(s, msg);
+    return {
+      ok: true, msg,
+      shellValue: q.shellValue,
+      partsValue: opts.sellWithParts ? q.partsValue : 0,
+      totalValue: q.totalValue,
+      strippedParts,
+      state: s
+    };
+  }
+
+  function _findMaintenanceKit(s, kitItemId) {
+    const items = (s && s.Inventory && Array.isArray(s.Inventory.Items)) ? s.Inventory.Items : [];
+    const accessible = new Set(CARRY.concat(['安全屋储物', '载具货箱', '组织或公司库']).filter(c => CARRY.includes(c) || !NS.containerAccessible || NS.containerAccessible(s, c)));
+    const matchByUid = items.find(i => i && i.uid === kitItemId && accessible.has(i.container) && (i.qty === undefined || i.qty > 0));
+    if (matchByUid) return matchByUid;
+    const candidates = items.filter(i => i && i.id === kitItemId && accessible.has(i.container) && (i.qty === undefined || i.qty > 0));
+    if (!candidates.length) return null;
+    candidates.sort((a, b) => {
+      const ca = CARRY.includes(a.container) ? 0 : 1;
+      const cb = CARRY.includes(b.container) ? 0 : 1;
+      if (ca !== cb) return ca - cb;
+      return (Number(a.dur) || 999) - (Number(b.dur) || 999);
+    });
+    return candidates[0];
+  }
+
+  function _consumeMaintenanceCharge(s, item, def) {
+    const durMax = Number(def && def.durMax) || 1;
+    if (durMax > 1) {
+      const cur = Number.isFinite(Number(item.dur)) ? Number(item.dur) : durMax;
+      const next = cur - 1;
+      if (next <= 0) {
+        if ((item.qty || 1) > 1) {
+          item.qty -= 1;
+          item.dur = durMax;
+          return { remaining: item.dur, removed: false };
+        }
+        s.Inventory.Items = (s.Inventory.Items || []).filter(x => x !== item);
+        return { remaining: 0, removed: true };
+      }
+      item.dur = next;
+      return { remaining: next, removed: false };
+    }
+    if (typeof NS.consumeItem === 'function') NS.consumeItem(s, item.uid, 1);
+    else {
+      item.qty = (item.qty || 1) - 1;
+      if (item.qty <= 0) s.Inventory.Items = (s.Inventory.Items || []).filter(x => x !== item);
+    }
+    return { remaining: 0, removed: true };
+  }
+
+  function maintainWeaponWithKit(stateOrWId, weaponIdOrKit, kitItemIdOrOpts, optsMaybe) {
+    let passedState = false, s, weaponId, kitItemId, opts;
+    if (stateOrWId && typeof stateOrWId === 'object' && stateOrWId.Inventory) {
+      passedState = true; s = stateOrWId; weaponId = weaponIdOrKit; kitItemId = kitItemIdOrOpts; opts = optsMaybe || {};
+    } else {
+      const s0 = NS.getState ? NS.getState() : null;
+      s = s0 ? (NS.cloneState ? NS.cloneState(s0) : JSON.parse(JSON.stringify(s0))) : null;
+      weaponId = stateOrWId; kitItemId = weaponIdOrKit; opts = kitItemIdOrOpts || {};
+    }
+    if (!s || !s.Inventory) return { ok: false, msg: '存档状态不可用。' };
+    const ctx = context(s);
+    if (ctx.mode === 'combat' && !opts.ignoreCombat) return { ok: false, msg: '交火中无法进行枪械保养与精密维修。' };
+    const w = (s.Inventory.Weapons || []).find(x => x && x.wId === weaponId);
+    if (!w) return { ok: false, msg: '找不到指定的枪械。' };
+    if (w.family === 'MELEE' || w.archetype === 'melee') return { ok: false, msg: '近战武器无需枪械保养包。' };
+    _normDur(w);
+    const kit = _findMaintenanceKit(s, kitItemId);
+    if (!kit) return { ok: false, msg: '随身与可用仓库中未找到对应的枪械保养/维修包。' };
+    const def = (NS.itemDef && NS.itemDef(kit.id)) || {};
+    const kind = def.kind || (kit.id === 'REP_GUN_CLEAN' ? 'weapon_clean' : kit.id === 'REP_GUN_KIT' ? 'weapon_kit' : '');
+    if (kind !== 'weapon_clean' && kind !== 'weapon_kit') {
+      return { ok: false, msg: `${def.name || kit.id} 不是枪械保养或维修包。` };
+    }
+    const before = { dur: w.dur, durMax: w.durMax };
+    if (w.dur >= w.durMax - 0.05) {
+      return { ok: false, msg: `${w.platformId} 当前工况已达上限（${w.dur}/${w.durMax}），无需维护。`, before };
+    }
+    let repaired = 0, maxLoss = 0, unlockedLockout = false, detail = '';
+    if (kind === 'weapon_clean') {
+      const minNoLoss = Number(def.minDurNoLoss) || 60;
+      const healDur = Number(def.healDur) || 22;
+      if (w.dur < 10) {
+        return {
+          ok: false,
+          lockedOut: true,
+          msg: `${w.platformId} 已彻底结构锁死（工况 ${w.dur}/${w.durMax}，低于 10 点），战地清碳保养包无法修复机械故障，请使用军械级精密维修包或回据点找军械师大修。`,
+          before
+        };
+      }
+      if (w.dur >= minNoLoss) {
+        const nextDur = Math.min(w.durMax, Math.round((w.dur + healDur) * 10) / 10);
+        repaired = Math.round((nextDur - w.dur) * 10) / 10;
+        w.dur = nextDur;
+        detail = '无损清碳保养，最大耐久上限未下降';
+      } else {
+        const minorHeal = Math.max(6, Math.round(healDur * 0.55));
+        const capTarget = Math.min(w.durMax, minNoLoss);
+        const nextDur = Math.min(capTarget, Math.round((w.dur + minorHeal) * 10) / 10);
+        repaired = Math.round((nextDur - w.dur) * 10) / 10;
+        w.dur = nextDur;
+        detail = '工况偏低，已做应急清碳小修（不降上限，建议尽快使用精密维修包或军械师大修）';
+      }
+    } else {
+      const wasLocked = w.dur < 10;
+      const gap = Math.max(0, w.durMax - w.dur);
+      const baseLoss = Number.isFinite(Number(def.baseLoss)) ? Number(def.baseLoss) : 0.1;
+      maxLoss = Math.round(gap * baseLoss * 10) / 10;
+      const nextMax = Math.max(20, Math.round((w.durMax - maxLoss) * 10) / 10);
+      w.durMax = nextMax;
+      repaired = Math.round(Math.max(0, nextMax - w.dur) * 10) / 10;
+      w.dur = nextMax;
+      unlockedLockout = wasLocked && w.dur >= 10;
+      detail = `精密维修恢复至上限，最大耐久 -${maxLoss}${unlockedLockout ? '，已解除结构锁死' : ''}`;
+    }
+    const useRes = _consumeMaintenanceCharge(s, kit, def);
+    const after = { dur: w.dur, durMax: w.durMax };
+    const msg = `使用「${def.name || kit.id}」维护 ${w.platformId}：工况 ${before.dur}/${before.durMax} → ${after.dur}/${after.durMax}（${detail}）。`;
+    if (!passedState || opts.save) NS.saveState(s, msg);
+    return {
+      ok: true, msg, kind,
+      before, after, repaired, maxLoss, unlockedLockout,
+      kitRemaining: useRes.remaining,
+      state: s
+    };
+  }
+
+  function quoteWeaponOverhaul(state, weaponId, opts) {
+    const s = state || (NS.getState && NS.getState());
+    const o = opts || {};
+    if (!s || !s.Inventory) return { ok: false, msg: '存档状态不可用。' };
+    const w = (s.Inventory.Weapons || []).find(x => x && x.wId === weaponId);
+    if (!w) return { ok: false, msg: '找不到指定的枪械。' };
+    if (w.family === 'MELEE' || w.archetype === 'melee') return { ok: false, msg: '近战武器无需军械师大修。' };
+    _normDur(w);
+    const gap = Math.max(0, Math.round((w.durMax - w.dur) * 10) / 10);
+    if (gap <= 0.05) return { ok: false, msg: `${w.platformId} 当前工况已达上限（${w.dur}/${w.durMax}），无需大修。`, gap: 0 };
+    const ctx = context(s);
+    const tier = getPlatformTier(w.platformId);
+    const cw = (NS.CATALOG && NS.CATALOG.WEAPONS && NS.CATALOG.WEAPONS[w.platformId]) || {};
+    const basePrice = Number(cw.price) || (tier === 4 ? 52000 : tier === 3 ? 28000 : tier === 2 ? 14000 : 6000);
+    const trait = cw.reliabilityTrait || '';
+    const wasLocked = w.dur < 10;
+    let lossRate = 0.12;
+    if (wasLocked) lossRate += 0.04;
+    else if (w.dur < 35) lossRate += 0.02;
+    if (trait === '高压玻璃炮' || tier >= 4) lossRate += 0.02;
+    if (ctx.mode === 'workshop' || (ctx.benchLv || 0) >= 2) lossRate -= 0.02;
+    lossRate = Math.max(0.12, Math.min(0.18, +lossRate.toFixed(3)));
+    const maxLoss = Math.round(gap * lossRate * 10) / 10;
+    const nextMax = Math.max(20, Math.round((w.durMax - maxLoss) * 10) / 10);
+    const discMult = Math.max(1 - MAX_ARMORY_DISCOUNT, +(1 - (ctx.totalDiscount || 0)).toFixed(4));
+    const rawFee = (basePrice * 0.0012 + tier * 6) * gap + (wasLocked ? tier * 180 : 0);
+    const cost = Math.max(120, Math.round((rawFee * discMult) / 10) * 10);
+    const locationOk = !!(o.ignoreLocation || ctx.mode === 'workshop' || ctx.mode === 'hideout');
+    return {
+      ok: true,
+      wId: w.wId,
+      platformId: w.platformId,
+      tier,
+      before: { dur: w.dur, durMax: w.durMax },
+      after: { dur: nextMax, durMax: nextMax },
+      gap,
+      lossRate,
+      maxLoss,
+      cost,
+      wasLocked,
+      locationOk,
+      ctxLabel: ctx.label
+    };
+  }
+
+  function overhaulWeaponAtGunsmith(stateOrWId, weaponIdOrOpts, optsMaybe) {
+    const resolved = _resolveStateArg(stateOrWId, weaponIdOrOpts, optsMaybe);
+    const s = resolved.state;
+    const weaponId = resolved.a;
+    const opts = (resolved.b && typeof resolved.b === 'object') ? resolved.b : {};
+    if (!s || !s.Inventory) return { ok: false, msg: '存档状态不可用。' };
+    const ctx = context(s);
+    if (ctx.mode === 'combat' && !opts.ignoreCombat) return { ok: false, msg: '交火中无法找军械师大修。' };
+    const q = quoteWeaponOverhaul(s, weaponId, opts);
+    if (!q.ok) return q;
+    if (!q.locationOk) return { ok: false, msg: '需返回安全屋/藏身处或前往据点枪匠铺，方可进行军械师大修。' };
+    const fin = (s.Player && s.Player.财务与保障) || {};
+    const cash = Number(fin.个人现金SDU) || 0;
+    if (cash < q.cost) {
+      return { ok: false, msg: `资金不足：军械师大修需 ${q.cost.toLocaleString()} SDU，当前现金 ${cash.toLocaleString()} SDU。`, cost: q.cost };
+    }
+    const w = (s.Inventory.Weapons || []).find(x => x && x.wId === weaponId);
+    if (!w) return { ok: false, msg: '找不到指定的枪械。' };
+    fin.个人现金SDU = Math.round(cash - q.cost);
+    w.durMax = q.after.durMax;
+    w.dur = q.after.dur;
+    const msg = `在${q.ctxLabel || '据点军械台'}完成 ${w.platformId} 付费大修（花费 ${q.cost.toLocaleString()} SDU）：工况 ${q.before.dur}/${q.before.durMax} → ${q.after.dur}/${q.after.durMax}（永久降上限 ${Math.round(q.lossRate * 100)}%，-${q.maxLoss}${q.wasLocked ? '，已修复结构锁死' : ''}）。`;
+    if (!resolved.passedState || opts.save) NS.saveState(s, msg);
+    return {
+      ok: true, msg,
+      cost: q.cost,
+      lossRate: q.lossRate,
+      maxLoss: q.maxLoss,
+      before: q.before,
+      after: q.after,
+      unlockedLockout: q.wasLocked && w.dur >= 10,
+      state: s
+    };
+  }
+
+   
   const ui = { wId: null, draft: null, calib: null, open: null, zoom: false };
   const esc = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const short = n => String(n).replace(/^(自制)\s*[·：:]\s*/, '').replace(/（.*?）/g, '');
@@ -1602,11 +2176,25 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
     PARTS, PLATFORMS, SLOT_NAME, SLOT_ORDER, SLOT_META, LEGACY_ATT_ALIAS, CRAFT_RECIPES,
     getPart, resolvePartId, canonicalAttId, partsFor, slotsFor, conflicts, sanitize, ensureBuild, defaultBuild, platformOf,
     getPlatformTier, listPlatformsByTier, getPartTier, getPartInfo, buildPresetWeapon,
+    evaluateModGrade, isHighTierPart,
     calcFootprint, computeStats, calcWeaponStats, context, quote, sourceOf, plan, applyBuild,
-    mount, unmount, strip, buyAndMount, calibrate, evaluatePartCraft,
+    mount, unmount, strip, stripParts, stripHighTierParts, transferParts,
+    quoteScrapWeapon, sellScrapWeapon,
+    maintainWeaponWithKit, quoteWeaponOverhaul, overhaulWeaponAtGunsmith,
+    buyAndMount, calibrate, evaluatePartCraft,
     renderHtml, bind, selectPart, confirmApply, pendingModNote, buildSummary, registerItems, ui, focus: wId => { ui.wId = wId; ui.draft = null; ui.open = null; },
     ARCH_SLOTS: SYS_SLOTS
   };
+
+  NS.evaluateWeaponModGrade = evaluateModGrade;
+  NS.stripWeaponParts = stripParts;
+  NS.stripHighTierParts = stripHighTierParts;
+  NS.transferWeaponParts = transferParts;
+  NS.quoteScrapWeapon = quoteScrapWeapon;
+  NS.sellScrapWeapon = sellScrapWeapon;
+  NS.maintainWeaponWithKit = maintainWeaponWithKit;
+  NS.quoteWeaponOverhaul = quoteWeaponOverhaul;
+  NS.overhaulWeaponAtGunsmith = overhaulWeaponAtGunsmith;
 })();
 
 ;
@@ -6461,4 +7049,4 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
 
 }
 }
-export const bundle="fe2049_armory.js";export const bundleVer="ec56e6bb4c";
+export const bundle="fe2049_armory.js";export const bundleVer="7376ce78a8";
