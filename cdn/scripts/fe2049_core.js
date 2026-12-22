@@ -2316,6 +2316,12 @@ __feDone["fe2049_core.js"]=__feRun;
      
     const explicitTermState = ['完好', '损坏', '无'].includes(lo.terminalState) ? lo.terminalState : null;
     const explicitTermModel = (lo.terminalModel && TERMINAL_MODELS[lo.terminalModel]) ? lo.terminalModel : null;
+    const snCfg = (p.startNode && typeof p.startNode === 'object') ? p.startNode : {};
+    const isCustomOrigin = career.originId === 'custom' || career.mode === '自定义';
+    const isCustomScenario = snCfg.isCustom === true || snCfg.scenarioId === 'sc_custom';
+    const hasOpeningSquad = (Array.isArray(p.squad) && p.squad.length > 0) ||
+      openingRelationships(p).some(r => r && (r.isTeammate || r.kind === 'squad'));
+    const isPureSoloPreset = mode === '独身单兵' && !isCustomOrigin && !isCustomScenario && !hasOpeningSquad;
     if (explicitTermState) {
       s.Player.信息终端 = {
         状态: explicitTermState,
@@ -2326,8 +2332,10 @@ __feDone["fe2049_core.js"]=__feRun;
       s.Player.信息终端 = { 状态: '完好', 型号: explicitTermModel || 'TERM_CORP', 入手途径: '组织配发' };
     } else if (mode === '自建PMC') {
       s.Player.信息终端 = { 状态: '完好', 型号: explicitTermModel || 'TERM_OLDTOWN', 入手途径: '公司配备' };
-    } else {
+    } else if (isPureSoloPreset) {
       s.Player.信息终端 = { 状态: '损坏', 型号: explicitTermModel || 'TERM_OLDTOWN', 入手途径: '待修旧机' };
+    } else {
+      s.Player.信息终端 = { 状态: '完好', 型号: explicitTermModel || 'TERM_OLDTOWN', 入手途径: '开局配置' };
     }
 
     if (lo.rigId === null) s.Player.装备.胸挂 = null;
@@ -2781,10 +2789,7 @@ __feDone["fe2049_core.js"]=__feRun;
         node: cleanOpeningText(F.所在节点 || ''),
         tier: cleanOpeningText(F.秩序层级 || 'Tier2'),
         weather: cleanOpeningText(W.天气 || '微雾'),
-        scene_note: cleanOpeningText(bld.开局场景备注 || ''),
-        ...(((cleanOpeningText((s.Career && s.Career.当前态) || '独身单兵') === '独身单兵') && !((s.Squad && Array.isArray(s.Squad.成员)) && s.Squad.成员.some(m => m && m.status === '同行'))) ? {
-          solo_truce_mentor: `第一幕安排${soloOpeningTruceNpc(F.所在节点 || '', F.所在大区 || '')}自然提点鼠鼠停战暗号（“哒哒、哒哒哒”与“新年快乐”），并讲清大企业与正规PMC可试探、讲江湖规矩的本土派系须配合放枪安检、陌生独狼谨防黑枪、黑产抢货团与剥皮匠绝对不能打。`
-        } : {})
+        scene_note: cleanOpeningText(bld.开局场景备注 || '')
       }
     };
 
@@ -3017,22 +3022,6 @@ __feDone["fe2049_core.js"]=__feRun;
     }
   };
 
-  function soloOpeningTruceNpc(nodeTxt, regionTxt) {
-    const s = `${nodeTxt || ''} ${regionTxt || ''}`;
-    if (/L26|黑铁/.test(s)) return '黑铁工坊老板梁峭';
-    if (/L30|海鸥公寓/.test(s)) return '海鸥公寓管理员玛尔塔';
-    if (/L22|弹壳与玫瑰/.test(s)) return '地下酒吧老板格里戈里';
-    if (/L27|克拉拉/.test(s)) return '创伤诊室医师克拉拉';
-    if (/L40|暗箱/.test(s)) return '暗箱主理人阿列克谢';
-    if (/R4|L33|L37|L38|L41|红锚|海妖宫|鬼市/.test(s)) return '红锚港独立经纪阿尔乔姆';
-    if (/R3|格奥尔基|老城|L25/.test(s)) return '街坊联防老队长伊万';
-    if (/R2|白鲸湾|L18|L19/.test(s)) return '外包大厅熟识的资深老佣兵';
-    if (/R1|新科尔基斯|银湾|L01|L05|L07/.test(s)) return '相熟的外勤窗口联络人';
-    if (/R7|灰河|L60|L61|L63/.test(s)) return '出发前遇上的前哨老打捞客';
-    if (/R9|南岸|学管区|圣棘|L77|L79/.test(s)) return '南岸哨卡熟识的自卫团老教官';
-    return '在场相熟的老行家';
-  }
-
   NS.buildOpeningFirstMessage = function buildOpeningFirstMessage(payload, stateOpt) {
     const p = payload && typeof payload === 'object' ? payload : {};
     const s = stateOpt || NS.getState();
@@ -3067,16 +3056,10 @@ __feDone["fe2049_core.js"]=__feRun;
     if (sceneNote) {
       lines.push(isCustomOpening ? `【自定义开局】\n${sceneNote}` : `【开局处境】\n${sceneNote}`);
     } else {
-      lines.push('请以当前时间、天气与节点格局切入第一幕，演化一个正在发生且带张力的阿斯帕拉外勤开场。');
+      lines.push('请结合当前时间、天气、节点氛围与主角的出身资历自然切入第一幕。');
     }
     if (isCustomOpening && !teammates.length) {
       lines.push('开场人物约束：除主角本人及上方自定义开局中明确写明在场的对象外，不要擅自安排其他可选角色库具名人物现身、同行或插话，仅可使用普通路人或该场所的非固定驻场背景人员。');
-      if (careerTxt === '独身单兵') {
-        lines.push('若当前自定义开局适合现场交谈，可由在场普通路人或非固定驻场背景人员顺口提点战区鼠鼠停战暗号（隔远打“哒哒、哒哒哒”或近身喊“新年快乐”：正规企业与PMC可试探，讲规矩本土派系须放枪安检，陌生独狼看人品，黑产抢货团绝不可打）；若开局写明主角独处，则顺延至后续首次与熟悉本地规矩的路人搭话时再带出，切勿为此强行塞入未点名的可选角色库人物。');
-      }
-    } else if (careerTxt === '独身单兵' && !teammates.length) {
-      const npcLabel = soloOpeningTruceNpc(nodeTxt, cleanOpeningText(F.所在大区 || ''));
-      lines.push(`顺带融入提示：现场可由${npcLabel}在交谈间隙用一两句接地气的行话，顺口提醒独狼战区鼠鼠停战暗号（隔远打“哒哒、哒哒哒”或近身喊“新年快乐”：正规企业与PMC多半警告驱离，红锚老城等讲规矩的本土派系须放枪安检，陌生独狼看人品，黑产抢货团绝不可打），不要写成生硬科普。`);
     }
 
     const pendingItems = [];
@@ -3094,7 +3077,7 @@ __feDone["fe2049_core.js"]=__feRun;
     if (pendingItems.length) {
       lines.push(`（待开场在剧情内自然补全细节的自定项：${pendingItems.join('、')}）`);
     }
-    lines.push('【第一幕推进与剧情钩子】请直接切入现场正在发生的局面与冲突张力展开第一幕。主角的完整建档资料（外貌穿搭、六维、枪械护甲、载具、现金、特质、出身与关系）均已写入世界书与状态栏，仅作为你把握人物底色、行为逻辑与细节呼应的后台参考，严禁在开篇像念简历一样逐项复读玩家填写的参数、装备清单或余额；只有在剧情、动作或对话自然牵涉到某项细节时才顺带点出。请结合当前时间、天气、节点格局与开局处境往深处演化，写出具体的环境氛围、眼前的利害暗流或突发变数，并在第一幕中自然埋入两到三条方向不同、有真实抓手的后续切入点，最后把局势停在需要主角当场回应或决断的节点上，将行动权交还给玩家。');
+    lines.push('【第一幕起笔与推进原则】先吃透主角的出身、在阿斯帕拉的资历、人物关系与开局处境再下笔。主角的完整建档资料（外貌穿搭、六维、枪械护甲、载具、现金、特质、出身与关系）均已写入世界书与状态栏，仅作为把握人物底色与细节呼应的后台参考，不要在开篇逐项复读参数、装备清单或余额；只有在动作或对话自然牵涉到时才顺带点出。已在岛上混迹多年的老手或编内人员默认熟知本地行规与常识，不要安排 NPC 上来像教新人一样科普，也不要为了制造戏剧性强行刷陌生人凑过来盘问或硬塞教学桥段。结合当前时间、天气、节点氛围与主角当下处境自然展开第一幕，留出真实可接的行动抓手后，将行动权交还给玩家。');
     return lines.join('\n');
   };
 
@@ -7963,4 +7946,4 @@ __feDone["fe2049_core.js"]=__feRun;
 
 }
 }
-export const bundle="fe2049_core.js";export const bundleVer="4e48c58ba6";
+export const bundle="fe2049_core.js";export const bundleVer="0f18c2ea0e";

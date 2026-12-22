@@ -2,25 +2,26 @@
   "name": "断弦海峡",
   "version": "1.5.1",
   "epoch": 2,
-  "builtAt": "2026-12-22T00:32:22.154Z",
+  "builtAt": "2026-12-22T00:55:37.036Z",
   "repo": "AsakuraLime/1",
-  "ref": "3454601791a046295bd79f0472a4a5205e91c90a",
+  "ref": "v1.5.1",
   "path": "cdn/scripts",
   "notes": [
     "开局终端 AI 完善不再覆盖玩家已输入/已选内容，改为在原基础上润色与补全空白项",
     "外貌拆分为面部/身材 2 栏，日常穿搭拆分为上装/下装/鞋履/饰品 4 栏，完整兼容旧版 JSON/YAML 干员存档导入",
     "关系类型与相识渊源支持自定义输入（选自定义后展开输入框并附带 AI 完善按钮）",
     "初始装备接入全量 49 把枪械，改按枪械 1/2/3 级划分备战点数",
-    "全量清洗开局终端 105 位联动/二游干员代号与命名（对齐世界书标准，去掉自创外号与真名/代号颠倒），并修复 EX62 伊内丝触发词冲突"
+    "全量清洗开局终端 105 位联动/二游干员代号与命名（对齐世界书标准，去掉自创外号与真名/代号颠倒），并修复 EX62 伊内丝触发词冲突",
+    "移除开局提示词与建档 YAML 中强塞的鼠鼠暗号科普与强刷冲突指令，改在世界书按主角资历内化处理；终端损坏改为仅绑定可选的完全独狼预设开局（其他开局、自定义出身、自定义开局与有随行队友时均为完好终端）"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@3454601791a046295bd79f0472a4a5205e91c90a/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@3454601791a046295bd79f0472a4a5205e91c90a/cdn/scripts/",
-    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@3454601791a046295bd79f0472a4a5205e91c90a/cdn/scripts/",
-    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@3454601791a046295bd79f0472a4a5205e91c90a/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@3454601791a046295bd79f0472a4a5205e91c90a/cdn/scripts/",
-    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/3454601791a046295bd79f0472a4a5205e91c90a/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@3454601791a046295bd79f0472a4a5205e91c90a/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.5.1/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.5.1/cdn/scripts/",
+    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@v1.5.1/cdn/scripts/",
+    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@v1.5.1/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.5.1/cdn/scripts/",
+    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/v1.5.1/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.5.1/cdn/scripts/"
   ],
   "bundles": [
     {
@@ -30,9 +31,9 @@
         "01_game.js",
         "mvu_turn.js"
       ],
-      "bytes": 670187,
-      "sha256": "3c9323a5953b56a23178c3e9e44f74deb4dbe3e06dbe8c6443073c950078d0f0",
-      "ver": "4e48c58ba6"
+      "bytes": 668033,
+      "sha256": "fcdcfb3335be14e0e639a928c5ab038fcb987e41b5e1624e58732be06a4e8371",
+      "ver": "0f18c2ea0e"
     },
     {
       "name": "fe2049_armory.js",
@@ -57,9 +58,9 @@
         "12_floor_mount_and_stream.js",
         "05_floating_terminal_widget.js"
       ],
-      "bytes": 2228515,
-      "sha256": "265703bf176a389c9f1432aa6547e8f1e4a4eeabeef71353f00c96df37bfad1e",
-      "ver": "7f9195c8e4"
+      "bytes": 2227649,
+      "sha256": "2e728d8beb5d38466d22655d863e0db83c8a76bfd25c3693bdebb509d434454f",
+      "ver": "0b7812388f"
     }
   ],
   "worldbook": {
@@ -68,8 +69,8 @@
     "epoch": 2,
     "path": "cdn/worldbook/fe2049_worldbook.json",
     "entriesCount": 982,
-    "bytes": 3359003,
-    "sha256": "a5376a8d15083fa862a73a3b9ffe0439e3483425ac0ee12a7a9ecc65b8dfc9fb",
-    "ver": "b7aac03dd7"
+    "bytes": 3358974,
+    "sha256": "b1f0ca1189fad999e1bce5426a23902f09fa9b5fbdb3e14601cecb2fc9cc4444",
+    "ver": "9fcdd04738"
   }
 }
