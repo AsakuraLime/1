@@ -3059,24 +3059,24 @@ __feDone["fe2049_core.js"]=__feRun;
     const sn = (p && p.startNode && typeof p.startNode === 'object') ? p.startNode : {};
     const isCustomOpening = sn.isCustom === true || sn.scenarioId === 'sc_custom';
     const lines = [];
-    lines.push(`${timeTxt}，阿斯帕拉，${weatherTxt}。干员「${opLabel}」（${roleTxt}定位，${careerTxt}）已抵达${nodeTxt}，完成开局整备。`);
+    lines.push(`【第一幕坐标】${timeTxt} | 地点：${nodeTxt} | 天气：${weatherTxt} | 主角：${opLabel}（${roleTxt}，${careerTxt}）`);
     if (teammates.length) {
       const teamDesc = teammates.map(m => `${cleanOpeningText(m.name)}（${cleanOpeningText(m.role || '突击')}${m.relation ? `，${cleanOpeningText(m.relation)}` : ''}）`).join('、');
-      lines.push(`随行队友${teamDesc}正在身旁待命，随时协同行动。`);
+      lines.push(`随行队友：${teamDesc}，此刻与主角同行在场。`);
     }
     if (sceneNote) {
-      lines.push(isCustomOpening ? `【自定义开局】\n${sceneNote}` : `当前处境：${sceneNote}`);
+      lines.push(isCustomOpening ? `【自定义开局】\n${sceneNote}` : `【开局处境】\n${sceneNote}`);
     } else {
-      lines.push('请以当前时间、天气与节点环境切入第一幕，自然展开阿斯帕拉的外勤开场。');
+      lines.push('请以当前时间、天气与节点格局切入第一幕，演化一个正在发生且带张力的阿斯帕拉外勤开场。');
     }
     if (isCustomOpening && !teammates.length) {
       lines.push('开场人物约束：除主角本人及上方自定义开局中明确写明在场的对象外，不要擅自安排其他可选角色库具名人物现身、同行或插话，仅可使用普通路人或该场所的非固定驻场背景人员。');
       if (careerTxt === '独身单兵') {
-        lines.push('若当前自定义开局适合现场交谈，可由在场的普通路人或非固定驻场背景人员顺口提点战区鼠鼠停战暗号（隔远打“哒哒、哒哒哒”节律枪声或近身喊“新年快乐”，以及大企业与正规PMC可试探、讲江湖规矩的本土派系须放枪安检、陌生独狼看情况、黑产抢货团绝不可打）；若开局写明主角独处，则顺延至后续首次与熟悉本地规矩的普通路人搭话时再自然带出，切勿为此强行塞入未点名的可选角色库人物。');
+        lines.push('若当前自定义开局适合现场交谈，可由在场普通路人或非固定驻场背景人员顺口提点战区鼠鼠停战暗号（隔远打“哒哒、哒哒哒”或近身喊“新年快乐”：正规企业与PMC可试探，讲规矩本土派系须放枪安检，陌生独狼看人品，黑产抢货团绝不可打）；若开局写明主角独处，则顺延至后续首次与熟悉本地规矩的路人搭话时再带出，切勿为此强行塞入未点名的可选角色库人物。');
       }
     } else if (careerTxt === '独身单兵' && !teammates.length) {
       const npcLabel = soloOpeningTruceNpc(nodeTxt, cleanOpeningText(F.所在大区 || ''));
-      lines.push(`开场请在现场自然安排${npcLabel}结合独狼单干的处境，顺口向主角提点战区约定俗成的鼠鼠停战暗号（隔远对着空地或掩体打出“哒哒、哒哒哒”的节律枪声，或近身隔墙喊“新年快乐”），并用贴合人物口吻的大白话讲清面对哪些人能打、面对哪些人千万不能打：撞见大企业、正规承包商或大势力直属部队最稳，只要没动他们的任务目标、没挡必经路线，多半武装警告驱离不会白费子弹；撞见红锚老派船帮、老城联防或圣棘民兵这类讲江湖规矩的本土派系可以试探，通常得按规矩卸下胸挂背包放枪安检，匀件高价值小货示好有时还能跟着吃口汤，但得看领队心思；撞见陌生独狼和散兵佣兵全看对方人品与包里肥瘦，打完暗号手也别离开护木；唯独撞见杀人越货的黑产抢货团、剥皮匠或盗油悍匪绝对不能打暗号，一打等于自报落单带货还不敢拼命，轻则被洗劫一空，重则被抓去卖猪仔、拖去拆湿货甚至当场打死舔包。`);
+      lines.push(`顺带融入提示：现场可由${npcLabel}在交谈间隙用一两句接地气的行话，顺口提醒独狼战区鼠鼠停战暗号（隔远打“哒哒、哒哒哒”或近身喊“新年快乐”：正规企业与PMC多半警告驱离，红锚老城等讲规矩的本土派系须放枪安检，陌生独狼看人品，黑产抢货团绝不可打），不要写成生硬科普。`);
     }
 
     const pendingItems = [];
@@ -3094,7 +3094,7 @@ __feDone["fe2049_core.js"]=__feRun;
     if (pendingItems.length) {
       lines.push(`（待开场在剧情内自然补全细节的自定项：${pendingItems.join('、')}）`);
     }
-    lines.push('【第一幕推进与剧情钩子】请承接以上干员资料、时间天气、地点与开局处境直接展开第一幕现场描写，并在第一幕中自然补足两到三条具体可执行、方向不同的后续剧情钩子（例如眼前的委派或生计线索、手头亟待处理的事务、现场附近正在冒头的局部动静、或可供打探与切入的去向门路），让玩家看完第一幕就能顺着明确抓手推进剧情，不要把局面写死在原地，最后把行动权交还给玩家。');
+    lines.push('【第一幕推进与剧情钩子】请直接切入现场正在发生的局面与冲突张力展开第一幕。主角的完整建档资料（外貌穿搭、六维、枪械护甲、载具、现金、特质、出身与关系）均已写入世界书与状态栏，仅作为你把握人物底色、行为逻辑与细节呼应的后台参考，严禁在开篇像念简历一样逐项复读玩家填写的参数、装备清单或余额；只有在剧情、动作或对话自然牵涉到某项细节时才顺带点出。请结合当前时间、天气、节点格局与开局处境往深处演化，写出具体的环境氛围、眼前的利害暗流或突发变数，并在第一幕中自然埋入两到三条方向不同、有真实抓手的后续切入点，最后把局势停在需要主角当场回应或决断的节点上，将行动权交还给玩家。');
     return lines.join('\n');
   };
 
@@ -7963,4 +7963,4 @@ __feDone["fe2049_core.js"]=__feRun;
 
 }
 }
-export const bundle="fe2049_core.js";export const bundleVer="8535e72c8a";
+export const bundle="fe2049_core.js";export const bundleVer="4e48c58ba6";

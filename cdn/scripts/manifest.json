@@ -2,9 +2,9 @@
   "name": "断弦海峡",
   "version": "1.5.1",
   "epoch": 2,
-  "builtAt": "2026-12-22T00:02:18.202Z",
+  "builtAt": "2026-12-22T00:32:22.154Z",
   "repo": "AsakuraLime/1",
-  "ref": "b72fd3ae2d6c09c438f02ab167338f6054734f2d",
+  "ref": "v1.5.1",
   "path": "cdn/scripts",
   "notes": [
     "开局终端 AI 完善不再覆盖玩家已输入/已选内容，改为在原基础上润色与补全空白项",
@@ -14,13 +14,13 @@
     "全量清洗开局终端 105 位联动/二游干员代号与命名（对齐世界书标准，去掉自创外号与真名/代号颠倒），并修复 EX62 伊内丝触发词冲突"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@b72fd3ae2d6c09c438f02ab167338f6054734f2d/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@b72fd3ae2d6c09c438f02ab167338f6054734f2d/cdn/scripts/",
-    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@b72fd3ae2d6c09c438f02ab167338f6054734f2d/cdn/scripts/",
-    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@b72fd3ae2d6c09c438f02ab167338f6054734f2d/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@b72fd3ae2d6c09c438f02ab167338f6054734f2d/cdn/scripts/",
-    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/b72fd3ae2d6c09c438f02ab167338f6054734f2d/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@b72fd3ae2d6c09c438f02ab167338f6054734f2d/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.5.1/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.5.1/cdn/scripts/",
+    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@v1.5.1/cdn/scripts/",
+    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@v1.5.1/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.5.1/cdn/scripts/",
+    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/v1.5.1/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.5.1/cdn/scripts/"
   ],
   "bundles": [
     {
@@ -30,9 +30,9 @@
         "01_game.js",
         "mvu_turn.js"
       ],
-      "bytes": 670605,
-      "sha256": "641491355a12ba9edcd37111ad00876daef003a44a8b59265c90f67b9ffc17f0",
-      "ver": "8535e72c8a"
+      "bytes": 670187,
+      "sha256": "3c9323a5953b56a23178c3e9e44f74deb4dbe3e06dbe8c6443073c950078d0f0",
+      "ver": "4e48c58ba6"
     },
     {
       "name": "fe2049_armory.js",
@@ -57,9 +57,9 @@
         "12_floor_mount_and_stream.js",
         "05_floating_terminal_widget.js"
       ],
-      "bytes": 2227880,
-      "sha256": "93245dc16b8f560c1ffcc35263dde83a297df83d5b37a1840e4194bab2e432ba",
-      "ver": "be5fa3af16"
+      "bytes": 2228515,
+      "sha256": "265703bf176a389c9f1432aa6547e8f1e4a4eeabeef71353f00c96df37bfad1e",
+      "ver": "7f9195c8e4"
     }
   ],
   "worldbook": {
@@ -69,7 +69,7 @@
     "path": "cdn/worldbook/fe2049_worldbook.json",
     "entriesCount": 982,
     "bytes": 3359003,
-    "sha256": "bc266ca36ef33fbeff0c7d49d7ac45af70b3fd0a3546c22a4e7fe1bbfbfe5140",
+    "sha256": "a5376a8d15083fa862a73a3b9ffe0439e3483425ac0ee12a7a9ecc65b8dfc9fb",
     "ver": "b7aac03dd7"
   }
 }
