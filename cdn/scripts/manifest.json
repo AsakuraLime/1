@@ -2,9 +2,9 @@
   "name": "断弦海峡",
   "version": "1.5.1",
   "epoch": 2,
-  "builtAt": "2026-12-22T00:55:37.036Z",
+  "builtAt": "2026-12-22T02:43:52.919Z",
   "repo": "AsakuraLime/1",
-  "ref": "dd223e7e55bd47de4c0594bf3d2930b64aa8cc41",
+  "ref": "cec49419c42e632316b45657cf2790135c2d86fa",
   "path": "cdn/scripts",
   "notes": [
     "开局终端 AI 完善不再覆盖玩家已输入/已选内容，改为在原基础上润色与补全空白项",
@@ -12,16 +12,17 @@
     "关系类型与相识渊源支持自定义输入（选自定义后展开输入框并附带 AI 完善按钮）",
     "初始装备接入全量 49 把枪械，改按枪械 1/2/3 级划分备战点数",
     "全量清洗开局终端 105 位联动/二游干员代号与命名（对齐世界书标准，去掉自创外号与真名/代号颠倒），并修复 EX62 伊内丝触发词冲突",
-    "移除开局提示词与建档 YAML 中强塞的鼠鼠暗号科普与强刷冲突指令，改在世界书按主角资历内化处理；终端损坏改为仅绑定可选的完全独狼预设开局（其他开局、自定义出身、自定义开局与有随行队友时均为完好终端）"
+    "移除开局提示词与建档 YAML 中强塞的鼠鼠暗号科普与强刷冲突指令，改在世界书按主角资历内化处理；终端损坏改为仅绑定可选的完全独狼预设开局（其他开局、自定义出身、自定义开局与有随行队友时均为完好终端）",
+    "修复平板（Pad）浏览器 100% 缩放下开启战术终端飞出视口顶部（仅顶栏下方残留阴影、悬浮球消失）的问题：悬浮层脱离 body 改挂 html 根节点、平板断点改为四边锚定并增加运行时 visualViewport 越界自愈"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@dd223e7e55bd47de4c0594bf3d2930b64aa8cc41/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@dd223e7e55bd47de4c0594bf3d2930b64aa8cc41/cdn/scripts/",
-    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@dd223e7e55bd47de4c0594bf3d2930b64aa8cc41/cdn/scripts/",
-    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@dd223e7e55bd47de4c0594bf3d2930b64aa8cc41/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@dd223e7e55bd47de4c0594bf3d2930b64aa8cc41/cdn/scripts/",
-    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/dd223e7e55bd47de4c0594bf3d2930b64aa8cc41/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@dd223e7e55bd47de4c0594bf3d2930b64aa8cc41/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@cec49419c42e632316b45657cf2790135c2d86fa/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@cec49419c42e632316b45657cf2790135c2d86fa/cdn/scripts/",
+    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@cec49419c42e632316b45657cf2790135c2d86fa/cdn/scripts/",
+    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@cec49419c42e632316b45657cf2790135c2d86fa/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@cec49419c42e632316b45657cf2790135c2d86fa/cdn/scripts/",
+    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/cec49419c42e632316b45657cf2790135c2d86fa/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@cec49419c42e632316b45657cf2790135c2d86fa/cdn/scripts/"
   ],
   "bundles": [
     {
@@ -58,9 +59,9 @@
         "12_floor_mount_and_stream.js",
         "05_floating_terminal_widget.js"
       ],
-      "bytes": 2227649,
-      "sha256": "2e728d8beb5d38466d22655d863e0db83c8a76bfd25c3693bdebb509d434454f",
-      "ver": "0b7812388f"
+      "bytes": 2234858,
+      "sha256": "d023cf205d9dd51904797d4dba1661179ac28be2a658abf480d72b4205771eb1",
+      "ver": "fa41dc8418"
     }
   ],
   "worldbook": {
