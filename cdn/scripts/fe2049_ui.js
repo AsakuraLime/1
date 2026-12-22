@@ -19746,7 +19746,7 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
 }
 @media (max-width:1180px) and (min-width:761px){
   #fe2049-orb,#fe2049-panel{--cell:44px}
-  #fe2049-panel{right:14px;bottom:70px;width:min(calc(1120px * var(--fe-scale)),calc(100vw - 28px));height:min(calc(860px * var(--fe-scale)),calc(100dvh - 88px))}
+  #fe2049-panel{right:14px;bottom:70px;width:min(calc(1120px * var(--fe-scale)),calc(100vw - 28px));height:min(calc(860px * var(--fe-scale)),calc(100vh - 88px));height:min(calc(860px * var(--fe-scale)),calc(100dvh - 88px));max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px)}
   .ex-workspace{grid-template-columns:minmax(0,1fr) 232px}
   .dept-entry{grid-template-columns:repeat(3,minmax(0,1fr))}
   .mp{grid-template-columns:minmax(0,1fr) 252px}
@@ -19754,7 +19754,9 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
 }
 @media (max-width:960px) and (min-width:761px){
   #fe2049-orb,#fe2049-panel{--cell:42px}
-  #fe2049-panel{right:10px;bottom:10px;left:10px;width:auto;height:calc(100dvh - 20px - env(safe-area-inset-top,0px));clip-path:none}
+  #fe2049-orb{right:14px;bottom:76px}
+  #fe2049-orb.panel-open{display:none}
+  #fe2049-panel{top:calc(10px + env(safe-area-inset-top,0px));right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));left:10px;width:auto;height:auto;max-height:none;clip-path:none}
   .fe-top{padding-top:env(safe-area-inset-top,0px)}
   .fe-nav{overflow-x:auto;grid-template-columns:repeat(7,minmax(72px,1fr))}
   .ex-split{grid-template-columns:1fr}
@@ -19774,7 +19776,7 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
   #fe2049-orb,#fe2049-panel{--cell:40px;--gap:2px;--fe-scale:1}
   #fe2049-orb{right:12px;bottom:74px;width:50px;height:50px;font-size:11px}
   #fe2049-orb.panel-open{display:none}
-  #fe2049-panel{right:0;bottom:0;left:0;top:0;width:100vw;height:100dvh;clip-path:none;border:0}
+  #fe2049-panel{top:0;right:0;bottom:0;left:0;width:auto;height:auto;max-height:none;clip-path:none;border:0}
   .fe-top{padding-top:env(safe-area-inset-top,0px)}.fe-mark{padding:0 16px 0 10px;font-size:11px}.fe-title small{display:none}.fe-title b{font-size:13px}
   .fe-strip{flex-wrap:wrap;overflow-x:hidden}.fe-strip>div{padding:4px 8px;flex:1 1 auto;min-width:0;border-bottom:1px solid var(--fe-line)}.fe-strip b{font-size:11px;overflow:hidden;text-overflow:ellipsis}.fe-strip>div:last-child{margin-left:0;align-items:flex-end;flex-shrink:0}
   .fe-nav{overflow-x:auto;grid-template-columns:repeat(7,minmax(54px,1fr))}.fe-tab{padding:9px 2px;font-size:12.5px}
@@ -24112,7 +24114,8 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
         <button type="button" class="fu-btn pri" data-fu-ok>${isSyncOnly ? '确认同步世界书' : '立即更新世界书'}</button>
       </div>
     </div>`;
-    doc.body.appendChild(wrap);
+    getOverlayRoot().appendChild(wrap);
+    syncUpdateModalViewport(wrap);
 
     const cancelBtn = wrap.querySelector('[data-fu-cancel]');
     const okBtn = wrap.querySelector('[data-fu-ok]');
@@ -24713,6 +24716,7 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
     orb.classList.toggle('panel-open', ui.open);
     if (!ui.open) {
       ui._dirty = true;
+      ensureOrbVisible();
       return;
     }
     if (passive && NS.stream && typeof NS.stream.isStreaming === 'function' && NS.stream.isStreaming()) {
@@ -24791,6 +24795,7 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
     if (keep && keep.tab === ui.tab && nb) { nb.scrollTop = keep.t; nb.scrollLeft = keep.l; }
     bind(panel);
     if (NS.applyVisualSettings) NS.applyVisualSettings();
+    syncPanelViewport(panel);
   }
 
    
@@ -25534,7 +25539,7 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
     d.ghost = g;
     applyItemGhostLayout(d);
     g.style.borderColor = (hostWin.getComputedStyle && hostWin.getComputedStyle(panel).getPropertyValue('--fe-ink')) || '#F0F3F6';
-    doc.body.appendChild(g);
+    getOverlayRoot().appendChild(g);
     if (!d.gear && !d.weapon) el.classList.add('ghosting');
   }
 
@@ -25572,7 +25577,7 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
     d.ghost = g;
     applyWeaponGhostLayout(d);
     g.style.borderColor = (hostWin.getComputedStyle && hostWin.getComputedStyle(panel).getPropertyValue('--fe-ink')) || '#F0F3F6';
-    doc.body.appendChild(g);
+    getOverlayRoot().appendChild(g);
     el.classList.add('ghosting');
     if (panel) panel.classList.add('dragging-weapon');
   }
@@ -26078,7 +26083,143 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
   let stateChangeHandler = null;
   let hostEventUnsubs = [];
   let buttonEventUnsubs = [];
+  let viewportUnsubs = [];
   const selfInstance = { destroy, version: '3.0.0' };
+
+  function getOverlayRoot() {
+    const de = doc && doc.documentElement;
+    if (de && de !== doc.body && typeof de.appendChild === 'function') return de;
+    return doc.body;
+  }
+
+  function getViewportBox() {
+    const vv = hostWin && hostWin.visualViewport;
+    const de = doc && doc.documentElement;
+    const vw = Math.max(240, Math.round((vv && vv.width) || hostWin.innerWidth || (de && de.clientWidth) || 1280));
+    const vh = Math.max(240, Math.round((vv && vv.height) || hostWin.innerHeight || (de && de.clientHeight) || 720));
+    const vLeft = Math.round((vv && vv.offsetLeft) || 0);
+    const vTop = Math.round((vv && vv.offsetTop) || 0);
+    return { vw, vh, vLeft, vTop };
+  }
+
+  function clearPanelInlineRect(panel) {
+    if (!panel || !panel.style) return;
+    panel.style.top = '';
+    panel.style.right = '';
+    panel.style.bottom = '';
+    panel.style.left = '';
+    panel.style.width = '';
+    panel.style.height = '';
+    panel.style.maxHeight = '';
+    panel.style.clipPath = '';
+  }
+
+  function syncPanelViewport(panel) {
+    if (destroyed || !ui.open || !panel || !panel.style) return;
+    const root = getOverlayRoot();
+    if (root && panel.parentElement !== root && typeof root.appendChild === 'function') {
+      root.appendChild(panel);
+    }
+    clearPanelInlineRect(panel);
+    if (typeof panel.getBoundingClientRect !== 'function') return;
+    const { vw, vh, vLeft, vTop } = getViewportBox();
+    const r = panel.getBoundingClientRect();
+    const outOfView = !r
+      || r.width < 220
+      || r.height < 160
+      || r.top < vTop - 4
+      || r.bottom < vTop + 120
+      || r.bottom > vTop + vh + 8
+      || r.left < vLeft - 4
+      || r.right > vLeft + vw + 8;
+    if (!outOfView) return;
+
+    let targetLeft, targetTop, targetW, targetH;
+    if (vw <= 760) {
+      targetLeft = vLeft;
+      targetTop = vTop;
+      targetW = vw;
+      targetH = vh;
+      panel.style.clipPath = 'none';
+    } else if (vw <= 960) {
+      const pad = 10;
+      targetLeft = vLeft + pad;
+      targetTop = vTop + pad;
+      targetW = Math.max(260, vw - pad * 2);
+      targetH = Math.max(240, vh - pad * 2);
+      panel.style.clipPath = 'none';
+    } else {
+      const scale = Number((NS.getVisualSettings && NS.getVisualSettings().scale) || 1) || 1;
+      targetW = Math.min(Math.round(1120 * scale), Math.max(320, vw - 28));
+      targetH = Math.min(Math.round(810 * scale), Math.max(260, vh - 104));
+      targetLeft = Math.max(vLeft + 14, vLeft + vw - targetW - 22);
+      targetTop = Math.max(vTop + 12, vTop + vh - targetH - 76);
+    }
+    panel.style.right = 'auto';
+    panel.style.bottom = 'auto';
+    panel.style.left = targetLeft + 'px';
+    panel.style.top = targetTop + 'px';
+    panel.style.width = targetW + 'px';
+    panel.style.height = targetH + 'px';
+    panel.style.maxHeight = 'none';
+
+    const r2 = panel.getBoundingClientRect();
+    if (r2 && (r2.top !== r.top || r2.left !== r.left)) {
+      if (Math.abs(r2.top - targetTop) > 4) {
+        panel.style.top = Math.round(targetTop + (targetTop - r2.top)) + 'px';
+      }
+      if (Math.abs(r2.left - targetLeft) > 4) {
+        panel.style.left = Math.round(targetLeft + (targetLeft - r2.left)) + 'px';
+      }
+    }
+  }
+
+  function syncUpdateModalViewport(wrap) {
+    if (destroyed || !wrap || !wrap.style || typeof wrap.getBoundingClientRect !== 'function') return;
+    const { vw, vh, vLeft, vTop } = getViewportBox();
+    const r = wrap.getBoundingClientRect();
+    if (!r || r.width < 200 || r.height < 160 || r.top < vTop - 4 || r.bottom < vTop + 120 || r.bottom > vTop + vh + 8) {
+      wrap.style.right = 'auto';
+      wrap.style.bottom = 'auto';
+      wrap.style.left = vLeft + 'px';
+      wrap.style.top = vTop + 'px';
+      wrap.style.width = vw + 'px';
+      wrap.style.height = vh + 'px';
+    }
+  }
+
+  function syncViewportLayout() {
+    if (destroyed) return;
+    ensureOrbVisible();
+    const panel = doc.getElementById('fe2049-panel');
+    if (panel && ui.open) syncPanelViewport(panel);
+    const modal = doc.getElementById('fe2049-update-modal');
+    if (modal) syncUpdateModalViewport(modal);
+  }
+
+  function bindViewportWatchers() {
+    if (viewportUnsubs.length) return;
+    const onResize = () => syncViewportLayout();
+    try {
+      if (hostWin && typeof hostWin.addEventListener === 'function') {
+        hostWin.addEventListener('resize', onResize, { passive: true });
+        hostWin.addEventListener('orientationchange', onResize, { passive: true });
+        viewportUnsubs.push(() => {
+          try { hostWin.removeEventListener('resize', onResize); } catch (_) {}
+          try { hostWin.removeEventListener('orientationchange', onResize); } catch (_) {}
+        });
+      }
+      const vv = hostWin && hostWin.visualViewport;
+      if (vv && typeof vv.addEventListener === 'function') {
+        vv.addEventListener('resize', onResize, { passive: true });
+        vv.addEventListener('scroll', onResize, { passive: true });
+        viewportUnsubs.push(() => {
+          try { vv.removeEventListener('resize', onResize); } catch (_) {}
+          try { vv.removeEventListener('scroll', onResize); } catch (_) {}
+        });
+      }
+    } catch (_) {}
+  }
 
   function resolveScriptApi(name) {
     const scopes = [globalThis, window, globalThis && globalThis.TavernHelper, window && window.TavernHelper, hostWin, hostWin && hostWin.TavernHelper];
@@ -26097,18 +26238,24 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
     const orb = doc.createElement('div');
     orb.id = 'fe2049-orb';
     orb.innerHTML = '<span>终端</span><i></i>';
-    doc.body.appendChild(orb);
+    getOverlayRoot().appendChild(orb);
     let st = null;
     orb.addEventListener('pointerdown', e => {
-      st = { x: e.clientX, y: e.clientY, r: hostWin.innerWidth - orb.getBoundingClientRect().right, b: hostWin.innerHeight - orb.getBoundingClientRect().bottom, m: false };
+      const r = typeof orb.getBoundingClientRect === 'function' ? orb.getBoundingClientRect() : { left: 0, top: 0, width: 58, height: 58 };
+      st = { x: e.clientX, y: e.clientY, l: r.left, t: r.top, w: r.width || 58, h: r.height || 58, m: false };
       try { orb.setPointerCapture(e.pointerId); } catch (_) {}
     });
     orb.addEventListener('pointermove', e => {
       if (!st) return;
       const dx = e.clientX - st.x, dy = e.clientY - st.y;
       if (Math.abs(dx) + Math.abs(dy) > 4) st.m = true;
-      orb.style.right = Math.max(6, st.r - dx) + 'px';
-      orb.style.bottom = Math.max(6, st.b - dy) + 'px';
+      const { vw, vh, vLeft, vTop } = getViewportBox();
+      const nl = Math.max(vLeft + 6, Math.min(vLeft + vw - st.w - 6, Math.round(st.l + dx)));
+      const nt = Math.max(vTop + 6, Math.min(vTop + vh - st.h - 6, Math.round(st.t + dy)));
+      orb.style.right = 'auto';
+      orb.style.bottom = 'auto';
+      orb.style.left = nl + 'px';
+      orb.style.top = nt + 'px';
     });
     orb.addEventListener('pointerup', () => {
       if (st && !st.m) togglePanel();
@@ -26121,13 +26268,45 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
     if (!doc.getElementById('fe2049-term-styles')) injectStyles();
     let orb = doc.getElementById('fe2049-orb');
     if (!orb) orb = createOrb();
+    const root = getOverlayRoot();
+    if (root && orb.parentElement !== root && typeof root.appendChild === 'function') {
+      root.appendChild(orb);
+    }
     orb.style.display = '';
+    if (typeof orb.getBoundingClientRect !== 'function') return orb;
+    const { vw, vh, vLeft, vTop } = getViewportBox();
+    if (ui.open && vw <= 960) return orb;
     const r = orb.getBoundingClientRect();
-    const vw = hostWin.innerWidth || doc.documentElement.clientWidth || 1280;
-    const vh = hostWin.innerHeight || doc.documentElement.clientHeight || 720;
-    if (r.width === 0 || r.height === 0 || r.right < 8 || r.left > vw - 8 || r.bottom < 8 || r.top > vh - 8) {
-      orb.style.right = '22px';
-      orb.style.bottom = '22px';
+    const isOff = !r
+      || r.width === 0
+      || r.height === 0
+      || r.right < vLeft + 8
+      || r.left > vLeft + vw - 8
+      || r.bottom < vTop + 8
+      || r.top > vTop + vh - 8;
+    if (isOff) {
+      const marginR = vw <= 960 ? 14 : 22;
+      const marginB = vw <= 960 ? 76 : 22;
+      orb.style.left = '';
+      orb.style.top = '';
+      orb.style.right = marginR + 'px';
+      orb.style.bottom = marginB + 'px';
+      const r2 = orb.getBoundingClientRect();
+      const stillOff = !r2
+        || r2.width === 0
+        || r2.height === 0
+        || r2.right < vLeft + 8
+        || r2.left > vLeft + vw - 8
+        || r2.bottom < vTop + 8
+        || r2.top > vTop + vh - 8;
+      if (stillOff) {
+        const ow = (r2 && r2.width) || (r && r.width) || (vw <= 760 ? 50 : 58);
+        const oh = (r2 && r2.height) || (r && r.height) || (vw <= 760 ? 50 : 58);
+        orb.style.right = 'auto';
+        orb.style.bottom = 'auto';
+        orb.style.left = Math.max(vLeft + 8, vLeft + vw - ow - marginR) + 'px';
+        orb.style.top = Math.max(vTop + 8, vTop + vh - oh - marginB) + 'px';
+      }
     }
     return orb;
   }
@@ -26202,6 +26381,8 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
     hostEventUnsubs = [];
     buttonEventUnsubs.forEach(fn => { try { fn(); } catch (_) {} });
     buttonEventUnsubs = [];
+    viewportUnsubs.forEach(fn => { try { fn(); } catch (_) {} });
+    viewportUnsubs = [];
     try {
       const elIds = ['fe2049-orb', 'fe2049-panel', 'fe2049-term-styles', 'fe2049-update-modal'];
       elIds.forEach(id => { const el = doc.getElementById(id); if (el) el.remove(); });
@@ -26225,7 +26406,8 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
     if (oldPanel) oldPanel.remove();
     const panel = doc.createElement('div');
     panel.id = 'fe2049-panel';
-    doc.body.appendChild(panel);
+    getOverlayRoot().appendChild(panel);
+    bindViewportWatchers();
 
     doc.addEventListener('keydown', onKey);
 
@@ -26298,6 +26480,7 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
     NS.openOneClickFill = openOneClickFill;
     NS.openItemUses = openItemUses;
     NS._terminalUi = ui;
+    NS._syncViewportLayout = syncViewportLayout;
 
     mounted = true;
     hostWin.__FE2049_INSTANCE__ = selfInstance;
@@ -26325,4 +26508,4 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
 
 }
 }
-export const bundle="fe2049_ui.js";export const bundleVer="0b7812388f";
+export const bundle="fe2049_ui.js";export const bundleVer="fa41dc8418";
