@@ -3056,6 +3056,8 @@ __feDone["fe2049_core.js"]=__feRun;
 
     const teammates = ((s && s.Squad && Array.isArray(s.Squad.成员)) ? s.Squad.成员 : [])
       .filter(m => m && m.status === '同行' && cleanOpeningText(m.name));
+    const sn = (p && p.startNode && typeof p.startNode === 'object') ? p.startNode : {};
+    const isCustomOpening = sn.isCustom === true || sn.scenarioId === 'sc_custom';
     const lines = [];
     lines.push(`${timeTxt}，阿斯帕拉，${weatherTxt}。干员「${opLabel}」（${roleTxt}定位，${careerTxt}）已抵达${nodeTxt}，完成开局整备。`);
     if (teammates.length) {
@@ -3063,11 +3065,16 @@ __feDone["fe2049_core.js"]=__feRun;
       lines.push(`随行队友${teamDesc}正在身旁待命，随时协同行动。`);
     }
     if (sceneNote) {
-      lines.push(`当前处境：${sceneNote}`);
+      lines.push(isCustomOpening ? `【自定义开局】\n${sceneNote}` : `当前处境：${sceneNote}`);
     } else {
       lines.push('请以当前时间、天气与节点环境切入第一幕，自然展开阿斯帕拉的外勤开场。');
     }
-    if (careerTxt === '独身单兵' && !teammates.length) {
+    if (isCustomOpening && !teammates.length) {
+      lines.push('开场人物约束：除主角本人及上方自定义开局中明确写明在场的对象外，不要擅自安排其他可选角色库具名人物现身、同行或插话，仅可使用普通路人或该场所的非固定驻场背景人员。');
+      if (careerTxt === '独身单兵') {
+        lines.push('若当前自定义开局适合现场交谈，可由在场的普通路人或非固定驻场背景人员顺口提点战区鼠鼠停战暗号（隔远打“哒哒、哒哒哒”节律枪声或近身喊“新年快乐”，以及大企业与正规PMC可试探、讲江湖规矩的本土派系须放枪安检、陌生独狼看情况、黑产抢货团绝不可打）；若开局写明主角独处，则顺延至后续首次与熟悉本地规矩的普通路人搭话时再自然带出，切勿为此强行塞入未点名的可选角色库人物。');
+      }
+    } else if (careerTxt === '独身单兵' && !teammates.length) {
       const npcLabel = soloOpeningTruceNpc(nodeTxt, cleanOpeningText(F.所在大区 || ''));
       lines.push(`开场请在现场自然安排${npcLabel}结合独狼单干的处境，顺口向主角提点战区约定俗成的鼠鼠停战暗号（隔远对着空地或掩体打出“哒哒、哒哒哒”的节律枪声，或近身隔墙喊“新年快乐”），并用贴合人物口吻的大白话讲清面对哪些人能打、面对哪些人千万不能打：撞见大企业、正规承包商或大势力直属部队最稳，只要没动他们的任务目标、没挡必经路线，多半武装警告驱离不会白费子弹；撞见红锚老派船帮、老城联防或圣棘民兵这类讲江湖规矩的本土派系可以试探，通常得按规矩卸下胸挂背包放枪安检，匀件高价值小货示好有时还能跟着吃口汤，但得看领队心思；撞见陌生独狼和散兵佣兵全看对方人品与包里肥瘦，打完暗号手也别离开护木；唯独撞见杀人越货的黑产抢货团、剥皮匠或盗油悍匪绝对不能打暗号，一打等于自报落单带货还不敢拼命，轻则被洗劫一空，重则被抓去卖猪仔、拖去拆湿货甚至当场打死舔包。`);
     }
@@ -3087,6 +3094,7 @@ __feDone["fe2049_core.js"]=__feRun;
     if (pendingItems.length) {
       lines.push(`（待开场在剧情内自然补全细节的自定项：${pendingItems.join('、')}）`);
     }
+    lines.push('【第一幕推进与剧情钩子】请承接以上干员资料、时间天气、地点与开局处境直接展开第一幕现场描写，并在第一幕中自然补足两到三条具体可执行、方向不同的后续剧情钩子（例如眼前的委派或生计线索、手头亟待处理的事务、现场附近正在冒头的局部动静、或可供打探与切入的去向门路），让玩家看完第一幕就能顺着明确抓手推进剧情，不要把局面写死在原地，最后把行动权交还给玩家。');
     return lines.join('\n');
   };
 
@@ -7955,4 +7963,4 @@ __feDone["fe2049_core.js"]=__feRun;
 
 }
 }
-export const bundle="fe2049_core.js";export const bundleVer="0dcfdb5d52";
+export const bundle="fe2049_core.js";export const bundleVer="8535e72c8a";
