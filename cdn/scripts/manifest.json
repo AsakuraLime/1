@@ -2,9 +2,9 @@
   "name": "断弦海峡",
   "version": "1.6",
   "epoch": 2,
-  "builtAt": "2026-12-22T20:32:21.593Z",
+  "builtAt": "2026-12-22T20:32:39.456Z",
   "repo": "AsakuraLime/1",
-  "ref": "v1.6",
+  "ref": "ed315cb56df020177dd831957155557118381efb",
   "path": "cdn/scripts",
   "notes": [
     "修复装备配发券无法核销：「装备兑换券」「标准装备券」等常见叫法都能识别，武器栏占满时枪械转入背包或待领区，同种券可一次核销多张",
@@ -18,13 +18,13 @@
     "枪械线稿重绘，委托大厅的委托与奖励配置更新"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.6/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.6/cdn/scripts/",
-    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@v1.6/cdn/scripts/",
-    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@v1.6/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.6/cdn/scripts/",
-    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/v1.6/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.6/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@ed315cb56df020177dd831957155557118381efb/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@ed315cb56df020177dd831957155557118381efb/cdn/scripts/",
+    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@ed315cb56df020177dd831957155557118381efb/cdn/scripts/",
+    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@ed315cb56df020177dd831957155557118381efb/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@ed315cb56df020177dd831957155557118381efb/cdn/scripts/",
+    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/ed315cb56df020177dd831957155557118381efb/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@ed315cb56df020177dd831957155557118381efb/cdn/scripts/"
   ],
   "bundles": [
     {
@@ -73,7 +73,7 @@
     "path": "cdn/worldbook/fe2049_worldbook.json",
     "entriesCount": 982,
     "bytes": 3369926,
-    "sha256": "f519cc79108ec73946ecc6028a133e4ac2bc093c80350bfbb706d0b17b325f1f",
+    "sha256": "ec20b6a6c84989ec33858d67f34e13ead01348f46954fd0e3793262e9ab43b1f",
     "ver": "626f6e87de"
   }
 }
