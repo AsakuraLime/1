@@ -11,7 +11,7 @@
 
 - `scripts/fe2049_core.js`（782.3 KB，短哈希 `d9673d10f9`）
 - `scripts/fe2049_armory.js`（463.0 KB，短哈希 `d5fb6e79a0`）
-- `scripts/fe2049_ui.js`（2286.4 KB，短哈希 `a81cbefe7d`）
+- `scripts/fe2049_ui.js`（2288.1 KB，短哈希 `cb776332c3`）
 - `scripts/manifest.json`（清单、更新说明与校验哈希）
 - `worldbook/fe2049_worldbook.json`（3293.2 KB，981 条，短哈希 `dc88d0e47b`）
 
