@@ -4,7 +4,7 @@
   "epoch": 2,
   "builtAt": "2026-12-23T22:47:58.429Z",
   "repo": "AsakuraLime/1",
-  "ref": "v1.6.1",
+  "ref": "794bbdc2ceaf3548df4ccb826cd48f8c28c894ca",
   "path": "cdn/scripts",
   "notes": [
     "武器箱不再有高档低档之分，全境同一张概率表：必出一把枪，等级从 T1 到 T4，配件单独抽，从裸枪到半改",
@@ -18,13 +18,13 @@
     "增减益可以带持续时间，到点自动消失"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.6.1/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.6.1/cdn/scripts/",
-    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@v1.6.1/cdn/scripts/",
-    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@v1.6.1/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.6.1/cdn/scripts/",
-    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/v1.6.1/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.6.1/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@794bbdc2ceaf3548df4ccb826cd48f8c28c894ca/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@794bbdc2ceaf3548df4ccb826cd48f8c28c894ca/cdn/scripts/",
+    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@794bbdc2ceaf3548df4ccb826cd48f8c28c894ca/cdn/scripts/",
+    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@794bbdc2ceaf3548df4ccb826cd48f8c28c894ca/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@794bbdc2ceaf3548df4ccb826cd48f8c28c894ca/cdn/scripts/",
+    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/794bbdc2ceaf3548df4ccb826cd48f8c28c894ca/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@794bbdc2ceaf3548df4ccb826cd48f8c28c894ca/cdn/scripts/"
   ],
   "bundles": [
     {
