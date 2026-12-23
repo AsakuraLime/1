@@ -2,9 +2,9 @@
   "name": "断弦海峡",
   "version": "1.6.1",
   "epoch": 2,
-  "builtAt": "2026-12-23T19:42:18.668Z",
+  "builtAt": "2026-12-23T19:50:58.485Z",
   "repo": "AsakuraLime/1",
-  "ref": "3ccd45826f7fa8a83651b1f5f2bee53f750152d5",
+  "ref": "v1.6.1",
   "path": "cdn/scripts",
   "notes": [
     "武器箱不再有高档低档之分，全境同一张概率表：必出一把枪，等级从 T1 到 T4，配件单独抽，从裸枪到半改",
@@ -18,13 +18,13 @@
     "增减益可以带持续时间，到点自动消失"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@3ccd45826f7fa8a83651b1f5f2bee53f750152d5/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@3ccd45826f7fa8a83651b1f5f2bee53f750152d5/cdn/scripts/",
-    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@3ccd45826f7fa8a83651b1f5f2bee53f750152d5/cdn/scripts/",
-    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@3ccd45826f7fa8a83651b1f5f2bee53f750152d5/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@3ccd45826f7fa8a83651b1f5f2bee53f750152d5/cdn/scripts/",
-    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/3ccd45826f7fa8a83651b1f5f2bee53f750152d5/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@3ccd45826f7fa8a83651b1f5f2bee53f750152d5/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.6.1/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.6.1/cdn/scripts/",
+    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@v1.6.1/cdn/scripts/",
+    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@v1.6.1/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.6.1/cdn/scripts/",
+    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/v1.6.1/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.6.1/cdn/scripts/"
   ],
   "bundles": [
     {
@@ -61,9 +61,9 @@
         "12_floor_mount_and_stream.js",
         "05_floating_terminal_widget.js"
       ],
-      "bytes": 2338699,
-      "sha256": "53d685dfef08e7a886ea5e8fda91a731b81c763f05acc0637a7187f63d8a290c",
-      "ver": "b85fbf45e9"
+      "bytes": 2341286,
+      "sha256": "d4807b5f12ca350eff030323c2173799059e8f0f3f51f9cd7e52818fc41bab8f",
+      "ver": "a81cbefe7d"
     }
   ],
   "worldbook": {

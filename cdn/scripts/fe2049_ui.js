@@ -3629,6 +3629,11 @@ __feDone["fe2049_ui.js"]=__feRun;
   const JUDGE_TIMEOUT = 60000;
   const JUDGE_RULE = `你是战术角色扮演的行动判定员。阅读前情和玩家这句话，判断主角此刻真正做出了哪些动作，只输出一个 JSON 对象，不写剧情，不解释。
 
+怎样读材料
+- 前情按时间从早到晚排，越靠后越新。正文层里可能附有当时的判定结果和变量变动，用来弄清谁受了伤、谁倒下了、东西用掉没有。
+- 【当前变量】是此刻的实际情况，和前情对不上时以它为准。
+- 前情里的动作都已经处理过，只判断【玩家这句话】。
+
 怎样算动作
 - 按整句话的意思判断，不看有没有出现某个词。假设、打算、回忆、提问、否定、引述别人的话、描写别人的行为，都不是主角的动作。
 - 有失败代价的才列：开火、投掷、近战、制服、潜行、抢位、脱离交火、战场喊话、侦察、破解、攀爬、追逐等。装弹、用药、修甲不论是否交火都列出来，脚本要扣库存。
@@ -3656,16 +3661,37 @@ actions 每项的字段，用不上的省略：
 距离米：这个动作之后与目标的距离，有变化才写
 有利、不利：各最多两条，八个字以内，只写前情里确实存在的条件`;
 
-  const strip = t => String(t || '')
-    .replace(/<(think|thinking|UpdateVariable|Choices|FateCheck|CombatResolution|StatusPlaceHolderImpl|SceneBar)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
-    .replace(/<\/?[A-Za-z][^>]*>/g, '').replace(/\n{2,}/g, '\n').trim();
+  const THINK = /<(think|thinking|thought|cot)\b[^>]*>[\s\S]*?<\/\1>/gi;
+  const blocks = (t, tag) => [...t.matchAll(new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)<\\/${tag}>`, 'gi'))].map(m => m[1].trim()).filter(Boolean);
+
+   
+  function readLayer(raw) {
+    const t = String(raw || '').replace(THINK, '');
+     
+    const body = t.replace(/<Comms\b([^>]*)>([\s\S]*?)<\/Comms>/gi, (_, a, x) => `（通讯，${(a.match(/from\s*=\s*"([^"]*)"/i) || [])[1] || '对方'}）${x}`);
+    return {
+      prose: NS.extractFloorProse ? NS.extractFloorProse(body) : body.replace(/<[^>]+>/g, '').trim(),
+      fate: blocks(t, 'FateCheck').join('\n'),
+      vars: blocks(t, 'UpdateVariable').map(x => x.replace(/<Analy[sz]e?(?:is)?\b[^>]*>[\s\S]*?<\/Analy[sz]e?(?:is)?>/gi, '').replace(/<[^>]+>/g, '').trim()).filter(Boolean).join('\n')
+    };
+  }
 
   function judgePrompt(state, text, history) {
-    const R = NS.combat.rosterFor(state), F = state.FieldState || {}, L = state.Player?.生命与防护 || {};
+    const R = NS.combat.rosterFor(state), F = state.FieldState || {}, P = state.Player || {}, L = P.生命与防护 || {}, T = state.World?.绝对时间 || {}, B = P.角色构建 || {};
     const line = (k, v) => `${k}：${v && v.length ? (Array.isArray(v) ? v.join('；') : v) : '无'}`;
+    const two = n => String(n ?? 0).padStart(2, '0'), bar = x => x ? `${x.耐久 ?? 0}/${x.上限 ?? 0}` : '无';
+    const skill = x => x?.name ? `${x.name}（${x.state || '就绪'}）` : '';
     return [
       '【前情】', history || '（没有）', '',
-      '【现状】', line('地点', F.所在节点), line('行踪', F.行踪状态), line('生命', L.HP ? `${L.HP.当前}/${L.HP.最大}` : ''),
+      '【当前变量】',
+      line('时间', T.年 ? `${T.年}-${two(T.月)}-${two(T.日)} ${two(T.时)}:${two(T.分)}` : ''), line('天气', state.World?.天气),
+      line('地点', F.所在节点), line('秩序', F.秩序层级), line('行踪', F.行踪状态),
+      line('生命', L.HP ? `${L.HP.当前}/${L.HP.最大}，头盔${bar(L.头盔)}，护甲${bar(L.护甲)}` : ''),
+      line('伤情', Object.values(L.部位健康 || {}).filter(x => x && x.status !== '正常').map(x => `${x.name}${x.status}`)),
+      line('身上状态', (P.身体状况 || []).map(x => x?.名称).filter(Boolean)),
+      line('能力', Object.entries(P.六维能力 || {}).filter(([, v]) => typeof v === 'number').map(([k, v]) => k + v)),
+      line('技能与装具', [skill(B.特殊技能), skill(B.强化装具)].filter(Boolean)),
+      line('同伴', (state.Squad?.成员 || []).map(x => x?.name && `${x.name}（${x.status || '待命'}）`).filter(Boolean)),
       line('场上敌人', R.enemies), line('手上武器', R.weapons), line('备弹', R.ammo), line('投掷物', R.throwables), line('药品与修补', R.meds), '',
       '【玩家这句话】', text
     ].join('\n');
@@ -3758,18 +3784,23 @@ actions 每项的字段，用不上的省略：
   }
 
    
+  const JUDGE_MIN_LAYERS = 5;
   function judgeHistory(id) {
     const chat = hostWin.SillyTavern?.getContext?.()?.chat;
     if (!Array.isArray(chat)) return '';
     const out = [];
-    for (let i = Math.min(Number(id), chat.length) - 1, left = 2; i >= 0 && left > 0; i--) {
+    let left = Math.max(JUDGE_MIN_LAYERS, Number(NS.getSettings?.().api?.depth) || 0);
+    for (let i = Math.min(Number(id), chat.length) - 1; i >= 0 && left > 0; i--) {
       const m = chat[i];
       if (!m || m.is_system) continue;
-      const t = strip(m.mes || m.message);
-      if (t) out.unshift((m.is_user ? '玩家：' : '') + t.slice(-(left === 2 ? 1600 : 500)));
+      const raw = m.mes || m.message;
+      const x = m.is_user ? { prose: String(raw || '').replace(/<[^>]+>/g, '').trim() } : readLayer(raw);
+      const part = [x.prose, x.fate && '判定结果：\n' + x.fate, x.vars && '变量变动：\n' + x.vars].filter(Boolean).join('\n');
+      if (!part) continue;
+      out.unshift(`〔${m.is_user ? '玩家' : '正文'}，第${i}层〕\n${part}`);
       left--;
     }
-    return out.join('\n');
+    return out.join('\n\n');
   }
 
   NS.judgeTurn = judgeTurn;
@@ -3962,7 +3993,10 @@ actions 每项的字段，用不上的省略：
     if (contentText) return contentText;
     const altText = extractByTagRegex(stripped, /<(?:main_plot|plot|正文)\b[^>]*>([\s\S]*?)<\/(?:main_plot|plot|正文)>/gi);
     if (altText) return altText;
-    return normalizeProseText(stripped);
+     
+    const lone = stripped.match(/^([\s\S]*?)<\/(?:now_plot|content)>/i) || stripped.match(/<(?:now_plot|content)\b[^>]*>([\s\S]*)$/i);
+    const loneText = lone ? normalizeProseText(lone[1]) : '';
+    return loneText || normalizeProseText(stripped);
   }
   NS.extractFloorProse = extractFloorProse;
 
@@ -28138,4 +28172,4 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
 
 }
 }
-export const bundle="fe2049_ui.js";export const bundleVer="b85fbf45e9";
+export const bundle="fe2049_ui.js";export const bundleVer="a81cbefe7d";
