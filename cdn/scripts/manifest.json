@@ -1,30 +1,30 @@
 {
   "name": "断弦海峡",
-  "version": "1.6",
+  "version": "1.6.1",
   "epoch": 2,
-  "builtAt": "2026-12-22T20:32:39.456Z",
+  "builtAt": "2026-12-23T16:04:46.488Z",
   "repo": "AsakuraLime/1",
-  "ref": "ed315cb56df020177dd831957155557118381efb",
+  "ref": "v1.6.1",
   "path": "cdn/scripts",
   "notes": [
-    "修复装备配发券无法核销：「装备兑换券」「标准装备券」等常见叫法都能识别，武器栏占满时枪械转入背包或待领区，同种券可一次核销多张",
-    "配发枪械的改装度随券级提高：基础与标准装备券为轻改，高级与精英装备券为半改",
-    "枪械重新划分为 T1 至 T4 四级，并按结构区分机械特质，影响动能、磨损与故障表现",
-    "新增枪械工况与维护：清碳保养、精密维修、工坊大修，可一键拆下高阶配件",
-    "安全屋容量随建筑规模变化，搬家后放不下的物资会进入暂存清单，可取回、归位或折价卖出",
-    "水星与灰港的终端下单统一按区域秩序判断，T2 无秩序地带与 T3 需要物流特许；当面交易不受影响",
-    "敌人可标注掉落等级与属性，搜尸所得会对应正文里出现过的武器和护具",
-    "头盔、背包、针剂等物品的实际效果会计入检定，并在物品详情里写明",
-    "枪械线稿重绘，委托大厅的委托与奖励配置更新"
+    "武器箱不再有高档低档之分，全境同一张概率表：必出一把枪，等级从 T1 到 T4，配件单独抽，从裸枪到半改",
+    "组织周薪上调到大致等于同级风险的一单外勤，旧存档下次发薪自动按新薪级；房租按房东开的价钱和缴租周期自动扣，安全屋页面能看到租金和下次缴租日，钱不够先记欠租",
+    "远距离对话统一写成即时通讯卡，插在正文通话发生的位置；加密短波改名即时通讯并换成聊天气泡样式",
+    "取消撤离结算卡与出击记录",
+    "修复检定与正文对不上：场上有已登记敌人时，本回合结果先算好并跟在玩家输入之后送达，正文照结果写；此前送出的骰点是上一回合的",
+    "修复搜过的容器回来不能接着搜：同一地点换了写法也认得，底部清单会标出还剩几格、几件没拿",
+    "修复时间、增减益、技能写入反复弹黄条：常见写法会自动纠正成正确格式，旧存档里混进的错误类型也会理顺",
+    "委托报酬上调：低档 4000 至 8000、中档 11000 至 18000、高档 26000 至 42000、高危 52000 至 80000；交货类改按物资市价加跑腿费",
+    "增减益可以带持续时间，到点自动消失"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@ed315cb56df020177dd831957155557118381efb/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@ed315cb56df020177dd831957155557118381efb/cdn/scripts/",
-    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@ed315cb56df020177dd831957155557118381efb/cdn/scripts/",
-    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@ed315cb56df020177dd831957155557118381efb/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@ed315cb56df020177dd831957155557118381efb/cdn/scripts/",
-    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/ed315cb56df020177dd831957155557118381efb/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@ed315cb56df020177dd831957155557118381efb/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.6.1/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.6.1/cdn/scripts/",
+    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@v1.6.1/cdn/scripts/",
+    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@v1.6.1/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.6.1/cdn/scripts/",
+    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/v1.6.1/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.6.1/cdn/scripts/"
   ],
   "bundles": [
     {
@@ -34,9 +34,9 @@
         "01_game.js",
         "mvu_turn.js"
       ],
-      "bytes": 775747,
-      "sha256": "0494063b32f837c196c8539cf4ecdd26200a7394dce34b6a383155e81fa4529c",
-      "ver": "7d46639689"
+      "bytes": 799466,
+      "sha256": "5a296523d26e53299c39093d0dc29f5471c0c78396dfc48a9b0307f5e5282832",
+      "ver": "a94ff7bbb3"
     },
     {
       "name": "fe2049_armory.js",
@@ -44,9 +44,9 @@
         "07_gunsmith_cad_module.js",
         "08_weapon_svg_renderer.js"
       ],
-      "bytes": 472298,
-      "sha256": "fe913d9f0f2adcb07cf1742b376122d2bb331c6d2f2d49b373a9295213c6ae32",
-      "ver": "7376ce78a8"
+      "bytes": 474157,
+      "sha256": "4e520c16dfe3ab53f2cb59d08e5df90466945b1ac77eea872b4025999db88c67",
+      "ver": "d5fb6e79a0"
     },
     {
       "name": "fe2049_ui.js",
@@ -61,19 +61,19 @@
         "12_floor_mount_and_stream.js",
         "05_floating_terminal_widget.js"
       ],
-      "bytes": 2399876,
-      "sha256": "c5d0f42807cf0e34a34676ab7aa84f9e207b605987046c919c9bbb6fb302c379",
-      "ver": "e91701b012"
+      "bytes": 2351244,
+      "sha256": "9a58839529598c28ca4f8e8c8b0148b5273cf4f050c01d48f505765e3d947b05",
+      "ver": "2a9c2ab829"
     }
   ],
   "worldbook": {
     "name": "断弦海峡 全境世界书",
-    "version": "1.6",
+    "version": "1.6.1",
     "epoch": 2,
     "path": "cdn/worldbook/fe2049_worldbook.json",
-    "entriesCount": 982,
-    "bytes": 3369926,
-    "sha256": "ec20b6a6c84989ec33858d67f34e13ead01348f46954fd0e3793262e9ab43b1f",
-    "ver": "626f6e87de"
+    "entriesCount": 981,
+    "bytes": 3372253,
+    "sha256": "e85ed8e5b6e95a7a4d405e162b3a5fbefa4fd30bdb59e7c19cf9cf6f2c244454",
+    "ver": "dc88d0e47b"
   }
 }

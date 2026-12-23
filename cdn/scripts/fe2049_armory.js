@@ -932,7 +932,41 @@ __feDone["fe2049_armory.js"]=__feRun;
     const pl = PLATFORMS[platformId];
     if (!pl) return null;
     const request = presetGrades.includes(presetLevel) ? presetLevel : 'stock';
-    const cfg = presetBuild(platformId, request);
+    return assembleWeapon(platformId, presetBuild(platformId, request));
+  }
+   
+  function buildRandomWeapon(platformId, rng, opts) {
+    if (!PLATFORMS[platformId]) return null;
+    const o = Object.assign({ chance: 0.5, tierWeights: [70, 25, 5] }, opts || {});
+    let cfg = presetBuild(platformId, 'stock');
+    if (rng() < o.chance) {
+      const w = { platformId };
+      const want = 1 + Math.floor(rng() * 8);
+      const slots = slotsFor(PLATFORMS[platformId], cfg).slice();
+      for (let i = slots.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [slots[i], slots[j]] = [slots[j], slots[i]]; }
+      let done = 0;
+      for (const sl of slots) {
+        if (done >= want) break;
+        if (!slotsFor(PLATFORMS[platformId], cfg).includes(sl)) continue;
+        const pool = partsFor(w, sl, cfg).filter(p => !p.craft && !p.onlyIntegral && p.id !== cfg[sl] && !['op_therm', 'ub_m320', 'ub_shotty'].includes(p.id));
+        const base = Math.min(...pool.map(p => Number(p.price) || 0));
+        const total = o.tierWeights.reduce((a, b) => a + b, 0);
+        let r = rng() * total, tier = 1;
+        for (let t = 0; t < o.tierWeights.length; t++) { r -= o.tierWeights[t]; if (r < 0) { tier = t + 1; break; } }
+        const real = pool.filter(p => (Number(p.price) || 0) > base);
+        const same = real.filter(p => (p.tier || 1) === tier);
+        const list = same.length ? same : real.filter(p => (p.tier || 1) < tier);
+        if (!list.length) continue;
+        const p = list[Math.floor(rng() * list.length)];
+        const next = sanitize(w, { ...cfg, [sl]: p.id }, sl);
+        if (next[sl] !== p.id || conflicts(w, next).length || evaluateModGrade(w, next).tierIndex > 2) continue;
+        cfg = next; done++;
+      }
+    }
+    return assembleWeapon(platformId, cfg);
+  }
+  function assembleWeapon(platformId, cfg) {
+    const pl = PLATFORMS[platformId];
     const lv = presetGrades[evaluateModGrade({platformId}, cfg).tierIndex];
     const calib = { fore: 0, weight: 0, cheek: 0, gas: 0 };
     const stats = computeStats(platformId, cfg, calib);
@@ -2175,7 +2209,7 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
   NS.gunsmith = {
     PARTS, PLATFORMS, SLOT_NAME, SLOT_ORDER, SLOT_META, LEGACY_ATT_ALIAS, CRAFT_RECIPES,
     getPart, resolvePartId, canonicalAttId, partsFor, slotsFor, conflicts, sanitize, ensureBuild, defaultBuild, platformOf,
-    getPlatformTier, listPlatformsByTier, getPartTier, getPartInfo, buildPresetWeapon,
+    getPlatformTier, listPlatformsByTier, getPartTier, getPartInfo, buildPresetWeapon, buildRandomWeapon,
     evaluateModGrade, isHighTierPart,
     calcFootprint, computeStats, calcWeaponStats, context, quote, sourceOf, plan, applyBuild,
     mount, unmount, strip, stripParts, stripHighTierParts, transferParts,
@@ -7049,4 +7083,4 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
 
 }
 }
-export const bundle="fe2049_armory.js";export const bundleVer="7376ce78a8";
+export const bundle="fe2049_armory.js";export const bundleVer="d5fb6e79a0";
