@@ -2,9 +2,9 @@
   "name": "断弦海峡",
   "version": "1.6.1",
   "epoch": 2,
-  "builtAt": "2026-12-23T20:52:04.298Z",
+  "builtAt": "2026-12-23T22:47:58.429Z",
   "repo": "AsakuraLime/1",
-  "ref": "7672957326c61dbb2adf2c175c87b974c227c6b0",
+  "ref": "v1.6.1",
   "path": "cdn/scripts",
   "notes": [
     "武器箱不再有高档低档之分，全境同一张概率表：必出一把枪，等级从 T1 到 T4，配件单独抽，从裸枪到半改",
@@ -18,13 +18,13 @@
     "增减益可以带持续时间，到点自动消失"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@7672957326c61dbb2adf2c175c87b974c227c6b0/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@7672957326c61dbb2adf2c175c87b974c227c6b0/cdn/scripts/",
-    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@7672957326c61dbb2adf2c175c87b974c227c6b0/cdn/scripts/",
-    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@7672957326c61dbb2adf2c175c87b974c227c6b0/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@7672957326c61dbb2adf2c175c87b974c227c6b0/cdn/scripts/",
-    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/7672957326c61dbb2adf2c175c87b974c227c6b0/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@7672957326c61dbb2adf2c175c87b974c227c6b0/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.6.1/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.6.1/cdn/scripts/",
+    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@v1.6.1/cdn/scripts/",
+    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@v1.6.1/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.6.1/cdn/scripts/",
+    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/v1.6.1/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.6.1/cdn/scripts/"
   ],
   "bundles": [
     {
@@ -34,9 +34,9 @@
         "01_game.js",
         "mvu_turn.js"
       ],
-      "bytes": 810049,
-      "sha256": "6bec21eb9a9b2b3a3a9182b6c4e149aab3b0354bf3593374e44ce154ecc39ece",
-      "ver": "302b46a1f8"
+      "bytes": 801761,
+      "sha256": "f9ad71066cc66651d57edc14bdd871effd4f6748f5ba2142af16540d7ffdf47a",
+      "ver": "932ff3772a"
     },
     {
       "name": "fe2049_armory.js",
@@ -44,9 +44,9 @@
         "07_gunsmith_cad_module.js",
         "08_weapon_svg_renderer.js"
       ],
-      "bytes": 474157,
-      "sha256": "4e520c16dfe3ab53f2cb59d08e5df90466945b1ac77eea872b4025999db88c67",
-      "ver": "d5fb6e79a0"
+      "bytes": 474191,
+      "sha256": "05d7fa3a901812ec337a4176de185f64a2fbdba94c8a3eac8f39937752eb8e55",
+      "ver": "de9ae617a9"
     },
     {
       "name": "fe2049_ui.js",
@@ -61,9 +61,9 @@
         "12_floor_mount_and_stream.js",
         "05_floating_terminal_widget.js"
       ],
-      "bytes": 2351815,
-      "sha256": "3e66a6138f2be0289b5314806c12a190fc796453a018fe90f06a4c90d71bff79",
-      "ver": "402c026257"
+      "bytes": 2355749,
+      "sha256": "7228bd2788bacf34da760c0a7852d44092a320010e840e48abb7280cce710b4d",
+      "ver": "fb6719b43f"
     }
   ],
   "worldbook": {

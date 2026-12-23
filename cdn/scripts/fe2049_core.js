@@ -1138,10 +1138,17 @@ __feDone["fe2049_core.js"]=__feRun;
       .trim();
   }
 
+   
+  NS.sceneCan = function (state, what) {
+    const list = state?.FieldState?.现场条件?.可办;
+    return Array.isArray(list) ? list.includes(what) : null;
+  };
   NS.isAtMercuryBranch = function isAtMercuryBranch(state) {
     const s = state || (NS.getState && NS.getState());
     const F = s && s.FieldState;
     if (!F || F.行踪状态 === '交火中') return false;
+    const told = NS.sceneCan(s, '水星柜台');
+    if (told !== null) return told;
     const raw = String(F.所在节点 || '').trim();
     if (!raw || isLeavingNode(raw)) return false;
     const code = resolveNodeCode(raw);
@@ -1149,7 +1156,9 @@ __feDone["fe2049_core.js"]=__feRun;
     return /水星.{0,12}(?:交易所|总行|分店|交易行|柜台|网点|大厅|交割|营业部)/.test(raw);
   };
 
-  NS.isAtWorkshopNode = function isAtWorkshopNode(raw) {
+  NS.isAtWorkshopNode = function isAtWorkshopNode(raw, state) {
+    const told = NS.sceneCan(state, '工坊');
+    if (told !== null) return told;
     const text = String(raw || '').trim();
     if (!text || isLeavingNode(text)) return false;
     const code = resolveNodeCode(text);
@@ -5801,9 +5810,12 @@ __feDone["fe2049_core.js"]=__feRun;
 
   NS.canRedeemAtBase = function(s){
     const node=String(s.FieldState?.所在节点||'');
+    const told=NS.sceneCan(s,'军需核销');
+    if(told===true)return s.FieldState.行踪状态!=='交火中';
     if(!node||isLeavingNode(node)||s.FieldState.行踪状态==='交火中')return false;
     if(NS.containerAccessible(s,'安全屋储物')||NS.containerAccessible(s,'组织或公司库'))return true;
     if(s.FieldState.安全据点===true)return true;
+    if(told===false)return false;
     return /特勤处|军需处|军需站|军需官|军需库|军需仓库|补给站|据点|基地|驻地|营地|总部|办事处|外包大厅|军械库|后勤|安全屋|藏身处/.test(node);
   };
   NS.voucherContents = function(id){
@@ -6064,7 +6076,7 @@ __feDone["fe2049_core.js"]=__feRun;
   NS.repairOrBuildTerminal = function repairOrBuildTerminal(mode, s, opts) {
     const o = opts || {};
     const field = s.FieldState;
-    if (field?.行踪状态 === '交火中' || (!o.trustAiLocation && !NS.isAtWorkshopNode(field?.所在节点)))
+    if (field?.行踪状态 === '交火中' || (!o.trustAiLocation && !NS.isAtWorkshopNode(field?.所在节点, s)))
       return { ok: false, msg: '交火中无法修造终端，请先脱离战斗并前往工坊、电台铺或暗箱维修点办理。' };
     const status = s.Player.信息终端.状态;
     if (mode === 'repair' ? status !== '损坏' : !['oldtown','milspec'].includes(mode) || status !== '无')
@@ -6308,6 +6320,7 @@ __feDone["fe2049_core.js"]=__feRun;
   }
   NS.computeGearModifiers = computeGearModifiers;
 
+  NS.isEngineStatus = x => !!x && (/^(?:ST_|BLEED_)/.test(String(x.id || '')) || x.剩余秒 != null || x.剩余拍 != null);
   function computeBuffModifiers(state) {
     const s = state || NS.getState();
     const P = (s && s.Player) || {};
@@ -6333,7 +6346,9 @@ __feDone["fe2049_core.js"]=__feRun;
     active.forEach(x => {
       if (!x) return;
       const nm = String(x.名称 || '');
-      const desc = String(x.说明 || '');
+       
+      const fromItem = NS.isEngineStatus(x);
+      const desc = fromItem ? String(x.说明 || '') : '';
       const ef = (x.效果 && typeof x.效果 === 'object') ? x.效果 : {};
       const numOrParse = (key, rx) => {
         if (Number.isFinite(Number(ef[key]))) return Number(ef[key]);
@@ -6349,7 +6364,7 @@ __feDone["fe2049_core.js"]=__feRun;
       const rec = numOrParse('recoilControl', /稳控\s*\+\s*(\d+(?:\.\d+)?)/);
       const erg = numOrParse('ergo', /操控\s*\+\s*(\d+(?:\.\d+)?)/);
       const phy = numOrParse('physique', /体魄\s*\+\s*(\d+(?:\.\d+)?)/);
-      const wil = Number(ef.willpower) || (/精力充沛/.test(nm) ? 1 : 0);
+      const wil = Number(ef.willpower) || (fromItem && /精力充沛/.test(nm) ? 1 : 0);
 
       mod.aim += aim;
       mod.mobility += mob;
@@ -6366,12 +6381,12 @@ __feDone["fe2049_core.js"]=__feRun;
       if (ef.nightVision || /暗夜视觉/.test(desc)) mod.nightVision = true;
       if (ef.immuneFlash || /免疫闪光/.test(desc)) mod.immuneFlash = true;
       if (ef.immuneConcussion || /免疫震荡/.test(desc)) mod.immuneConcussion = true;
-      if (ef.painkiller || x.忽略骨折 || /镇痛|止痛|布洛芬|萘普生|含片|吗啡/.test(nm + desc)) mod.painkiller = true;
+      if (ef.painkiller || x.忽略骨折 || (fromItem && /镇痛|止痛|布洛芬|萘普生|含片|吗啡/.test(nm + desc))) mod.painkiller = true;
       if (ef.ignoreFracture || x.忽略骨折) mod.ignoreFracture = true;
       if (ef.ignoreWeight || x.无视负重) mod.ignoreWeight = true;
       if (ef.ignoreArmorMove || /无视重甲移速/.test(desc)) mod.ignoreArmorMove = true;
       if (ef.flinchImmune || /免受击上扬|受击晃动/.test(desc)) mod.flinchImmune = true;
-      if (ef.allPenalty || /过载/.test(nm)) mod.od = true;
+      if (ef.allPenalty || (fromItem && /过载/.test(nm))) mod.od = true;
       if (aim || mob || stl || ref || mel || alt || rec || erg || phy) mod.sources.push(nm);
     });
     return mod;
@@ -6533,7 +6548,7 @@ __feDone["fe2049_core.js"]=__feRun;
     if (entry.每拍回复) impacts.push(`每轮交锋自动回复 ${entry.每拍回复} 点生命`);
     if (entry.保底生命) impacts.push(`非爆头伤害不会使生命低于 ${entry.保底生命} 点`);
     if (entry.承伤倍率 && entry.承伤倍率 > 1) impacts.push(`受到伤害提高 ${Math.round((entry.承伤倍率 - 1) * 100)}%`);
-    if (ef.allPenalty || /过载/.test(nm)) impacts.push('所有检定固定下调 1 档');
+    if (ef.allPenalty || (NS.isEngineStatus(entry) && /过载/.test(nm))) impacts.push('所有检定固定下调 1 档');
     if (/超载驼骡/.test(nm)) impacts.push('机动/撤离/潜行检定固定 -2 档，其余行动固定 -1 档（卸下或减负后解除）');
     else if (/重负涉险/.test(nm)) impacts.push('机动/撤离/潜行检定固定 -1 档（减负至 75% 负重以下解除）');
     if (/严重饥饿/.test(nm)) impacts.push('饱食度低于 15%：体能、机动与射击检定固定 -2 档（进食后解除）');
@@ -7352,12 +7367,24 @@ __feDone["fe2049_core.js"]=__feRun;
   }
 
   const statusKey = x => (x && (x.id || x.名称)) || '';
+   
+  const EFFECT_NUM = { 枪械: 'aim', 机动: 'mobility', 隐蔽: 'stealth', 反应: 'reflex', 近战: 'melee', 警觉: 'alert', 稳控: 'recoilControl', 操控: 'ergo', 体魄: 'physique' };
+  const EFFECT_ON = { 止痛: 'painkiller', 夜视: 'nightVision', 免疫闪光: 'immuneFlash', 免疫震荡: 'immuneConcussion', 不怕负重: 'ignoreWeight', 压低热信号: 'thermalSuppress' };
+  function readEffects(v) {
+    const out = {};
+    for (const [zh, en] of Object.entries(EFFECT_NUM)) { const n = Number(v[zh] ?? v[en]); if (n) out[en] = Math.max(-5, Math.min(5, n)); }
+    for (const [zh, en] of Object.entries(EFFECT_ON)) if ([true, 'true', 1, '是'].includes(v[zh] ?? v[en])) out[en] = true;
+    return out;
+  }
   function narrativeStatus(x, nowMin) {
     if (!isObj(x)) return null;
+    const effects = isObj(x.效果) ? readEffects(x.效果) : null;
+    if (effects) x = { ...x, 效果: undefined };
     const name = String(x.名称 ?? x.name ?? '').trim().slice(0, 40), note = String(x.说明 ?? x.效果 ?? x.描述 ?? x.desc ?? '').trim().slice(0, 200);
     if (!text(name, 40)) return null;
     const out = { 名称: name, 说明: note, 来源: '叙事' };
     if (/^(?:增益|减益)$/.test(x.性质 ?? x.类型)) out.性质 = x.性质 ?? x.类型;
+    if (effects) out.效果 = effects;
     const mins = parseFloat(x.剩余分钟 ?? x.持续分钟 ?? NaN);
     if (Number.isFinite(mins) && mins > 0 && Number.isFinite(nowMin)) { out.结束方式 = '计时'; out.到期分钟 = nowMin + Math.min(10080, mins); }
     return out;
@@ -7514,6 +7541,16 @@ __feDone["fe2049_core.js"]=__feRun;
       const valid = typeof nf[k] === 'boolean';
       if (moved(nf,pf) && (!valid || (nf[k] === pf[k] && !writes.has('FieldState.'+k)))) nf[k] = null;
       else if (!valid && nf[k] != null) nf[k] = pf[k] ?? null;
+    }
+     
+    const scene = nf.现场条件, wroteScene = [...writes].some(p => p === 'FieldState.现场条件' || p.startsWith('FieldState.现场条件.'));
+    if (!isObj(scene) || (moved(nf, pf) && !wroteScene && same(scene, pf.现场条件))) {
+      if (moved(nf, pf) || !isObj(pf.现场条件)) delete nf.现场条件; else nf.现场条件 = clone(pf.现场条件);
+    } else {
+      const list = v => (Array.isArray(v) ? v : typeof v === 'string' ? v.split(/[、,，]/) : []).map(x => String(x ?? '').trim()).filter(Boolean).slice(0, 12), out = {};
+      for (const k of ['可办', '可用钥匙']) if (scene[k] != null) out[k] = list(scene[k]);
+      for (const k of ['恶劣环境', '无救援']) if (scene[k] != null) out[k] = scene[k] === true || scene[k] === 'true' || scene[k] === '是';
+      nf.现场条件 = out;
     }
     if (nf.行踪状态 !== pf.行踪状态 && !TRACKING.includes(nf.行踪状态)) {
       nf.行踪状态 = pf.行踪状态; audit.blocked.push('FieldState.行踪状态');
@@ -8353,6 +8390,7 @@ __feDone["fe2049_core.js"]=__feRun;
   const finance=s=>s.Player.财务与保障;
   const money=s=>finance(s).个人现金SDU;
   const drafts=new WeakSet();
+  const NO_CASH_OPS=new Set(['获赠','开门','寄存','取回','使用','使用物品','修甲','修头盔','换装终端','兑换','推进','验收','放弃','接取','接单','晋升','离职','入职']);
   const activeJob=j=>['active','ready','accepted'].includes(j.status);
   const normalize=v=>String(v||'').normalize('NFKC').replace(/[\s，。！？、·「」“”【】]/g,'').toLowerCase();
   function journal(s){
@@ -8381,7 +8419,7 @@ __feDone["fe2049_core.js"]=__feRun;
     const story=(s.RuntimeOps?.往来?.委托||[]).filter(activeJob).map(j=>({
       id:j.id,type:'剧情',issuer:j.issuer,title:j.title,stage:j.stage||1,total:j.total||1,
       current:j.current||j.title,status:j.status==='accepted'?'待领款':j.status==='ready'?'待验收':'进行中',
-      goals:j.goals||[],reward:j.reward,minutes:j.deadlineAt!=null?Math.max(0,j.deadlineAt-now):null,
+      goals:j.goals||[],reward:j.reward,got:Number(j.got)||0,minutes:j.deadlineAt!=null?Math.max(0,j.deadlineAt-now):null,
       ready:j.status==='accepted',location:j.location||'',risk:j.risk||''
     }));
     return supply.concat(story);
@@ -8407,14 +8445,14 @@ __feDone["fe2049_core.js"]=__feRun;
   }
    
   function acceptance(q){
-    const proof=short(q.验收);
     const decision=short(q.验收结果);
-    if(q.已验收===false || (decision && decision!=='通过'))return false;
-    const clauses=proof.split(/[，。；,;！]/).map(x=>x.trim()).filter(Boolean);
-    const last=clauses.at(-1)||'';
-    if(/未通过|未验收|未签收|不合格|拒付|失败|驳回|暂缓|待复核|待验收|不通过|拒收|拒绝|伪造|[?？]/.test(last))return false;
-    if(decision==='通过'||q.已验收===true)return !!proof;
-    return /验收通过|复验合格|签收|已交接验收|付清尾款|核验通过|确认收讫/.test(last)&&!/拒|未|不予|尚待/.test(last);
+    if(q.已验收===false||(decision&&decision!=='通过'))return false;
+    return q.操作!=='完成'||q.已验收===true||decision==='通过'||!!short(q.验收);
+  }
+   
+  function payJob(s,job,amount){
+    finance(s).个人现金SDU+=amount;
+    job.got=(Number(job.got)||0)+amount;
   }
   function contract(s,q,turn,book,trustAi){
     const id=short(q.编号),op=q.操作,job=book.委托.find(j=>j.id===id);
@@ -8469,11 +8507,22 @@ __feDone["fe2049_core.js"]=__feRun;
         if(!Number.isSafeInteger(due)||due<=0)throw Error('委托期限应为正整数分钟');
         entry.deadlineAt=now+due;
       }
+      const down=toInt(q.定金);
+      if(q.定金!=null&&q.定金!==''&&(!Number.isSafeInteger(down)||down<0))throw Error('请核对定金数额');
       progress(entry,q);book.委托.push(entry);
-      return {ok:true,msg:'接下 '+entry.title+'，约定 '+entry.reward+' SDU'};
+      if(down>0)payJob(s,entry,down);
+      return {ok:true,msg:'接下 '+entry.title+'，约定 '+entry.reward+' SDU'+(down>0?'，已收定金 '+down+' SDU，余额 '+money(s)+' SDU':'')};
     }
-    if(!job||!activeJob(job))throw Error('委托不存在、已结束或已结款');
-    if(job.deadlineAt!=null&&now>=job.deadlineAt&&job.status!=='accepted')throw Error('委托已到期，不能补交');
+     
+    const late=trustAi&&job?.status==='expired'&&['验收','结款','预付'].includes(op);
+    if(!job||!(activeJob(job)||late))throw Error('委托不存在、已结束或已结款');
+    if(op==='预付'){
+      const amt=toInt(q.金额);
+      if(!Number.isSafeInteger(amt)||amt<=0)throw Error('请填写这次实际到手的金额');
+      payJob(s,job,amt);
+      return {ok:true,msg:job.title+' 先付 '+amt+' SDU，累计已付 '+job.got+' / '+job.reward+'，余额 '+money(s)+' SDU'};
+    }
+    if(!late&&job.deadlineAt!=null&&now>=job.deadlineAt&&job.status!=='accepted')throw Error('委托已到期，不能补交');
     if(op==='放弃'){
       if(job.status==='accepted')throw Error('已验收，请领取报酬');
       job.status='abandoned';return {ok:true,msg:'已放弃 '+job.title};
@@ -8485,19 +8534,28 @@ __feDone["fe2049_core.js"]=__feRun;
       return {ok:true,msg:job.title+' · '+(job.status==='ready'?'已提交，等待验收':job.current)};
     }
     if(job.status!=='accepted'){
-      const proof=short(q.验收);
-      if(!acceptance(q))throw Error('需要委托方明确验收通过，未支付');
-      if((job.stage||1)<(job.total||1)||job.goals?.some(g=>!g.done))throw Error('委托还有目标未完成');
-      job.status='accepted';job.proof=proof;
-      if(op==='验收')return {ok:true,msg:job.title+' 已验收，待领 '+job.reward+' SDU'};
+      if(!trustAi)throw Error('委托方还没有验收，暂不能领款');
+      if(!acceptance(q))throw Error('委托方没有通过验收，未支付');
+      for(const g of job.goals||[])g.done=true;
+      job.stage=job.total||1;job.status='accepted';job.proof=short(q.验收);
+      if(op==='验收')return {ok:true,msg:job.title+' 已验收，待领 '+Math.max(0,job.reward-(job.got||0))+' SDU'};
     }
     if(op!=='结款'||!Number.isSafeInteger(job.reward)||job.reward<=0)throw Error('请确认待领报酬');
-    finance(s).个人现金SDU+=job.reward;
+    const rest=Math.max(0,job.reward-(job.got||0));
+    let pay=rest;
+    if(trustAi&&q.金额!=null&&q.金额!==''){
+      pay=toInt(q.金额);
+      if(!Number.isSafeInteger(pay)||pay<0)throw Error('请填写这次实际到手的金额');
+      if(pay===job.reward)pay=rest;    
+    }
+    if(pay>0)payJob(s,job,pay);
     Object.assign(job,{status:'paid',paidAt:now});
-    return {ok:true,msg:job.title+' 已验收，个人现金 +'+job.reward+' SDU，余额 '+money(s)};
+    return {ok:true,msg:job.title+' 已结清'+(pay>0?'，个人现金 +'+pay+' SDU':'')+'，余额 '+money(s)+' SDU'};
   }
   const doorSites={M029:'白帆|L70',M030:'星海|白塔',M031:'莱茵|L13',M032:'潜艇|洞库|L46',M033:'盾构.?12|同位素',M034:'盾构.?07|指挥掩体',M035:'内卫军|地下指挥部',M036:'白十字|L05',M037:'海妖宫|赌船|L37',M038:'瓦尔迪|酒庄',M047:'黑曜石|母港|L09',M048:'瓦尔哈拉|风洞',M049:'天穹|频谱',M050:'埃癸斯|织造厂',M051:'白鲸湾|L20',M052:'暗拍仓|L35',M053:'清算行|天平座',M054:'石化|L49',M055:'铁门|大坝|L52',M056:'巨人之眼|雷达站',M057:'输油堡垒',M058:'长生泉|L71',M116:'天鹅绒|游艇',M117:'圣索菲亚|歌剧院',M118:'外包大厅|L19',M119:'折翼|备勤基地',M120:'弹壳|爵士酒吧|L22',M121:'黑铁|L26',M122:'浮船坞|L33',M123:'鬼市|L38',M124:'干船坞|L47',M125:'冶金',M126:'白桦|矿业镇',M127:'北方重工|山地转运',M128:'第一医院|市立医院',M129:'签单行|L73',M130:'十里铺|维修库|河滩|L63',M131:'黑血谷|土炼镇|L75',M132:'玫瑰山庄',M133:'蔚蓝|疗养院'};
   function doorAllowed(s,id,originField){
+    const fit=s.FieldState?.现场条件?.可用钥匙;
+    if(Array.isArray(fit))return fit.includes(id);
     if(!doorSites[id])return false;
     const rx=new RegExp(doorSites[id]);
     const haystack=[locationKey(s),s.FieldState?.所在节点,s.FieldState?.所在大区,originField?.所在节点,originField?.所在大区].filter(Boolean).join(' ');
@@ -8509,7 +8567,14 @@ __feDone["fe2049_core.js"]=__feRun;
     const book=journal(s),fin=finance(s),inv=s.Inventory,now=s.World.绝对时间.累计分钟;
     const ok=msg=>({ok:true,msg});
     if(s.FieldState.行踪状态==='交火中'&&!['开门','使用','使用物品'].includes(op))throw Error('交火尚未结束，暂不能办理');
-    if(['接取','接单','推进','完成','验收','结款','放弃','交付'].includes(op))return contract(s,q,turn,book,trustAi);
+     
+    if(op==='预付'||op==='结款'){
+      const same=[key,normalize(key)].filter(Boolean),hit=x=>x&&same.includes(x)||x&&same.includes(normalize(x));
+      const known=book.委托.some(j=>hit(j.id))||(s.Economy?.contracts||[]).some(c=>c&&[c.contractId,c.id,c.templateId,c.title].some(hit))||(s.Economy?.委托板||[]).some(c=>c&&[c.contractId,c.id,c.templateId,c.title].some(hit));
+      if(trustAi&&!known&&toInt(q.金额)>0)return business(s,{...q,操作:'收支',编号:key||undefined,事由:short(q.事由)||short(q.目标)||short(q.验收)||'委托款'},turn,originField,opts);
+    }
+    if(op==='收支'&&toInt(q.金额)>0&&book.委托.some(j=>j.id===key&&(activeJob(j)||j.status==='expired')))return contract(s,{...q,操作:'预付'},turn,book,trustAi);
+    if(['预付','接取','接单','推进','完成','验收','结款','放弃','交付'].includes(op))return contract(s,q,turn,book,trustAi);
     if(op==='使用'||op==='使用物品'||op==='修甲'||op==='修头盔'){
       const targetKey=key||short(q.物品)||short(q.名称);
       if(!targetKey)throw Error('请指定要使用的物品编号或名称');
@@ -8621,7 +8686,7 @@ __feDone["fe2049_core.js"]=__feRun;
     if(op==='开门') {
       const d=NS.itemDef(key),door=short(q.门)||d?.name||key;
       if(!loc.trim()||!['key','keycard'].includes(d?.cat)) throw Error('请核对门禁钥匙或门卡编号');
-      if(!doorAllowed(s,key,originField))throw Error('钥匙或门卡与当前位置不符');
+      if(!trustAi&&!doorAllowed(s,key,originField))throw Error('钥匙或门卡与当前位置不符');
       if(book.开门.some(a=>a.loc===loc&&a.key===key)) throw Error('此处已经解锁，未重复消耗');
       const res=NS.spendCollectionUse(key,1,s);
       if(res.ok)book.开门.push({key,loc,door,now});
@@ -8658,19 +8723,22 @@ __feDone["fe2049_core.js"]=__feRun;
       return ok('已取回 '+restored.name+'，原有配件和装填保留'+extraMsg);
     }
     if(op==='收支'||op==='获赠'){
-      if(!key||!short(q.事由)||book.账单.some(x=>x.key===key))throw Error('缺少事由或该笔已经入账');
+      const why=short(q.事由)||short(q.说明)||(op==='收支'?'剧情收支':'剧情所得');
+      q={...q,事由:why};
+      const bill=key||'T'+turn+':'+why+':'+(q.金额??q.物品??'');
+      if(book.账单.some(x=>x.key===bill))throw Error('该笔已经入账');
       if(op==='收支'){
         const amt=toInt(q.金额);
         const activeJobMatch=(s.Economy?.contracts||[]).some(c=>c&&c.status==='active'&&(q.事由.includes(c.contractId)||normalize(q.事由).includes(normalize(c.title))));
         if(!Number.isSafeInteger(amt)||!amt||fin.个人现金SDU+amt<0||activeJobMatch)throw Error('请核对余额，活跃公板合同请走交付或完成结款');
         fin.个人现金SDU+=amt;
-        book.账单.push({key,now,事由:q.事由,金额:amt,物品:q.物品,数量:q.数量});
+        book.账单.push({key:bill,now,事由:q.事由,金额:amt,物品:q.物品,数量:q.数量});
         return ok(q.事由+' 已登记，余额 '+fin.个人现金SDU+' SDU');
       }else{
         const qty=toInt(q.数量);
         if(!NS.itemDef(q.物品))q={...q,物品:NS.resolveVoucherIdAlias?.(q.物品)||q.物品};
         if(!Number.isInteger(qty)||qty<1||qty>100||!NS.itemDef(q.物品)||!NS.addItem(s,q.物品,qty,'战术背包'))throw Error('物品或数量不符，或随身空间不足');
-        book.账单.push({key,now,事由:q.事由,金额:q.金额,物品:q.物品,数量:qty});
+        book.账单.push({key:bill,now,事由:q.事由,金额:q.金额,物品:q.物品,数量:qty});
         return ok(q.事由+' 已登记，余额 '+fin.个人现金SDU+' SDU');
       }
     }
@@ -8722,150 +8790,6 @@ __feDone["fe2049_core.js"]=__feRun;
       return head.msg || '';
     }
   };
-  function lastCounter(chat,index,s){
-    for(let i=index-1;i>=Math.max(0,index-6);--i){
-      if(chat[i]?.is_user)continue;
-      const vars=chat[i]?.variables;
-      const field=(vars?.[chat[i].swipe_id??0]??vars)?.stat_data?.FieldState;
-      if(field?.所在节点&&locationKey({FieldState:field})!==locationKey(s))break;
-      const tags=[...String(chat[i]?.mes||'').replace(/<(?:think|build)>[\s\S]*?<\/(?:think|build)>/gi,'').matchAll(/<Trade\s+([^>]+)>/gi)];
-      if(!tags.length)continue;
-      const a=Object.fromEntries([...tags.at(-1)[1].matchAll(/(vendor|kind|tier)\s*=\s*["']([^"']+)["']/gi)].map(m=>[m[1].toLowerCase(),m[2]]));
-      if(a.vendor)return NS.rx.trade.info(NS.rx.trade.key(a.vendor,a.kind,a.tier));
-    }
-  }
-  function selectOne(text,rows){
-    const s=normalize(text);
-    const ids=rows.filter(x=>x.id&&s.includes(normalize(x.id)));
-    const names=rows.filter(x=>x.name&&s.includes(normalize(x.name)));
-    const choices=ids.length?ids:names;
-    return choices.length===1?choices[0]:null;
-  }
-  function terminalId(text){
-    const sku=text.match(/\b(?:TERM_[A-Z]+|M046)\b/i)?.[0];
-    if(sku)return sku.toUpperCase();
-    if(/加密战术|战术信息终端/.test(text))return 'M046';
-    if(/军规|天穹|T-?9\b/i.test(text))return 'TERM_CORP';
-    if(/老城(?:信息)?终端/.test(text))return 'TERM_OLDTOWN';
-  }
-  function planBusiness(s,chat,index){
-    const m=chat?.[index],tr=NS.rx?.trade;
-    if(!m?.is_user||!tr)return null;
-    const text=String(m.mes||'').trim();
-    if(!/买|购|卖|出售|价|换上|换装|换用|装上|装备|兑换|核销|寄存|取回|领回|交付|接取|提交|领款|领取|终端|开机|付款|转账|交易/.test(text))return null;
-    const atBranch=NS.isAtMercuryBranch(s);
-    let counter=lastCounter(chat,index,s);
-    if(atBranch&&(!counter||counter.kind==='水星'||/水星/.test(text)))counter=counter?.kind==='水星'?counter:tr.info(tr.key(s.FieldState.所在节点,'水星',2));
-    const terminal=/终端|TERM_[A-Z]+|M046|T-?9\b/i.test(text);
-    const requests=[],deny=new Set(),exclusive=new Set(),confirmedOps=new Set();
-    const items=counter?tr.shelf(counter.key,s).items:[];
-    const held=s.Inventory.Weapons.filter(w=>w.位置==='持握'&&w.family!=='MELEE');
-    const cols=s.Inventory.Collection.filter(x=>NS.itemDef(x.id)?.cat==='voucher').map(x=>({id:x.id,name:NS.itemDef(x.id).name}));
-    const tasks=jobs(s);
-    const spec={requests,deny,exclusive,terminal:false,items,counter,explicit:false,vk:counter?.key,rows:items};
-    let lastTerminal;
-    const chunks=text.split(/(?<=[?？])|[，。！；\n]|然后|接着|随后|再(?=买|卖|取回|寄存|核销|兑换|交付)/).map(x=>x.trim()).filter(Boolean);
-    for(const clauseRaw of chunks){
-       
-      const clause=clauseRaw
-        .replace(/[他她](?:说|问|喊|道|回|低声说|冷声说)?\s*[：:]?\s*[“「"][^”」"]*[”」"]/g,' ')
-        .replace(/[“”「」"]/g,' ')
-        .trim();
-      if(!clause)continue;
-      const refuse=/不买|别买|不换|不卖|不要|别换|不(?:想|打算)?(?:购|交付|核销|兑换|寄存|取回)|取消|并未|拒绝|禁止|只问|只看|不付款/.test(clause);
-      const askOnly=refuse||/[?？]|询价|问价|多少[钱元]|有没有|有货吗|暂缓|先不|稍后|再说|打听|问问|如果|假如|要是|能否|能不能|打算|想买|考虑|准备|计划|能买|不想买|不会买|没买|没有买|不打算买|假设|帮我问/.test(clause);
-      const bgOnly=/曾经|刚才|之前|已经买|刚买了|昨天|听说|回忆|他买|她买|推荐|[他她](?:也|直接|决定|立刻|马上)?(?:买|购|换|装)/.test(clause);
-      if(askOnly||bgOnly){
-        if(askOnly){
-          if(/买|购|价|问|看|有货/.test(clause))deny.add('购买');
-          if(/卖|出售|估价/.test(clause))deny.add('出售');
-          for(const op of ['兑换','寄存','取回','交付','换装终端'])if(clause.includes(op)||op==='兑换'&&/核销/.test(clause))deny.add(op);
-        }
-        continue;
-      }
-      const term=/终端|TERM_|M046|T-?9\b/i.test(clause);
-      const buy=/(?:^|我|直接|决定|当场|立刻|马上|现在|现钞|现金|付款|付钱|请|给我|柜台|店里|处|花\d+元)(?:买下|购买|买入|购入|购置|买)(?!的|了|过|来的)/.test(clause);
-      const buyIntent=buy||/(?:买下|购买|买入|购入|购置|买[一二两三四五六七八九十\d]|要[一二两三四五六七八九十\d]|来[一二两三四五六七八九十\d]|拿下|全要|打包|结账|付钱|付款)/.test(clause);
-      const swap=/(?:换上|换装|装备上?|装上|换用)(?:[^，。！？]{0,18}(?:终端|TERM_\w+|M046|T-?9)|[它这那新一台]*$)|(?:终端|TERM_\w+|M046|T-?9).{0,10}(?:开机接入|换上|换装|装备上?|装上|换用)/i.test(clause);
-      if(buyIntent)confirmedOps.add('购买');
-      if(/卖掉|卖给|出售|卖出/.test(clause))confirmedOps.add('出售');
-      if(/核销|兑换/.test(clause))confirmedOps.add('兑换');
-      if(/寄存|存枪/.test(clause)&&!/取回|领回/.test(clause))confirmedOps.add('寄存');
-      if(/取回|领回/.test(clause))confirmedOps.add('取回');
-      if(/交付|提交物资|领取报酬|领款/.test(clause))confirmedOps.add('交付');
-      if(swap)confirmedOps.add('换装终端');
-      if(term)lastTerminal=terminalId(clause);
-      if(buy&&counter&&!/或者|还是|分别|两台|多台|几台/.test(clause)){
-        const sku=term?lastTerminal:null;
-        const row=sku?{id:sku}:selectOne(clause,items);
-        const qty=clause.match(/(\d+|一|二|两|三|四|五|六|七|八|九|十)\s*(?:件|份|台|盒|个|瓶|包|把|支|套)/)?.[1];
-        const n=qty?(Number(qty)||'零一二三四五六七八九十'.indexOf(qty.replace('两','二'))):1;
-        if(row&&n>0&&!/\d+\s*发/.test(clause)){
-          requests.push({操作:'购买',商人:counter.vendor,类别:counter.kind,档次:counter.tier,编号:row.id,数量:n});
-          if(sku)spec.terminal=true;
-        }else if(term&&!sku)deny.add('购买');
-      }
-      if(swap&&lastTerminal&&(!buy||requests.some(q=>q.编号===lastTerminal))){
-        requests.push({操作:'换装终端',编号:lastTerminal});spec.terminal=true;
-      }
-      if(/卖掉|卖给|出售|卖出/.test(clause)&&counter){
-        const row=selectOne(clause,tr.sellList(counter.key,s).map(x=>({...x,id:x.uid})));
-        const amount=clause.match(/(\d+|[一二两三四五六七八九十])\s*(发|件|份|个|瓶|包|支|把|盒)/);
-        if(row&&!/部分|一些|几发|一半/.test(clause)){
-          const qty=amount?(Number.isFinite(+amount[1])?+amount[1]:'零一二三四五六七八九十'.indexOf(amount[1].replace('两','二')))*(row.ammo&&amount[2]==='盒'?30:1):row.qty;
-          requests.push({操作:'出售',编号:row.uid,商人:counter.vendor,类别:counter.kind,档次:counter.tier,数量:qty});
-        }
-      }
-      if(/核销|兑换/.test(clause)&&/券|VOUCHER/i.test(clause)&&!/后勤/.test(clause)){
-        const aliasId=typeof NS.resolveVoucherIdAlias==='function'?NS.resolveVoucherIdAlias(clause):'';
-        const explicitGrade=/(?:[2-5二两三四五]级|绿券|蓝券|紫券|金券|基础|标准|高级|精英|VOUCHER_[GBPY])/i.test(clause);
-        let row=aliasId?cols.find(x=>String(x.id).toUpperCase()===aliasId):null;
-        if(!row&&!explicitGrade){
-          row=selectOne(clause,cols)||cols.find(x=>clause.includes(x.name.slice(0,2)))||(cols.length===1?cols[0]:null);
-        }
-        if(row)requests.push({操作:'兑换',编号:row.id});
-      }
-      for(const op of ['寄存','取回']){
-        if(!(op==='寄存'?/寄存|存枪/.test(clause)&&!/取回|领回/.test(clause):/取回|领回/.test(clause)))continue;
-        const ws=op==='寄存'?held:(s.RuntimeOps?.往来?.寄存||[]).filter(x=>x.loc===locationKey(s)).map(x=>x.weapon);
-        const list=ws.filter(w=>[w.wId,w.platformId,w.name,w.槽位].some(k=>k&&clause.includes(k)));
-        const all=/全部|所有|全套/.test(clause);
-        const target=all?ws:list.length?list:ws.length===1&&/武器|配枪|枪械|存枪|寄存的枪|手枪|把枪|枪寄存/.test(clause)?ws:[];
-        for(const w of target)requests.push({操作:op,编号:w.wId});
-      }
-      if(/交付|提交物资|领取报酬|领款/.test(clause)){
-        const task=selectOne(clause,tasks.map(x=>({...x,name:x.title})))||(tasks.length===1&&/当前委托|该委托/.test(clause)?tasks[0]:null);
-        if(task&&(task.type==='公板'||task.ready))requests.push({操作:task.type==='公板'?'交付':'结款',编号:task.id});
-      }
-      if(/接取/.test(clause)&&NS.economy){
-        const tpl=selectOne(clause,NS.economy.getAvailableContracts(clone(s)).map(x=>({id:x.id,name:x.title})));
-        if(tpl)requests.push({操作:'接取',编号:tpl.id});
-      }
-    }
-    for(const op of confirmedOps)deny.delete(op);
-    for(const q of requests){
-      deny.delete(q.操作);spec.explicit=true;
-      if(chunks.length===1||spec.terminal&&q.操作==='购买'&&chunks.filter(c=>/买|购/.test(c)).length===1)exclusive.add(q.操作);
-    }
-    if(!requests.length&&!confirmedOps.size&&/^(?:只问|只看)|询价|多少钱|不买|不卖/.test(text))for(const op of ['购买','出售','收支'])deny.add(op);
-    if(!requests.length&&!deny.size&&!counter&&!terminal)return null;
-    return spec;
-  }
-  function businessBrief(s,plan,turn){
-    const lines=[],copy=clone(s),results=[];
-    for(const q of plan.requests){
-      const r=transact(copy,q,turn,{preview:true});
-      results.push((r.ok?'':'未完成：')+r.msg);
-      if(!r.ok&&q.操作==='购买'&&plan.terminal)break;
-    }
-    if(plan.counter&&plan.items.length)lines.push('[现场柜台] '+plan.counter.key+' '+plan.items.map(x=>x.id+'='+x.name+' ×'+x.unit+' '+x.price+'SDU 余'+x.stock).join('；'));
-    if(results.length||plan.deny.size)lines.push('[本轮办理预演] '+(results.join('；')||'本轮未成交')+'。预计余额 '+money(copy)+' SDU。按顺序叙述，失败项不交割，勿重复提交已列事项。仍输出 UpdateVariable。');
-    if(plan.terminal)lines.push('[终端] '+copy.Player.信息终端.型号+' '+copy.Player.信息终端.状态+'；买入库存不等于换装，旧机保留原状态。');
-    return lines;
-  }
-  Object.assign(NS.assets,{plan:planBusiness,brief:businessBrief});
-  NS.terminalOrder=planBusiness;
-  NS.terminalBrief=businessBrief;
   function processBusiness(s,turn,order,origin){
     const queued=s.FieldState.办理事项;
      
@@ -9239,8 +9163,23 @@ __feDone["fe2049_core.js"]=__feRun;
       }
     }
     turnInfo.set(variables, { prevMin: Number(prev.World?.绝对时间?.累计分钟) || 0, id, order, origin: clone(prev.FieldState), pc: resolvedPc, lost: audit.lostWeapons });
-    if(!order?.requests.length && !next.FieldState.办理事项?.length && audit.blocked.some(k=>k.startsWith('Inventory.')||k.endsWith('.个人现金SDU'))){
-      const msg='未办理：缺少可核对的交易、交付或收支记录，钱物尚未变更。';
+     
+    const cashGap=Number.isSafeInteger(prevCash)&&Number.isFinite(wantCash)?Math.round(wantCash-prevCash):0;
+    const paidByList=(next.FieldState.办理事项||[]).some(q=>q?.操作&&!NO_CASH_OPS.has(q.操作)&&!(q.操作==='接单'&&!toInt(q.定金)));
+    if(cashGap&&!order?.requests.length&&!paidByList){
+      const total=Math.max(0,Math.round(wantCash));
+      finance(next).个人现金SDU=total;
+      clearBlocked(audit,'Player.财务与保障.个人现金SDU');
+      if(cashGap>0){
+         
+        const open=journal(next).委托.filter(j=>activeJob(j)).map(j=>({j,rest:j.reward-(Number(j.got)||0)})).filter(x=>x.rest>=cashGap);
+        const exact=open.filter(x=>x.rest===cashGap),hit=exact.length===1?exact[0]:open.length===1?open[0]:null;
+        if(hit){hit.j.got=(Number(hit.j.got)||0)+cashGap;if(hit.rest===cashGap)Object.assign(hit.j,{status:'paid',paidAt:Number(next.World?.绝对时间?.累计分钟)||0});}
+      }
+      record(next,{ok:true,msg:`现金 ${prevCash} → ${total} SDU（${cashGap>0?'+':''}${total-prevCash}）`},{turn:id,op:'现金',source:'对话',delta:total-prevCash});
+    }
+    if(!order?.requests.length && !next.FieldState.办理事项?.length && audit.blocked.some(k=>k.startsWith('Inventory.'))){
+      const msg='未办理：得到物品要写进办理事项，脚本找好格子才能放进去，物品尚未变更。';
       pushReceipt(next,msg);
       const log=(next.RuntimeOps.办理记录 ||= []);
       log.unshift({turn:id,msg,ok:false});log.splice(40);
@@ -9329,6 +9268,14 @@ __feDone["fe2049_core.js"]=__feRun;
         if (elapsed > 0) { tickClock(s, elapsed); dirty = true; }
       }
     }
+     
+    const floor = latest ? info?.id ?? latestMessageId() : null;
+    if (Number.isInteger(floor)) {
+      try {
+        const sight = NS.rx?.sight, seen = sight?.parse?.(sight.msgText(floor) || '');
+        if (seen?.length && sight.regionMemory.syncFromSceneBar(s, seen).changed) dirty = true;
+      } catch (e) { console.warn('[FE2049] 箱柜登记失败', e); }
+    }
     const nowMin = Number(s.World?.绝对时间?.累计分钟) || 0;
     const extra = elapsed - (Number(pc?.elapsedSec) || 0);
     if (extra > 0) { NS.advanceCombatSeconds(s, extra, { skipSkills: true }); dirty = true; }
@@ -9352,62 +9299,6 @@ __feDone["fe2049_core.js"]=__feRun;
   }
   function consumeTurn() {
     NS._pendingCombatCommit = null;
-  }
-
-  const WORK_REFUSE_RX = /(?:不想|不要|不用|无需|不必|别|暂缓|取消|先不|暂不|不打算|不准备|拒绝|没打算|没有(?:打算|要求)|不再|不让|不需要|不).{0,8}(?:修|拼装|装配)|只问不修|先不修/;
-  const WORK_ASK_RX = /多少钱|报价|询价|问价|费用|怎么修|能不能修|可以修吗|修好了吗|假如|如果|只问|[?？]/;
-  const WORK_ACT_RX = /(?:拼装|组装|装配|打造|制作|维修|修理|修复|修好|修一下|修一修|修补|送修|检修|帮我修|拿去修|给我修|修了吧|修终端)/;
-  function splitWorkClauses(input) {
-    return String(input || '').split(/(?<=[?？])|[，。！；;\n]/).map(x => x.trim()).filter(Boolean);
-  }
-  function hasAffirmativeWork(input) {
-    return splitWorkClauses(input).some(c => {
-      const clean = c.replace(/维修点|维修店|维修站|维修费|维修记录|修理店|修理铺|修复教程|维修工坊/g, '');
-      return !WORK_REFUSE_RX.test(c) && !WORK_ASK_RX.test(c) && WORK_ACT_RX.test(clean);
-    });
-  }
-  function explicitRefuseWork(input) {
-    const clauses = splitWorkClauses(input);
-    if (!clauses.length || hasAffirmativeWork(input)) return false;
-    return clauses.some(c => WORK_REFUSE_RX.test(c));
-  }
-  function declineWork(input) {
-    const clauses = splitWorkClauses(input);
-    if (!clauses.length || hasAffirmativeWork(input)) return false;
-    return clauses.some(c => WORK_REFUSE_RX.test(c) || WORK_ASK_RX.test(c));
-  }
-  NS.workshopIntent = function(input) {
-    const msg=String(input||'').trim();
-    if(!msg.includes('终端') || declineWork(msg)) return null;
-    for(const line of splitWorkClauses(msg)){
-      if(WORK_REFUSE_RX.test(line) || WORK_ASK_RX.test(line)) continue;
-      const action=line.replace(/维修点|维修店|维修站|维修费|维修记录|修理店|修理铺|修复教程|维修工坊/g,'');
-      if(/(?:拼装|组装|装配|打造|制作).{0,18}终端|终端.{0,18}(?:拼装|组装|装配)/.test(line))return /军规/.test(line)?'milspec':'oldtown';
-      if(/(?:维修|修理|修复|修好|修一下|修一修|修补|送修|检修|修).{0,12}终端|终端.{0,22}(?:维修|修理|修复|修好|修一下|修一修|修补|送修|检修|帮我修|拿去修|给我修|修了吧)|(?:帮我修|拿去修|给我修|修了吧|直接修)/.test(action))return 'repair';
-    }
-    return null;
-  };
-  NS.previewWorkshop = function (mode, id, msgText) {
-    const s = clone(NS.getState());
-    const result = NS.repairOrBuildTerminal(mode, s, { allowShopSupply: true });
-    NS._shopOrder = { mode, id: Number(id), text: msgText, chat: currentChatKey(), field: clone(s.FieldState), preOk: !!result.ok };
-    const atShop = NS.isAtWorkshopNode ? NS.isAtWorkshopNode(s.FieldState?.所在节点) : /(工坊|电台铺)/.test(s.FieldState?.所在节点 || '');
-    return (result.ok || atShop) ? result.msg : '';
-  };
-  function applyWorkshop(s, id) {
-    const order = NS._shopOrder;
-    if (!order || id !== order.id + 1 || order.chat !== currentChatKey()) return;
-    const msg = hostWin.SillyTavern?.getContext?.()?.chat?.[order.id];
-    if (!msg?.is_user || msg.mes.trim() !== order.text || s.Player.信息终端.状态 === '完好') return;
-     
-    let result = NS.repairOrBuildTerminal(order.mode, s, { allowShopSupply: true });
-    if (!result.ok && !(NS.isAtWorkshopNode ? NS.isAtWorkshopNode(s.FieldState?.所在节点) : false) &&
-        order.field && (NS.isAtWorkshopNode ? NS.isAtWorkshopNode(order.field.所在节点) : false)) {
-      const field = s.FieldState;
-      s.FieldState = order.field;
-      try { result = NS.repairOrBuildTerminal(order.mode, s, { allowShopSupply: true }); } finally { s.FieldState = field; }
-    }
-    record(s,result,{op:'工坊服务',turn:id,source:'对话'});
   }
 
   const processed = new WeakMap();
@@ -9867,14 +9758,12 @@ __feDone["fe2049_core.js"]=__feRun;
       if (te) {
         bindEv(te.CHAT_CHANGED, () => {
           try { hostWin.__FE2049_LAST_OPENING_RECEIPT__ = null; } catch (_) {}
-          NS._shopOrder = null;
           NS._cachedUserTurn = null;
           NS.maybeSeedFloor0Mvu?.();
           refreshFromHost({ clearCache: true, resetPending: true });
         });
         bindEv(te.GENERATION_STOPPED, () => {
           NS._pendingCombatCommit = null;
-          NS._shopOrder = null;
           NS._cachedUserTurn = null;
         });
         bindEv(te.MESSAGE_SWIPED, () => { NS.maybeSeedFloor0Mvu?.(); refreshFromHost({ resetPending: true }); });
@@ -9904,4 +9793,4 @@ __feDone["fe2049_core.js"]=__feRun;
 
 }
 }
-export const bundle="fe2049_core.js";export const bundleVer="302b46a1f8";
+export const bundle="fe2049_core.js";export const bundleVer="932ff3772a";

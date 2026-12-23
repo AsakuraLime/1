@@ -1131,7 +1131,7 @@ __feDone["fe2049_armory.js"]=__feRun;
     const fin = (s.Player && s.Player.财务与保障) || {};
     const trunk = NS.containerAccessible ? NS.containerAccessible(s, '载具货箱') : !!(fin.载具 && fin.载具.当前停放节点 === node);
     const ws = !(NS.isLeavingNode && NS.isLeavingNode(rawNode))
-      ? (WORKSHOPS[node] || (NS.isAtWorkshopNode && NS.isAtWorkshopNode(rawNode) && /(?:军械|改枪|枪匠|黑铁|工坊|维修)/.test(rawNode) ? { npc: rawNode.replace(/^[LJ]\d{2}[\s\-·]*/i, '').trim() || '维修工坊', title: '战术改装工位', discount: 1 } : null))
+      ? (WORKSHOPS[node] || ((NS.sceneCan?.(s, '工坊') ?? (NS.isAtWorkshopNode && NS.isAtWorkshopNode(rawNode) && /(?:军械|改枪|枪匠|黑铁|工坊|维修)/.test(rawNode))) ? { npc: rawNode.replace(/^[LJ]\d{2}[\s\-·]*/i, '').trim() || '维修工坊', title: '战术改装工位', discount: 1 } : null))
       : null;
     const mod = getArmoryModifiers(s);
     const isSafehouse = NS.matchesSafehouse
@@ -7083,4 +7083,4 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
 
 }
 }
-export const bundle="fe2049_armory.js";export const bundleVer="d5fb6e79a0";
+export const bundle="fe2049_armory.js";export const bundleVer="de9ae617a9";
