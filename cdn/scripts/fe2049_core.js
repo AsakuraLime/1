@@ -9167,13 +9167,35 @@ __feDone["fe2049_core.js"]=__feRun;
 
   
 
+  function spanOf(id) {
+    const t = NS._turnSpan;
+    return t && t.chat === currentChatKey() && Number(t.msgId) + 1 === Number(id) ? Math.max(0, Number(t.sec) || 0) : 0;
+  }
+  function tickClock(s, sec) {
+    const T = s.World?.绝对时间;
+    if (!(sec > 0) || !validClock(T) || !Number(T.年)) return 0;
+    const ops = s.RuntimeOps ||= {}, total = (Number(ops.时钟零秒) || 0) + sec, add = Math.floor(total / 60);
+    ops.时钟零秒 = Math.round(total % 60);
+    if (!add) return 0;
+    const base = Number(T.累计分钟) || 0;
+    s.World.绝对时间 = Object.assign({}, T, fromMinutes(minutesOf(T) + add, base + add));
+    if (Array.isArray(s.Player?.身体状况)) s.Player.身体状况 = s.Player.身体状况.filter(x => !(x && x.结束方式 === '计时' && Number.isFinite(x.到期分钟) && base + add >= x.到期分钟));
+    return add;
+  }
   function finishTurn(s, pc, info, latest) {
     let dirty = false;
     if (pc) { applyCombat(s, pc); dirty = true; }
     const turnSec = Number(s.FieldState?.本回合耗时秒) || 0;
+    const deltaMin = info ? Math.max(0, (Number(s.World?.绝对时间?.累计分钟) || 0) - info.prevMin) : 0;
+    let elapsed = Math.max(deltaMin * 60, turnSec);
+    if (info && latest) {
+      if (deltaMin > 0) { if (s.RuntimeOps?.时钟零秒) s.RuntimeOps.时钟零秒 = 0; }
+      else {
+        elapsed = Math.max(turnSec, Number(pc?.elapsedSec) || 0, spanOf(info.id));
+        if (elapsed > 0) { tickClock(s, elapsed); dirty = true; }
+      }
+    }
     const nowMin = Number(s.World?.绝对时间?.累计分钟) || 0;
-    const deltaMin = info ? Math.max(0, nowMin - info.prevMin) : 0;
-    const elapsed = Math.max(deltaMin * 60, turnSec);
     const extra = elapsed - (Number(pc?.elapsedSec) || 0);
     if (extra > 0) { NS.advanceCombatSeconds(s, extra, { skipSkills: true }); dirty = true; }
     if (s.FieldState && s.FieldState.本回合耗时秒) { s.FieldState.本回合耗时秒 = 0; dirty = true; }
@@ -9662,7 +9684,7 @@ __feDone["fe2049_core.js"]=__feRun;
     const pc = Number.isInteger(id) ? matchingCommit(id, assistant) : NS._pendingCombatCommit;
     const prevFloor = Number.isInteger(id) && id > 0 ? NS.readFloor(id - 1) : null;
     const prevMin = Number(prevFloor?.World?.绝对时间?.累计分钟);
-    const info = { prevMin: Number.isFinite(prevMin) && prevFloor !== null ? prevMin : Number(s.Economy?.lastProcessedAt) || 0 };
+    const info = { id, prevMin: Number.isFinite(prevMin) && prevFloor !== null ? prevMin : Number(s.Economy?.lastProcessedAt) || 0 };
     let dirty = finishTurn(s, pc, info, true);
     if (assistant && Array.isArray(s.FieldState?.办理事项) && s.FieldState.办理事项.length) {
       processBusiness(s, id, null, prevFloor?.FieldState);
@@ -9739,4 +9761,4 @@ __feDone["fe2049_core.js"]=__feRun;
 
 }
 }
-export const bundle="fe2049_core.js";export const bundleVer="7c402ada96";
+export const bundle="fe2049_core.js";export const bundleVer="d9673d10f9";
