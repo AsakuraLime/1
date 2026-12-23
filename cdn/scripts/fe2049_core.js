@@ -9713,7 +9713,13 @@ __feDone["fe2049_core.js"]=__feRun;
           NS._cachedUserTurn = null;
         });
         bindEv(te.MESSAGE_SWIPED, () => { NS.maybeSeedFloor0Mvu?.(); refreshFromHost({ resetPending: true }); });
-        bindEv(te.MESSAGE_DELETED, () => refreshFromHost({ resetPending: true }));
+        bindEv(te.MESSAGE_DELETED, () => {
+           
+          const pc = NS._turnGenerating ? NS._pendingCombatCommit : null;
+          const chat = hostWin.SillyTavern?.getContext?.()?.chat;
+          refreshFromHost({ resetPending: true });
+          if (pc && Array.isArray(chat) && chat[Number(pc.msgId)]?.is_user && Number(pc.msgId) === chat.length - 1) NS._pendingCombatCommit = pc;
+        });
       }
     }
     return NS._mvuSchemaStatus;
@@ -9733,4 +9739,4 @@ __feDone["fe2049_core.js"]=__feRun;
 
 }
 }
-export const bundle="fe2049_core.js";export const bundleVer="eddfe0bd5d";
+export const bundle="fe2049_core.js";export const bundleVer="7c402ada96";
