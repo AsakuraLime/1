@@ -79,17 +79,6 @@ __feDone["fe2049_ui.js"]=__feRun;
     for (const [k, w] of table) { acc += w; if (t < acc) return k; }
     return table[table.length - 1][0];
   }
-   
-  function hit(rx, text) {
-    const g = new RegExp(rx.source, 'g' + (rx.flags.includes('i') ? 'i' : ''));
-    let m;
-    while ((m = g.exec(text))) {
-      const pre = text.slice(Math.max(0, m.index - 2), m.index);
-      if (!/[不别没勿莫]|不要|别再/.test(pre)) return m[0];
-      if (m[0].length === 0) g.lastIndex++;
-    }
-    return null;
-  }
   const hasSt = (e, st) => Array.isArray(e.状态) && e.状态.includes(st);
   const removeSt = (e, st) => { if (Array.isArray(e.状态)) e.状态 = e.状态.filter(x => x !== st); };
   const attrOf = (P, k) => { const v = num((P.六维能力 || {})[k]); return Number.isFinite(v) ? v : 10; };
@@ -190,27 +179,10 @@ __feDone["fe2049_ui.js"]=__feRun;
     return Object.keys(reg).filter(n => reg[n] && reg[n].生命 && reg[n].生命.当前 > 0 && !(reg[n].类型 === '群体' && reg[n].人数 <= 0));
   }
 
-  function pickTarget(text, reg, intent) {
+  function pickTarget(reg, intent) {
     const names = activeEnemies(reg);
     if (!names.length) return null;
-    if (intent?.structured) return intent.target || (names.length === 1 ? names[0] : null);
-    let best = null, bestScore = 0;
-    names.forEach(n => {
-      let score = text.includes(n) ? 100 + n.length : 0;
-      const al = Array.isArray(reg[n].别名) ? reg[n].别名 : [];
-      al.forEach(a => { if (a && text.includes(a)) score = Math.max(score, 60 + a.length); });
-      for (let len = Math.min(4, n.length); len >= 2 && !score; len--) {
-        for (let i = 0; i + len <= n.length; i++) { if (text.includes(n.slice(i, i + len))) { score = len * 10; break; } }
-      }
-      if (score > bestScore) { best = n; bestScore = score; }
-    });
-    if (best) return best;
-    if (/群|伙|小队|那帮|他们|巡逻/.test(text)) { const g = names.find(n => reg[n].类型 === '群体'); if (g) return g; }
-    if (/头目|组长|队长|指挥|狙击手/.test(text)) {
-      const rank = { 杂兵: 0, 职业: 1, 精锐: 2, 王牌: 3 };
-      const s = names.filter(n => reg[n].类型 === '单体').sort((a, b) => rank[reg[b].定位] - rank[reg[a].定位]);
-      if (s.length) return s[0];
-    }
+    if (intent?.target && names.includes(intent.target)) return intent.target;
     const byDist = (a, b) => (+reg[a].距离米 || 0) - (+reg[b].距离米 || 0);
     const aware = names.filter(n => reg[n].警觉 !== '未察觉' && !hasSt(reg[n], '失去目标')).sort(byDist);
     if (aware.length && !(intent && (intent.kind === 'takedown' || intent.kind === 'stealth'))) return aware[0];
@@ -317,44 +289,26 @@ __feDone["fe2049_ui.js"]=__feRun;
 
   function carriedWeapons(s) { return ((s.Inventory && s.Inventory.Weapons) || []).filter(w => w.位置 === '持握'); }
 
-  function pickWeapon(text, s, kind) {
+  function pickWeapon(s, kind) {
     const carried = carriedWeapons(s);
     const by = slot => carried.find(w => w.槽位 === slot);
     const guns = carried.filter(w => w.archetype !== 'melee' && w.family !== 'MELEE');
     if (kind === 'melee' || kind === 'takedown') return by('近战') || carried.find(w => w.archetype === 'melee') || null;
-    const named = guns.find(w => (w.platformId && text.includes(w.platformId)) || (w.name && text.includes(String(w.name).split(' ')[0])));
-    if (named) return named;
-    if (/手枪|副武器|拔枪|切枪/.test(text)) return by('副武器') || guns.find(w => w.archetype === 'pistol') || by('主武器1') || guns[0] || null;
-    if (/冲锋枪|MPX|SMG|二号枪|副枪/i.test(text)) return by('主武器2') || guns.find(w => w.archetype === 'smg') || by('主武器1') || guns[0] || null;
     return by('主武器1') || by('主武器2') || by('副武器') || guns[0] || null;
   }
 
   function ammoDef(id) { return ((NS.CATALOG && NS.CATALOG.AMMO_DB) || {})[id] || null; }
 
    
-  function ammoMatchesText(id, a, text) {
-    if (!text || !a) return false;
-    if (id && text.toUpperCase().includes(String(id).toUpperCase())) return true;
-    const name = String(a.name || '');
-    const tokens = name.split(/[\s\/()（）·\-]+/).filter(t => t.length >= 2 && !/^\d+(?:[.,x×]\d+)?$/i.test(t));
-    if (tokens.some(t => text.toUpperCase().includes(t.toUpperCase()))) return true;
-    if (/穿甲|AP/i.test(text) && /穿甲|\bAP\b/i.test(name) && !/亚音速|肉弹/.test(name)) return true;
-    if (/红弹|高穿|钨芯/.test(text) && ((+a.pen || 0) >= 48 || /红|钨|APCR|M995|BS|7N37|BP|M61|M855A1/i.test(name))) return true;
-    if (/亚音速|消音弹|微声/.test(text) && (a.subsonic || /亚音速|SUB|US\b/i.test(name))) return true;
-    if (/肉弹|空尖|开花|HP\b/i.test(text) && (/空尖|肉|开花|\bHP\b|\bRIP\b|SP\b/i.test(name) || ((+a.legMult || 1) > 1))) return true;
-    if (/鹿弹|霰弹/.test(text) && /鹿弹|BUCK/i.test(name)) return true;
-    if (/普通|制式|FMJ/i.test(text) && /普通|FMJ|M855\b|PS\b/i.test(name)) return true;
-    return false;
-  }
   function reloadWeapon(s, w, text, requestedId) {
     const items = s.Inventory.Items;
     const stacksOf = id => items.filter(i => i.id === 'AMMO:' + id && !i.reservedBy && CARRY.includes(i.container) && i.qty > 0).sort((a, b) => a.qty - b.qty);
     const out = { loaded: 0, swapped: null, left: 0, empty: false };
     const DB = (NS.CATALOG && NS.CATALOG.AMMO_DB) || {};
-    if (requestedId || text) {
+    if (requestedId) {
       for (const [id, a] of Object.entries(DB)) {
         if (id === w.ammoId || a.cal !== w.caliber || !stacksOf(id).length) continue;
-        if (requestedId ? id === requestedId : ammoMatchesText(id, a, text)) {
+        if (id === requestedId) {
            
           const draft = { ...s, Inventory:{...s.Inventory,Items:items.map(i=>({...i}))} };
           let taken = 0;
@@ -654,126 +608,9 @@ __feDone["fe2049_ui.js"]=__feRun;
     return ['隐蔽渗透', '行踪暴露', '被追踪'].includes(st);
   }
 
-  function parseRushDistance(t) {
-    const m = String(t || '').match(/(?:脸前|面前|贴脸|冲到|跑到|狂奔到|贴近到|逼近到|距离).{0,6}(\d{1,3})\s*米/);
-    if (!m) return null;
-    const d = Number(m[1]);
-    return Number.isFinite(d) ? Math.max(1, Math.min(500, d)) : null;
-  }
-
    
 
-  const OPENING_SETUP_RX = /^(?:【干员建档完成|\d{4}年\d{1,2}月\d{1,2}日.{0,40}完成开局整备)/;
-  const RAT_TRUCE_RX = /(?:哒哒[、，,\s\-—~.。…]*哒哒哒|新年快乐|打(?:个|出)?(?:停战|鼠鼠)?暗号|鼠鼠暗号|停战暗号)/;
   const RAT_TRUCE_PROMPT = '玩家打出了战区约定俗成的停战暗号（哒哒、哒哒哒 / 新年快乐），未向敌方开火。停不停战由现场敌方所属势力、任务目标与具体人物心思自主决定（共性倾向：大企业/正规PMC/势力直属部队纪律严、非任务目标多警告驱离或放行 ＞ 注重江湖规矩的势力多要求脱胸挂背包放枪安检，献上高价值物可能带路 ＞ 陌生独狼/佣兵看具体人品处境 ＞ 黑产抢货团极度危险，易被洗劫、俘虏当猪仔/拆湿货或灭口），严禁套用固定概率或死板模板。';
-  const PURE_RELOAD_RX = /(?:装弹|压弹|压满(?:弹匣)?|满弹匣|换弹|换匣|填弹|上弹|补弹|(?:装上|压上|换上|装满|压满).{0,12}(?:弹|匣)|把.{0,12}(?:弹|匣).{0,4}(?:装上|压上|换上|装满|压满)|换(?:一)?(?:个|发|梭子)?(?:穿甲|红|亚音速|肉|空尖|鹿|普通|标准|制式|高穿|AP|SUB|HP|FMJ)?弹)/i;
-  function isRatTruceText(t) {
-    const raw = String(t || '').trim();
-    if (OPENING_SETUP_RX.test(raw)) return false;
-    return RAT_TRUCE_RX.test(raw);
-  }
-  function isSafeDailyState(s) {
-    if (!s || !s.FieldState) return false;
-    if (isInCombatState(s)) return false;
-    const st = s.FieldState.行踪状态 || '安全日常';
-    if (st !== '安全日常') return false;
-    const reg = s.FieldState.战斗信息 || {};
-    return !Object.values(reg).some(e => e && e.警觉 === '交火' && (e.生命?.当前 ?? 1) > 0 && e.人数 !== 0);
-  }
-  function isPureNonCombatReload(text, s) {
-    if (!isSafeDailyState(s)) return false;
-    const t = String(text || '').trim();
-    if (!t || t.length > 60 || RX.oocOnly.test(t) || /[?？]/.test(t)) return false;
-    if (isRatTruceText(t)) return false;
-    if (/(?:别|不要|不|没|未)(?:装弹|压弹|换弹|换匣|填弹|上弹)/.test(t)) return false;
-    if (!PURE_RELOAD_RX.test(t)) return false;
-    if (hit(RX.fire, t) || hit(RX.takedown, t) || hit(RX.melee, t) || hit(RX.heal, t) || hit(RX.retreat, t) || hit(RX.stealth, t) || hit(RX.frag, t) || hit(RX.smoke, t) || hit(RX.flash, t) || hit(RX.combatEngage, t) || hit(RX.maneuver, t) || hit(RX.risky, t) || hit(RX.talk, t)) return false;
-    return true;
-  }
-
-  const RX = {
-    heal: /(包扎|止血|绷带|止血带|打药|急救|治疗|回血|上药|注射|打针|肾上腺|止痛|镇痛|布洛芬|萘普生|含片|手术|夹板|换甲|换插板|换板|修甲|补甲|修头盔)/,
-    reload: /(换弹|换匣|装填|上弹|填弹|压弹|装弹|换.{0,4}(弹|匣))/,
-    retreat: /(撤退|后撤|脱离|脱战|甩开|拉开距离|断开接触|跑路|逃跑|突围|撤出)/,
-    talk: /(投降|放下武器|缴枪|劝降|喊话|威吓|恐吓|谈判|停火|饶命|逼降)/,
-    frag: /(手雷|破片|扔雷|丢雷|投弹)/,
-    smoke: /(烟雾弹|烟幕|封烟|丢烟|扔烟)/,
-    flash: /(闪光弹|震撼弹|丢闪|扔闪)/,
-    takedown: /(抹喉|背刺|暗杀|割喉|锁喉|勒晕|无声制服|悄悄放倒|偷袭|处决)/,
-    stealth: /(潜行|潜入|摸过去|摸到|静步|蹲走|绕开|避开视线|躲过|不被发现|悄悄)/,
-    melee: /(近战|肉搏|格斗|捅|砍|刺向|挥刀|拔刀|枪托|擒拿|踹)/,
-    fire: /开枪|射击(?!场|馆|训练|姿势|角度|模式|距离|水平|精度|比赛|声音|声)|开火|点射|扫射|连射(?!模式)|速射|火力压制|压制射击|狙杀|扣(?:下|动)?扳机|补枪|搂火|倾泻火力|射杀|鸣枪|朝.{1,12}打了?[一二三四五六七八九十两0-9]+发/,
-    combatEngage: /(清场|冲锋|硬刚|强攻|解决对面|干翻|全员放倒|正面交火|正面突击|迎敌|开打)/,
-    maneuver: /(跳拉|跳枪|跳出|闪身|探头|滑铲|侧翼|绕后|包抄|转点|拉枪线|冲过去|突进|翻滚|横移|换位|前压|狂奔|猛冲|冲向|跑向|站起来|走出掩体|离开掩体|换掩体|俯身|匍匐|扑向|靠近|贴近|逼近|摸近|拉近|侧移|压低身子|压低身体|猫腰|贴着掩体|换到.{0,4}掩体|转移掩体|摸到.{0,4}侧翼|切到.{0,4}侧翼)/,
-    dangerAct: /(观察|侦查|盯住|盯紧|辨位|听声|确认.{0,4}(枪线|敌|动静|位置)|掩体|戒备|警戒|摸清|查探)/,
-    risky: /(黑入|黑进|破解|入侵|骇入|拆弹|排雷|拆除引信|拆除炸弹|爆破|炸开|攀爬|翻越|危险驾驶|飙车|追车|追逐|漂移|侦察|反伏击|排查暗哨|排查陷阱|警戒搜寻)/,
-    lockTarget: /(锁|门锁|锁芯|锁具|门禁|密码锁|密码门|保险柜|货柜门|门卡|刷卡|[箱柜盒包匣])/,
-    cover: /(掩体|墙后|车后|柱后|躲在|躲回|拉回|缩回|依托|掩护下|趴下)/,
-    leaveCover: /(不躲|不要|放弃|离开|走出|冲出|跃出|松开|不管|丢开|脱离).{0,6}(掩体|掩护|墙后|车后|机身)/,
-    reckless: /(不躲掩体|不要掩体|放弃掩体|离开掩体|顶着火力|硬顶火力|迎着枪口|迎着火力|站起来.{0,8}(狂奔|冲|跑|走|扫射)|直接.{0,6}(狂奔|猛冲|冲到).{0,8}(脸前|面前|枪口)|硬吃子弹|站在空地|原地站桩)/,
-    oocOnly: /^\s*(?:\/|\(\(|（\s*(?:ooc|系统|旁白|指令))/i,
-    burstShort: /(短点射|点射|双发|两连发)/,
-    burstLong: /(连射|扫射|一梭子|全自动|泼水|速射)/,
-    aim: /(瞄准|架枪|开镜|精确|稳住|屏息|单发|点名)/,
-    leg: /(修脚|打腿|腿部|下肢|膝盖|脚踝|压低枪口)/,
-    head: /(爆头|打头|瞄头|头部|眉心|面部)/,
-    suppress: /(压制|火力压制|封锁|压住)/
-  };
-
-  function classify(text, state) {
-    const t = String(text || '').trim();
-    if (!t || OPENING_SETUP_RX.test(t)) return null;
-    if (/(?:射击|开枪|开火|扫射|点射|连射)(?:的声音|声|训练|动作|姿势|命令|许可|指令|模式|技巧|练习|瞄具|记录|报告|痕迹|的冲动)|(?:不允许|不打算|并没有|不会|禁止|不能|没想|无需|不敢|暂缓|停止|放弃|避免|阻止|拒绝|不再|不需要).{0,8}(?:开枪|开火|射击|扫射|技能|装具)/.test(t)) return null;
-    if (RX.oocOnly.test(t) || /(?:如果|假如|假设|能不能|是否|会不会|怎么|如何|能否|为什么|打算|计划|下次|昨天|曾经|想起|回忆|询问|讨论|购买|买下|交易|出售|介绍|学习|指示|命令|要求|让他们|让他|让她|请你|据说)/.test(t)) return null;
-    if (/^(?:他|她|他们|敌人|对面|对方|队友|同伴|你|NPC)|(?:敌人|队友|对方|她|他)(?:正在|突然|向我|朝我|对我|在|又|先)?(?:射击|开枪|开火|发动|启动|使用)/.test(t)) return null;
-    if (/^(?:我)?(?:听到|听见|看见|看到|看着|发现|记得|刚才|检查|查看)/.test(t) && !/(?:然后|接着|立刻|马上|随即|顺势|同时|就|便|直接|转身|闪身|扑向|躲进|蹲下|掏出|举枪|开枪|开火|射击|点射|扫射|砍|刺|扔|丢|包扎|止血|换弹|撤退|潜行)/.test(t)) return null;
-    const s = state || NS.getState();
-    if (!s || !s.Player) return null;
-    if (s.Player.倒地裁定) return null;
-    const inCombat = isInCombatState(s);
-    const inDanger = inDangerState(s);
-    const reckless = !!hit(RX.reckless, t);
-    const leaveCover = RX.leaveCover.test(t);
-    const flags = {
-      cover: reckless || leaveCover ? false : !!hit(RX.cover, t),
-      reckless,
-      aim: !!hit(RX.aim, t), leg: !!hit(RX.leg, t), head: !!hit(RX.head, t),
-      suppress: !!hit(RX.suppress, t), burstShort: !!hit(RX.burstShort, t), burstLong: !!hit(RX.burstLong, t),
-      maneuver: hit(RX.maneuver, t), stealth: !!hit(RX.stealth, t)
-    };
-    const mk = (kind, extra) => Object.assign({ kind, text: t, inCombat }, flags, extra || {});
-    const ratTruce = isRatTruceText(t);
-    if (ratTruce && (inCombat || inDanger || activeEnemies((s.FieldState && s.FieldState.战斗信息) || {}).length > 0)) {
-      return mk('talk', { ratTruce: true });
-    }
-    if (ratTruce) return null;
-    const fire = hit(RX.fire, t) || (inDanger && hit(/压低枪口修脚打腿|压枪口修脚/,t));
-    const notTalk = /(?:不|别|绝不|不要|拒绝|休想)(?:投降|缴枪|谈判|停火|饶命)/.test(t);
-    const notRetreat = /(?:不|别|绝不|不要|拒绝|休想)(?:撤退|后撤|脱离|脱战|跑路|逃跑|撤出)/.test(t);
-    if (inCombat && !fire && !notTalk && hit(RX.talk, t)) return mk('talk');
-    if (inCombat && hit(RX.heal, t)) return mk('heal');
-    if (inCombat && !fire && !notRetreat && hit(RX.retreat, t)) return mk('retreat');
-    const throwing=/(?:投掷|扔|丢|掷出|扔出|投出|抛出|拉环|引爆|投弹|封烟|使用|投放)/.test(t);
-    if (throwing && hit(RX.smoke, t)) return mk('throw', { grenade: 'smoke' });
-    if (throwing && hit(RX.flash, t)) return mk('throw', { grenade: 'flash' });
-    if (throwing && hit(RX.frag, t)) return mk('throw', { grenade: 'frag' });
-    if (hit(RX.takedown, t)) return mk('takedown');
-    if (hit(RX.melee, t) && (!fire || /枪托|刀/.test(t))) return mk('melee');
-    if (fire) return mk('fire');
-    if (inCombat && hit(RX.combatEngage, t)) return mk('combat_act');
-    if (inCombat && hit(RX.reload, t)) return mk('reload');
-    if (flags.stealth) return mk('stealth');
-    if (inDanger && flags.maneuver) return mk('maneuver');
-    const riskyHit = hit(RX.risky, t);
-    if (riskyHit) {
-      const isLockCrack = /^(破解|黑入|黑进|入侵|骇入)$/.test(riskyHit) && RX.lockTarget.test(t);
-      if (!isLockCrack) return mk('risky', { risky: riskyHit });
-    }
-    if (inCombat && (reckless || /站在原地硬扛/.test(t) || hit(RX.dangerAct,t))) return mk('combat_act');
-    if (inDanger && hit(RX.dangerAct, t)) return mk('combat_act');
-    return null;
-  }
-
   
 
   function addTransient(ctx, name, st) {
@@ -1010,14 +847,14 @@ __feDone["fe2049_ui.js"]=__feRun;
    
   function actFire(ctx) {
     const { s, intent, reg, text, P } = ctx;
-    const w = ctx.intent.structured ? ctx.intent.weapon : (pickWeapon(text, s, 'fire'));
+    const w = ctx.intent.weapon || pickWeapon(s, 'fire');
     if (!w) return actMelee(ctx);
     normDurabilityLocal(w);
     const wp = weaponProfile(w);
     wp._curDur = w.dur;
     const prepTune = hasPrepTune(s);
     const ammo = ammoDef(w.ammoId) || { name: '未知弹药', flesh: 45, pen: 18, armorDmg: 10 };
-    const tName = pickTarget(text, reg, intent);
+    const tName = pickTarget(reg, intent);
     const e = tName ? reg[tName] : null;
     const label = fireLabel(intent, tName);
     const weaponTag = `${w.name}[T${wp.tier}·${wp.modGrade}]`;
@@ -1042,7 +879,7 @@ __feDone["fe2049_ui.js"]=__feRun;
 
     if ((w.magCur || 0) <= 0) {
       ctx.forcedReload = true;
-      const r = reloadWeapon(s, w, ctx.intent.structured ? "" : text, ctx.intent.ammoId);
+      const r = reloadWeapon(s, w, '', ctx.intent.ammoId);
       ctx.act = { idx: null, label: `${label}（弹匣已空，本轮改为换弹）`, attrName: '', resultText: r.loaded ? '换弹完成' : '备弹耗尽' };
       ctx.settle.push(r.loaded ? `${weaponTag}弹匣打空，本轮换弹，装入${r.loaded}发，弹匣${w.magCur}/${w.magMax}，随身余弹${r.left}` : `${weaponTag}弹匣已空且随身没有同口径备弹`);
       ctx.summary.push(r.loaded ? `弹匣已空，本轮换弹（${w.magCur}/${w.magMax}）` : '弹匣已空，没有可用备弹');
@@ -1267,9 +1104,9 @@ __feDone["fe2049_ui.js"]=__feRun;
    
   function actMelee(ctx) {
     const { s, intent, reg, text, P } = ctx;
-    const w = ctx.intent.structured ? ctx.intent.weapon : (pickWeapon(text, s, 'melee'));
+    const w = ctx.intent.weapon || pickWeapon(s, 'melee');
     const wp = w ? weaponProfile(w) : Object.assign({}, ARCH.melee, { cls: '徒手', isMelee: true, executes: false, penBonus: 0 });
-    const tName = pickTarget(text, reg, intent);
+    const tName = pickTarget(reg, intent);
     const e = tName ? reg[tName] : null;
     const v = attrOf(P, '战术机动');
     const p = { attr: 0, attrText: `战术机动${v}`, fav: [], unfav: [], fixed: [], ups: [], cap: null };
@@ -1322,9 +1159,9 @@ __feDone["fe2049_ui.js"]=__feRun;
    
   function actTakedown(ctx) {
     const { s, intent, reg, text, P } = ctx;
-    const w = ctx.intent.structured ? ctx.intent.weapon : (pickWeapon(text, s, 'takedown'));
+    const w = ctx.intent.weapon || pickWeapon(s, 'takedown');
     const wp = w ? weaponProfile(w) : { cls: '徒手', executes: false };
-    const tName = pickTarget(text, reg, intent);
+    const tName = pickTarget(reg, intent);
     const e = tName ? reg[tName] : null;
     const v = attrOf(P, '潜入隐蔽');
     const p = { attr: 0, attrText: `潜入隐蔽${v}`, fav: [], unfav: [], fixed: [], ups: [], cap: null };
@@ -1378,7 +1215,7 @@ __feDone["fe2049_ui.js"]=__feRun;
    
   function actManeuver(ctx) {
     const { intent, reg, text, P } = ctx;
-    const tName = pickTarget(text, reg, intent);
+    const tName = pickTarget(reg, intent);
     const e = tName ? reg[tName] : null;
     const v = attrOf(P, '战术机动');
     const p = { attr: 0, attrText: `战术机动${v}`, fav: [], unfav: [], fixed: [], ups: [], cap: null };
@@ -1398,7 +1235,7 @@ __feDone["fe2049_ui.js"]=__feRun;
       ctx.defFav.push('身法打乱预瞄');
       if (e) {
         addMod(ctx, '侧翼位置', tName);
-        if (/侧翼|绕后|包抄|突进|前压|冲过去/.test(text)) e.距离米 = Math.max(5, r0((+e.距离米 || 0) * 0.6));
+        if (intent.closeIn) e.距离米 = Math.max(5, r0((+e.距离米 || 0) * 0.6));
         if (T.idx === 4) e.掩体 = false;
         ctx.settle.push(`抢到${tName}侧翼枪线，下一轮对其射击获得有利情境${T.idx === 4 ? '，对方失去掩体角度' : ''}`);
         ctx.summary.push(`身法成功，抢到${tName}侧翼位置`);
@@ -1412,7 +1249,7 @@ __feDone["fe2049_ui.js"]=__feRun;
     const { intent, reg, text, P } = ctx;
     const v = attrOf(P, '潜入隐蔽');
     const names = activeEnemies(reg);
-    const tName = names.length ? pickTarget(text, reg, intent) : null;
+    const tName = names.length ? pickTarget(reg, intent) : null;
     const e = tName ? reg[tName] : null;
     const p = { attr: 0, attrText: `潜入隐蔽${v}`, fav: [], unfav: [], fixed: [], ups: [], cap: null };
     ctx.moving = true;
@@ -1423,7 +1260,7 @@ __feDone["fe2049_ui.js"]=__feRun;
       if (hasSt(e, '烟幕遮蔽')) p.fav.push('烟幕遮蔽');
       if (e.警觉 === '交火') p.unfav.push('对方正在交火搜索');
     } else {
-      const dc = /军规|军用|高级|严密|巡逻/.test(text) ? 20 : /简易|民用|松懈|老旧/.test(text) ? 11 : 15;
+      const dc = { 低: 11, 高: 20 }[intent.difficulty] || 15;
       p.attr = attrShift(v - dc); p.attrText = `潜入隐蔽${v} 对 环境难度${dc}`;
     }
     if (hasTrait(P, 'tr_ghost', /幽灵步/)) p.fixed.push({ label: '幽灵步', n: -1 });
@@ -1450,27 +1287,24 @@ __feDone["fe2049_ui.js"]=__feRun;
   }
 
    
+  function throwKindOf(def) {
+    if (!def || !(def.throwKind || def.cat === 'throwable')) return null;
+    const k = String(def.throwKind || '').toLowerCase();
+    if (k) return k === 'smoke' || k === 'flash' ? k : 'frag';
+    const n = String(def.name || '');
+    return /烟/.test(n) ? 'smoke' : /闪光|震撼/.test(n) ? 'flash' : /手雷|破片|榴弹/.test(n) ? 'frag' : null;
+  }
   function findThrowable(s, kind) {
-    const DB = (NS.CATALOG && NS.CATALOG.ITEM_DB) || {};
-    const want = kind === 'smoke' || kind === 'flash' ? kind : 'frag';
-    const rx = want === 'smoke' ? /烟/ : want === 'flash' ? /闪光|震撼/ : /手雷|破片|榴弹/;
-    return ((s && s.Inventory && s.Inventory.Items) || []).find(i => {
-      if (!i || !CARRY.includes(i.container) || (i.qty !== undefined && i.qty <= 0)) return false;
-      const d = (typeof NS.itemDef === 'function' ? NS.itemDef(i.id) : null) || DB[i.id];
-      if (!d) return false;
-      if (d.cat !== 'throwable' && !d.throwKind) return false;
-      if (d.throwKind) return String(d.throwKind).toLowerCase() === want;
-      return rx.test(String(d.name || ''));
-    }) || null;
+    return (s?.Inventory?.Items || []).find(i => i && CARRY.includes(i.container) && !i.reservedBy && (i.qty === undefined || i.qty > 0) && throwKindOf(NS.itemDef?.(i.id)) === kind) || null;
   }
 
   function actThrow(ctx) {
     const { s, intent, reg, text, P } = ctx;
     const kindName = { frag: '破片手雷', smoke: '烟雾弹', flash: '闪光弹' }[intent.grenade];
-    const item = findThrowable(s, intent.grenade);
+    const item = (intent.item && (s.Inventory.Items || []).find(i => i.uid === intent.item.uid)) || findThrowable(s, intent.grenade);
     if (!item) { ctx.blocked = `身上没有可用的${kindName}。`; return; }
     if (typeof NS.consumeItem === 'function') NS.consumeItem(s, item.uid, 1);
-    const tName = pickTarget(text, reg, intent);
+    const tName = pickTarget(reg, intent);
     const e = tName ? reg[tName] : null;
     const v = attrOf(P, '枪械掌控');
     const p = { attr: 0, attrText: `枪械掌控${v}`, fav: [], unfav: [], fixed: [], ups: [], cap: null };
@@ -1520,7 +1354,7 @@ __feDone["fe2049_ui.js"]=__feRun;
       ctx.traits.push('停战暗号：不套用固定概率或死板模板');
       return;
     }
-    const tName = pickTarget(text, reg, intent);
+    const tName = pickTarget(reg, intent);
     const e = tName ? reg[tName] : null;
     const v = attrOf(P, '情报交涉');
     const ax = enemyAxis(e, 'mind');
@@ -1583,9 +1417,9 @@ __feDone["fe2049_ui.js"]=__feRun;
    
   function actReload(ctx) {
     const { s, text } = ctx;
-    const w = ctx.intent.structured ? ctx.intent.weapon : (pickWeapon(text, s, 'fire'));
+    const w = ctx.intent.weapon || pickWeapon(s, 'fire');
     if (!w) { ctx.act = { idx: null, label: '换弹', attrName: '', resultText: '没有可换弹的武器' }; ctx.settle.push('没有可换弹的武器'); return; }
-    const r = reloadWeapon(s, w, ctx.intent.structured ? "" : text, ctx.intent.ammoId);
+    const r = reloadWeapon(s, w, '', ctx.intent.ammoId);
     if (r.error) {
       ctx.act = {idx:null,label:w.name+'换弹',attrName:'',resultText:r.error};
       ctx.settle.push(r.error); ctx.summary.push(r.error); return;
@@ -1598,12 +1432,11 @@ __feDone["fe2049_ui.js"]=__feRun;
 
    
   function actHeal(ctx) {
-    const { s, text } = ctx;
+    const { s, intent } = ctx;
     const DB = (NS.CATALOG && NS.CATALOG.ITEM_DB) || {};
-    const cat = /针|注射|肾上腺/.test(text) ? 'stim' : /止血|绷带|止血带|包扎/.test(text) ? 'med_bleed' : /手术|夹板/.test(text) ? 'med_surg' : /止痛|镇痛/.test(text) ? 'med_pain'
-      : /肾上腺|打针|注射|针剂|再生针|强心|吗啡|超频/.test(text) ? 'stim' : /换甲|插板|换板|修甲|补甲/.test(text) ? 'repair_armor' : /修头盔/.test(text) ? 'repair_helm' : 'med_hp';
-    const item = typeof NS.pickConsumable === 'function' ? NS.pickConsumable(s, cat, text) : s.Inventory.Items.find(i => CARRY.includes(i.container) && (DB[i.id] || {}).cat === cat);
-    const label = { med_bleed: '止血包扎', med_surg: '战地手术处理', med_pain: '服用止痛药', stim: '注射针剂', repair_armor: '抢修护甲', repair_helm: '抢修头盔', med_hp: '急救回血' }[cat];
+    const item = intent.item || NS.pickConsumable?.(s, 'med_hp', '') || null;
+    const cat = item ? (NS.itemDef?.(item.id) || DB[item.id] || {}).cat : 'med_hp';
+    const label = { med_bleed: '止血包扎', med_surg: '战地手术处理', med_pain: '服用止痛药', stim: '注射针剂', repair_armor: '抢修护甲', repair_helm: '抢修头盔', med_hp: '急救回血' }[cat] || '战地处理';
     ctx.act = { idx: null, label: `${ctx.inCover ? '依托掩体' : '原地'}${label}`, attrName: '', resultText: item ? '处理中' : '缺少物品' };
     if (!item) { ctx.settle.push(`随身没有可用于${label}的物品`); ctx.summary.push(`没有可用于${label}的物品`); return; }
     ctx.healUid = item.uid;
@@ -1635,16 +1468,14 @@ __feDone["fe2049_ui.js"]=__feRun;
    
   function actRisky(ctx) {
     const { intent, text, P } = ctx;
-    const recon = /侦察|反伏击|排查暗哨|排查陷阱|警戒搜寻/.test(intent.risky);
-    const tech = /黑入|黑进|破解|入侵|骇入|拆弹|排雷|拆除|爆破|炸开/.test(intent.risky);
-    const k = recon ? '情报交涉' : tech ? '工程医疗' : '战术机动';
+    const recon = !!intent.recon, k = intent.attr || (recon ? '情报交涉' : '战术机动');
+    const tech = k === '工程医疗';
     const v = attrOf(P, k);
-    const dc = /军规|军用|加密|高级|电子|多重/.test(text) ? 22 : /简易|民用|老旧|生锈|普通/.test(text) ? 11 : 16;
+    const dc = { 低: 11, 高: 22 }[intent.difficulty] || 16;
     const p = { attr: attrShift(v - dc), attrText: `${k}${v} 对 难度${dc}`, fav: [], unfav: [], fixed: [], ups: [], cap: null };
-    const squad = ((ctx.s.Squad || {}).成员 || []).find(m => m && m.status === '待命' && text.includes(String(m.name || '').split('·')[0]));
-    if (squad || /队友协助|配合/.test(text)) p.fav.push('队友协助');
+    if (intent.assist) p.fav.push('队友协助');
     if (activeEnemies(ctx.reg).length) p.unfav.push('交火压力');
-    if ((recon || /侦察|反伏击|警戒|暗哨|陷阱|排雷|排查|埋伏/.test(text)) && hasTrait(P, 'tr_sixth_sense', /先觉直觉/)) {
+    if (recon && hasTrait(P, 'tr_sixth_sense', /先觉直觉/)) {
       p.fixed.push({ label: '先觉直觉', n: -1 });
     }
     if (hasTrait(P, 'tr_demo', /爆破专家/)) p.fixed.push({ label: '爆破专家', n: -1 });
@@ -1668,9 +1499,9 @@ __feDone["fe2049_ui.js"]=__feRun;
    
   function actCombatGeneral(ctx) {
     const { s, intent, reg, text, P } = ctx;
-    const tName = pickTarget(text, reg, intent);
+    const tName = pickTarget(reg, intent);
     const e = tName ? reg[tName] : null;
-    const passiveHold = !ctx.recklessExposure && /(掩体|观察|望|看|听|辨位|确认|屏息|警戒|蹲守|不动|稳住|等待|蓄势)/.test(text);
+    const passiveHold = !ctx.recklessExposure;
     const k = passiveHold ? '抗压意志' : '战术机动';
     const v = attrOf(P, k);
     const p = { attr: 0, attrText: `${k}${v}`, fav: [], unfav: [], fixed: [], ups: [], cap: null };
@@ -2022,7 +1853,6 @@ __feDone["fe2049_ui.js"]=__feRun;
   }
 
 
-   
   const actions = Object.freeze({
     fire:actFire, melee:actMelee, takedown:actTakedown, maneuver:actManeuver,
     stealth:actStealth, throw:actThrow, talk:actTalk, retreat:actRetreat,
@@ -2030,77 +1860,6 @@ __feDone["fe2049_ui.js"]=__feRun;
   });
   const labels = {fire:'射击',melee:'近战',takedown:'制服',maneuver:'机动',stealth:'潜行',
     throw:'投掷',talk:'交涉',retreat:'脱离',reload:'换弹',heal:'医疗',combat_act:'观察',risky:'风险行动'};
-  function plan(text, state) {
-    const s = state || NS.getState();
-    const rawTrim = String(text || '').trim().replace(/^(?:【测试模式[^】]*】|\[测试模式[^\]]*\])\s*/,'');
-     
-    if (rawTrim && !RX.oocOnly.test(rawTrim) && s?.Player && !s.Player.倒地裁定 && isRatTruceText(rawTrim)
-        && !hit(RX.fire, rawTrim)
-        && !/(?:没有|没|未|不|别).{0,6}(?:喊|说|打|用).{0,4}(?:新年快乐|哒哒|暗号)/.test(rawTrim)
-        && !/^(?:我)?(?:没有|没|未|不|别)/.test(rawTrim)
-        && !/^(?:敌|对面|他|她)/.test(rawTrim)) {
-      const hasTargets = isInCombatState(s) || inDangerState(s) || activeEnemies((s.FieldState && s.FieldState.战斗信息) || {}).length > 0;
-      if (hasTargets) {
-        return [{ text: rawTrim, intent: { kind: 'talk', ratTruce: true, text: rawTrim, inCombat: isInCombatState(s), cover: !!hit(RX.cover, rawTrim), reckless: false } }];
-      }
-      return [];
-    }
-    const input = rawTrim
-      .replace(/“[^”]*”|「[^」]*」|"[^"]*"/g,(q,i,v)=>/(?:技能|装具|发动|启动|开启|使用)$/.test(v.slice(0,i)) ? q : ' ')
-      .replace(/[^。！？!?\n]*[？?]/g,' ')
-      .replace(/(?:换弹|换匣|止血|包扎|换位|观察|翻滚|射击|喊话|潜行|撤退|脱离交火|开启技能|发动技能)后(?!撤|再|退|方|面)/g,x=>x.slice(0,-1)+'然后');
-    if (!input || RX.oocOnly.test(input) || !s?.Player || s.Player.倒地裁定) return [];
-    const list = [];
-    let context = '', simultaneous = false, conditional = false, sequel = false;
-    const parts = input
-      .split(/(然后|接着|随后|而后|之后|紧接着|最后|接下来|同时|并且|以及|(?<!不|别|没)再(?!见|次确认)|[并和](?=启动|开启|使用|换|撤|侧|观察|喊话|包扎|开火)|[，,；;。！？!?\n、]+)/);
-    for (let part of parts) {
-      part = part.trim();
-      if (!part) continue;
-      if (/^(?:然后|接着|随后|而后|之后|紧接着|最后|接下来|同时|并且|以及|并|和|再|[，,；;。！？!?\n、]+)$/.test(part)) {
-        simultaneous = part === '同时';
-        if (/^(?:然后|接着|随后|而后|之后|紧接着|最后|接下来|再)$/.test(part)) sequel = true;
-        if (/[。！？!?\n]/.test(part)) { context = ''; conditional = false; }
-        continue;
-      }
-      if (/^(如果|假如|要是|若是|假设)/.test(part)) conditional = true;
-      if (/^(?:我)?(?:打算|计划|希望|声称|声称自己|想要|准备下轮)/.test(part)) continue;
-      if (conditional || /^(?:我)?(?:取消|暂不|并不|不打算|不准备|放弃使用|先不|不再|不要|别再|没有打算)/.test(part)) continue;
-      if (/^(?:我)?(?:不|别|没|勿|莫)(?!躲|管|顾|惜|怕|被发现)/.test(part)) continue;
-      if (/^(?:敌方|敌人|对面|他们|队友|他|她)(?!们?的)/.test(part)) continue;
-      if (/^等.+后$/.test(part)) conditional = true;
-      const intent = classify(part,s);
-      const previous = list.at(-1);
-      if (!intent || (intent.kind === 'combat_act' && (!hit(RX.dangerAct,part) || (!previous && /^(我)?不躲/.test(part))))) {
-        if (previous) previous.text += '，' + part;
-        else context += part + '，';
-        continue;
-      }
-      const phrase = context + part;
-      context = '';
-       
-      const names = Object.keys(s.FieldState?.战斗信息 || {});
-      const otherTarget = previous && names.some(n => part.includes(n) && !previous.text.includes(n));
-      if (previous && intent.kind === 'fire' && previous.intent.kind === 'fire' && !sequel && !otherTarget && !previous.text.endsWith(part)) {
-        const merged = previous.text + '，' + phrase;
-        const again = classify(merged,s);
-        if (again?.kind === intent.kind) {
-          previous.text = merged;
-          previous.intent = {...again,text:merged};
-          continue;
-        }
-      }
-      sequel = false;
-      const flags = classify(phrase,s);
-      list.push({text:phrase,intent:{...intent,text:phrase,cover:flags?.cover || false,reckless:flags?.reckless || false}});
-    }
-    if (!list.length && context && !conditional) {
-      const intent = classify(context,s);
-      if (intent) list.push({text:context,intent});
-    }
-    return list;
-  }
-
   function combineSteps(steps, key) {
     const done = steps.filter(x=>x.judged);
     const last = done.at(-1) || steps.at(-1);
@@ -2149,15 +1908,7 @@ __feDone["fe2049_ui.js"]=__feRun;
       reg[n] = e;
       if (!activeEnemies({ [n]: e }).length) delete reg[n];
     });
-    const rushDist = intent.structured ? null : parseRushDistance(t);
     if (FS.行踪状态 === '交火中' && !isInCombatState(s)) FS.行踪状态 = activeEnemies(reg).length ? '隐蔽渗透' : '安全日常';
-    if (rushDist !== null && activeEnemies(reg).length > 0) {
-      const pt = pickTarget(t, reg, intent);
-      if (pt && reg[pt] && rushDist < (+reg[pt].距离米 || 999)) {
-        reg[pt].距离米 = rushDist;
-        reg[pt].警觉 = '交火';
-      }
-    }
 
     const rng = typeof opts.rng === 'function' ? opts.rng : Math.random;
     const locked = Number(opts.lockedRoll);
@@ -2296,134 +2047,98 @@ __feDone["fe2049_ui.js"]=__feRun;
     return result;
   }
 
-  function settle(text, opts) {
-    opts = opts || {};
-    const t = String(text || '').trim();
-    if (!t || OPENING_SETUP_RX.test(t)) return null;
-    const msgId = opts.messageId !== undefined && opts.messageId !== null ? String(opts.messageId) : `local-${++localSeq}-${Date.now()}`;
-    const key = hashKey(msgId + '|' + t);
-    if (!opts.reuseOnly && NS._pendingCombatCommit?.key !== key) {
-      NS._pendingCombatCommit = null;
-    }
-    const rollback = !!(opts.reuseOnly || opts.isRollback);
-    const sCur = NS.getState();
-    const sPrev = (rollback && typeof NS.getStateBeforeLatest === 'function')
-      ? NS.getStateBeforeLatest()
-      : sCur;
-    const curLock = sCur && sCur.RuntimeOps && sCur.RuntimeOps.结算锁;
-    const prevLock = sPrev && sPrev.RuntimeOps && sPrev.RuntimeOps.结算锁;
-    const matchedLock = (curLock && curLock.key === key && curLock.result)
-      ? curLock
-      : (prevLock && prevLock.key === key && prevLock.result)
-        ? prevLock
-        : null;
-    const cached = memo.get(key);
-    if (matchedLock || cached) {
-      const result = matchedLock?.result || cached.result;
-      if (!opts.reuseOnly && NS._pendingCombatCommit?.key !== key) {
-        const source = matchedLock === prevLock ? sPrev : sCur;
-        NS._pendingCombatCommit = cached?.commit || snapshotCombatCommit(source,key,msgId,{
-          elapsedSec:result.elapsedSec,endedCombat:result.endedCombat,
-          killedEnemies:(result.dealt || []).filter(x=>x.killed).map(x=>x.name)
-        });
-      }
-      return {...result,reused:true};
-    }
-    if (opts.reuseOnly) return null;
-    const s = rollback ? sPrev : sCur;
-     
-    if (isPureNonCombatReload(t, s)) {
-      const sReload = JSON.parse(JSON.stringify(s));
-      const w = pickWeapon(t, sReload, 'fire');
-      if (w) {
-        const reloadFn = typeof NS.reloadWeapon === 'function' ? NS.reloadWeapon : reloadWeapon;
-        const r = reloadFn(sReload, w, t);
-        if (r && (r.loaded > 0 || r.swapped)) {
-          const shortMsg = `${w.name}${r.swapped ? '更换' + r.swapped + '，' : ''}装入${r.loaded}发，弹匣${w.magCur}/${w.magMax}，随身余弹${r.left}`;
-          const result = {
-            judged: false, directReload: true, kind: 'reload', key, reloadStatus: '完成',
-            weapon: w.name, elapsedSec: 0, dealt: [], taken: [], endedCombat: false,
-            status: '已完成', label: `${w.name}装弹`, outcome: '装弹完成',
-            summary: shortMsg, summaryLines: [shortMsg],
-            injected: `<CombatResolution>\n非交火日常装弹已直接完成（未触发战斗骰子）：${shortMsg}。正文自然带过压弹/换匣动作即可，不要再重复扣减随身弹药或掷骰。\n</CombatResolution>`
-          };
-          sReload.RuntimeOps ||= {};
-          sReload.RuntimeOps.结算锁 = { key, msgId: String(msgId), result };
-          NS._pendingCombatCommit = snapshotCombatCommit(sReload, key, msgId, { elapsedSec: 0, endedCombat: false, killedEnemies: [] });
-          memo.set(key, { result, commit: NS._pendingCombatCommit });
-          if (memo.size > 24) memo.delete(memo.keys().next().value);
-          NS.saveState(sReload, shortMsg);
-          return result;
-        }
-        if (w.magCur >= w.magMax) {
-          const fullMsg = `${w.name}弹匣已满（${w.magCur}/${w.magMax}）`;
-          return {
-            judged: false, directReload: true, kind: 'reload', key, reloadStatus: '已满',
-            weapon: w.name, elapsedSec: 0, dealt: [], taken: [], endedCombat: false,
-            status: '已完成', label: `${w.name}装弹`, outcome: '已满',
-            summary: fullMsg, summaryLines: [fullMsg],
-            injected: `<CombatResolution>\n非交火日常装弹（未触发战斗骰子）：${fullMsg}，无需重复消耗弹药。\n</CombatResolution>`
-          };
-        }
-      }
-       
-      return null;
-    }
-    const queue = plan(t,s);
-    if (!queue.length) return null;
-    const sNow = JSON.parse(JSON.stringify(s));
-    const {result, commit} = runQueue(sNow,queue,key,msgId,opts);
-    NS._pendingCombatCommit = commit;
-    memo.set(key, {result,commit:NS._pendingCombatCommit});
+  const asList = v => (Array.isArray(v) ? v : v && typeof v === 'object' ? [v] : []).filter(x => x && typeof x === 'object').slice(0, 6);
+  function remember(key, out) {
+    memo.set(key, { result: out.result, commit: out.commit });
     if (memo.size > 24) memo.delete(memo.keys().next().value);
-    NS.saveState(sNow);
-    return result;
   }
 
-  function runQueue(sNow, queue, key, msgId, opts) {
-    const steps = [];
+   
+  function settle(actionsIn, opts) {
+    opts = opts || {};
+    const list = asList(actionsIn);
+    if (!list.length) return null;
+    const msgId = opts.messageId !== undefined && opts.messageId !== null ? String(opts.messageId) : `local-${++localSeq}-${Date.now()}`;
+    const key = opts.key || hashKey(msgId + '|' + JSON.stringify(list));
+    const cur = NS.getState(), lock = cur?.RuntimeOps?.结算锁;
+    if (lock?.key === key && lock.result) return { ...lock.result, reused: true };
+    if (memo.has(key)) return { ...memo.get(key).result, reused: true };
+    const sNow = JSON.parse(JSON.stringify(cur));
+    const out = runActions(sNow, list, key, msgId, opts);
+    if (!out.result) return null;
+    NS._pendingCombatCommit = out.commit;
+    remember(key, out);
+    NS.saveState(sNow);
+    return out.result;
+  }
+
+   
+  function runActions(sNow, list, key, msgId, opts) {
+    sNow.FieldState = sNow.FieldState || {};
+    if (!sNow.FieldState.战斗信息 || typeof sNow.FieldState.战斗信息 !== 'object') sNow.FieldState.战斗信息 = {};
+    const steps = [], skipped = [];
     let stop = '';
-    for (const item of queue) {
-      const kind = item.intent.kind;
+    for (const cmd of list) {
+      const reg = sNow.FieldState.战斗信息;
       if (stop) {
-        steps.push({kind,status:'未执行',summary:stop});
+        const kind = [cmd.类别, cmd.动作, cmd.kind, cmd.action].map(mapCommandKind).find(Boolean) || 'risky';
+        steps.push({ kind, label: codeOf(cmd.名称).slice(0, 24) || labels[kind], judged: false, blocked: true, status: '未执行', summary: stop });
         continue;
       }
+      const built = buildIntent(cmd, sNow);
        
-      const step = executeStep(sNow,item.text,item.intent,key,opts);
+      if (built.error && built.silent) { skipped.push({ name: built.name || '', why: built.error }); continue; }
+      if (built.error) {
+        steps.push({ kind: built.intent?.kind || 'invalid', label: built.name || labels[built.intent?.kind] || '行动', judged: false, blocked: true, status: '未执行', summary: built.error });
+        continue;
+      }
+      if (built.enemySpec && !reg[built.targetName]) reg[built.targetName] = normalizeEnemy(built.targetName, Object.assign({}, built.enemySpec));
+      if (built.targetName && Number(built.dist) > 0 && reg[built.targetName]) reg[built.targetName].距离米 = Math.max(1, Number(built.dist));
+      const step = executeStep(sNow, built.text, built.intent, key, opts);
       if (!step.judged) step.status = '无法执行';
       steps.push(step);
       if (step.incapacitated || sNow.Player.倒地裁定) stop = '角色已经倒地';
       else if (step.endedCombat) stop = '交火已结束';
     }
-    const result = combineSteps(steps,key);
-    sNow.RuntimeOps ||= {};
-    sNow.RuntimeOps.结算锁 = {key,msgId:String(msgId),result};
-    return {result, commit:snapshotCombatCommit(sNow,key,msgId,{
-      elapsedSec:result.elapsedSec,endedCombat:result.endedCombat,
-      killedEnemies:result.dealt.filter(d=>d.killed).map(d=>d.name)
-    })};
+    if (!steps.length) return { result: null, commit: null, skipped };
+    const result = combineSteps(steps, key);
+    sNow.RuntimeOps = sNow.RuntimeOps || {};
+    sNow.RuntimeOps.结算锁 = { key, msgId: String(msgId), result };
+    if (opts.lockedRoll != null) sNow.RuntimeOps.本轮骰锁 = { key, msgId: String(msgId), roll: Math.trunc(Number(opts.lockedRoll)) };
+    const commit = snapshotCombatCommit(sNow, key, msgId, {
+      elapsedSec: result.elapsedSec, endedCombat: result.endedCombat,
+      killedEnemies: (result.dealt || []).filter(d => d.killed).map(d => d.name)
+    });
+    return { result, commit, skipped };
   }
 
    
-   
-  function previewTurn(state, msgId, text, opts) {
-    const t = String(text || '').trim();
-    if (!t || !state?.Player || state.Player.倒地裁定 || OPENING_SETUP_RX.test(t)) return null;
-    if (!activeEnemies(state.FieldState?.战斗信息 || {}).length) return null;
-    const queue = plan(t, state);
-    if (!queue.length) return null;
-    const key = hashKey(String(msgId) + '|' + t);
+  function previewTurn(state, msgId, text, judged, opts) {
+    const list = asList(judged?.actions);
+    if (!list.length || !state?.Player || state.Player.倒地裁定) return null;
+    const key = hashKey(String(msgId) + '|' + String(text || '').trim());
     const sNow = JSON.parse(JSON.stringify(state));
-    const out = runQueue(sNow, queue, key, String(msgId), opts || {});
-    if (!out.result.steps.some(x => x.roll != null || x.status === '已判定')) return null;
+    sNow.FieldState = sNow.FieldState || {};
+    const reg = sNow.FieldState.战斗信息 = sNow.FieldState.战斗信息 || {};
+    for (const e of asList(judged.enemies)) {
+      const name = String(e.名字 || e.name || '').trim().slice(0, 24);
+      if (name && !Object.hasOwn(Object.prototype, name) && !reg[name]) reg[name] = normalizeEnemy(name, { ...e });
+    }
+    const out = runActions(sNow, list, key, String(msgId), opts || {});
+    if (!out.result) return null;
     out.result.preShown = true;
-    if (out.commit?.lock?.result) out.commit.lock.result.preShown = true;
+     
+    if (out.result.steps.every(x => x.roll == null || ['reload', 'heal'].includes(x.kind)) && !isInCombatState(sNow)) {
+      out.result.quiet = true;
+      out.result.injected = ['<CombatResolution>', '以下动作已经完成并入账，不需要判定：', ...out.result.steps.flatMap(x => x.lines), '正文自然带过，不附 FateCheck，不重复扣减弹药、药品或生命。', '</CombatResolution>'].join('\n');
+    }
+    if (out.commit?.lock) out.commit.lock.result = JSON.parse(JSON.stringify(out.result));
     return out;
   }
+
    
   function shotHint(state, turnDice) {
-    const w = pickWeapon('', state, 'fire');
+    const w = pickWeapon(state, 'fire');
     if (!w || !turnDice) return '';
     if ((Number(w.magCur) || 0) <= 0) return `${w.name}弹匣已空，本轮开火只能换弹。`;
     const hits = computeBurstHits(turnDice.baseIdx, w.magCur, weaponProfile(w), {}, 30);
@@ -2546,166 +2261,144 @@ __feDone["fe2049_ui.js"]=__feRun;
     return out;
   }
 
-   
-  const commandKinds = new Map();
-  for (const [kind, aliases] of Object.entries({
-    fire:'shoot 射击 开火 开枪 单发 点射 短点射 连射 扫射 压制 压制射击 狙击 狙杀 补枪 修脚 爆头',
-    takedown:'assassinate 袭杀 潜行袭杀 暗杀 背刺 抹喉 割喉 锁喉 勒晕 处决 制服',
-    melee:'stab slash 近战 格斗 肉搏 挥刀 捅 砍 刺 枪托 擒拿',
-    throw:'grenade 投掷 手雷 破片 破片手雷 烟雾 烟幕 烟雾弹 闪光 闪光弹 震撼 封烟 丢雷 扔雷',
-    retreat:'disengage escape 脱离 脱离交火 撤退 后撤 脱战 突围 跑路 逃跑',
-    talk:'negotiate truce 交涉 喊话 劝降 逼降 威吓 恐吓 谈判 停战暗号 鼠鼠暗号 新年快乐 哒哒',
-    reload:'换弹 装弹 压弹 换匣 换弹匣 更换弹匣 上弹 填弹',
-    heal:'med repair 医疗 战地急救 包扎 止血 打药 急救 手术 止痛 镇痛 针剂 注射 修甲 换甲 插板 修头盔',
-    stealth:'sneak hide 潜行 隐蔽 摸近 静步 蹲走 躲藏',
-    maneuver:'move flank 机动 战术机动 身法 转点 跳拉 滑铲 侧翼 绕后 包抄 换位 突进 前压 翻滚',
-    combat_act:'observe hold watch 观察 架枪 警戒 驻守 对峙 稳控 掩护',
-    risky:'hack recon breach demo 风险行动 高危检定 黑入 破解 入侵 骇入 拆弹 排雷 爆破 攀爬 翻越 侦察 排查 驾驶 追逐'
-  })) for (const token of [kind, ...aliases.split(' ')]) commandKinds.set(token, kind);
-  const codeOf = v => String(v ?? '').normalize('NFKC').trim().toLowerCase();
-  function mapCommandKind(raw) { return commandKinds.get(codeOf(raw)) || null; }
+  
 
+  const ACTION_CODES = {
+    射击:'fire', 换弹:'reload', 投掷:'throw', 近战:'melee', 制服:'takedown', 机动:'maneuver', 潜行:'stealth',
+    脱离:'retreat', 交涉:'talk', 医疗:'heal', 观察:'combat_act', 侦察:'risky', 检定:'risky', 风险行动:'risky'
+  };
+  const ATTRS = ['枪械掌控', '战术机动', '潜入隐蔽', '工程医疗', '情报交涉', '抗压意志'];
+  const codeOf = v => String(v ?? '').normalize('NFKC').trim();
+  function mapCommandKind(raw) {
+    const c = codeOf(raw);
+    return Object.hasOwn(ACTION_CODES, c) ? ACTION_CODES[c] : Object.hasOwn(actions, c) ? c : null;
+  }
   function normalizeStrList(v) {
-    if (!v) return [];
-    if (Array.isArray(v)) return v.map(x => String(x || '').trim()).filter(x => x && x !== '无').slice(0, 2);
-    const s = String(v).trim();
-    if (!s || s === '无') return [];
-    return s.split(/[、,，;；]+/).map(x => x.trim()).filter(x => x && x !== '无').slice(0, 2);
+    return (Array.isArray(v) ? v : String(v ?? '').split(/[、,，;；]+/)).map(x => String(x || '').trim()).filter(x => x && x !== '无').slice(0, 2);
   }
 
-  function commandEquipment(cmd, s, kind) {
-    const gun = kind === 'fire' || kind === 'reload';
-    if (!gun && kind !== 'melee' && kind !== 'takedown') return {};
-    const refs = [cmd.武器槽, cmd.weaponSlot, cmd.武器, cmd.weapon].map(codeOf).filter(Boolean);
-    let weapon;
-    if (!refs.length) weapon = pickWeapon('', s, gun ? 'fire' : kind);
-    else {
-      const slots = new Map([['主武器','主武器1'],['副枪','副武器'],['手枪','副武器'],['primary','主武器1'],['secondary','主武器2'],['sidearm','副武器']]);
-      const matched = carriedWeapons(s).filter(w => {
-        if (gun === !!(w.archetype === 'melee' || w.family === 'MELEE' || w.槽位 === '近战')) return false;
-        const ids = [w.槽位,w.wId,w.uid,w.platformId,w.name].map(codeOf);
-        return refs.every(ref => ids.includes(slots.get(ref) || ref));
-      });
-      if (matched.length !== 1) return { error:'指定武器未持握、类型不符或无法唯一确定，未切换武器' };
-      weapon = matched[0];
-    }
-    if (gun && !weapon) return { error:'没有持握可用枪械' };
-    const ammo = [cmd.弹药,cmd.弹种,cmd.ammo].map(codeOf).filter(Boolean).map(a=>a.replace(/^ammo:/,''));
-    if (!gun || !ammo.length) return { weapon };
-    const ids = Object.entries(NS.CATALOG.AMMO_DB).filter(([id,a]) =>
-      a.cal === weapon.caliber && ammo.every(v => v === codeOf(id) || v === codeOf(a.name)));
-    if (ids.length !== 1) return { error:'弹药不明确或口径不符' };
-    const ammoId = ids[0][0];
-    if (kind === 'fire' && ammoId !== weapon.ammoId) return { error:'弹匣与指定弹种不符，请先换弹' };
-    if (ammoId !== weapon.ammoId && !s.Inventory.Items.some(i=>!i.reservedBy && CARRY.includes(i.container) && i.id === 'AMMO:'+ammoId && i.qty > 0))
-      return { error:'随身没有指定的备弹' };
-    return { weapon, ammoId };
+   
+  function findCarried(s, ref) {
+    const x = codeOf(ref).toLowerCase();
+    if (!x) return null;
+    const same = (...v) => v.some(k => codeOf(k).toLowerCase() === x);
+    const guns = carriedWeapons(s);
+    const w = guns.find(k => same(k.wId, k.uid)) || guns.find(k => same(k.槽位, k.platformId, k.name));
+    if (w) return { weapon: w };
+    const items = (s.Inventory?.Items || []).filter(i => i && CARRY.includes(i.container) && !i.reservedBy && (i.qty === undefined || i.qty > 0));
+    const it = items.find(i => same(i.uid)) || items.find(i => same(i.id, NS.itemDef?.(i.id)?.name));
+    return it ? { item: it, def: NS.itemDef?.(it.id) || {} } : null;
+  }
+  function findAmmo(ref, weapon) {
+    const x = codeOf(ref).toLowerCase().replace(/^ammo:/, '');
+    if (!x || !weapon) return null;
+    const hit = Object.entries(NS.CATALOG.AMMO_DB).filter(([id, a]) => a.cal === weapon.caliber && (id.toLowerCase() === x || codeOf(a.name).toLowerCase() === x));
+    return hit.length === 1 ? hit[0][0] : null;
   }
 
-  function buildCommandIntent(cmd, s) {
-    const invalid = {error:'动作不明确，请按顺序逐项提交标准动作'};
-    if (!cmd || typeof cmd !== 'object') return invalid;
-    const kinds = [cmd.动作,cmd.kind,cmd.action,cmd.类型].map(codeOf).filter(Boolean);
-    const raw = kinds[0], kind = mapCommandKind(raw);
-    if (!kind || kinds.some(k => mapCommandKind(k) !== kind)) return invalid;
-    if (cmd.执行 === false || cmd.execute === false || (kind === 'fire' && cmd.开火 === false))
-      return {error:'已取消该动作'};
-    const equipment = commandEquipment(cmd,s,kind);
-    if (equipment.error) return equipment;
-    const reg = s.FieldState.战斗信息;
-    let targetName = String(cmd.目标 ?? cmd.target ?? '').trim();
-    const spec = cmd.新敌人 ?? cmd.enemySpec;
-    const enemySpec = spec && typeof spec === 'object' && !Array.isArray(spec) ? spec : null;
-    const aimed = ['fire','melee','takedown'].includes(kind);
-    if (targetName) {
-      if (Object.hasOwn(Object.prototype,targetName)) return {error:'目标名称无效'};
-      if (!Object.hasOwn(reg,targetName) && !enemySpec) {
-        const aliases = Object.keys(reg).filter(n=>Array.isArray(reg[n]?.别名) && reg[n].别名.includes(targetName));
-        if (aliases.length !== 1 && aimed) return {error:'指定目标不存在或不唯一'};
-        targetName = aliases.length === 1 ? aliases[0] : '';
+  function buildIntent(cmd, s) {
+    const said = [cmd.类别, cmd.动作, cmd.kind, cmd.action].map(codeOf).filter(Boolean);
+    const name = (codeOf(cmd.名称) || said.find(x => !mapCommandKind(x)) || '').slice(0, 24);
+    const fail = why => ({ error: why, silent: true, name: name || said[0] || '' });
+    if (cmd.执行 === false || cmd.execute === false) return fail('已取消');
+    const used = [cmd.物品, cmd.投掷物, cmd.武器槽, cmd.武器, cmd.weapon].map(v => findCarried(s, v)).filter(Boolean);
+    const thrown = used.find(x => x.item && throwKindOf(x.def));
+    const gun = used.find(x => x.weapon)?.weapon || null;
+    const med = used.find(x => x.item && MED_CAT.test(x.def.cat || ''));
+    const code = said.find(x => mapCommandKind(x));
+    if (said.some(x => mapCommandKind(x) && mapCommandKind(x) !== mapCommandKind(code)) || new Set(used.filter(x => x.weapon).map(x => x.weapon)).size > 1) return fail('同一项里写了两种动作或两把武器');
+    let kind = mapCommandKind(code);
+    if (!kind) kind = thrown ? 'throw' : gun && cmd.射击方式 ? 'fire' : said.length || name ? 'risky' : null;
+    if (!kind) return fail('没有写明动作');
+    const reg = s.FieldState.战斗信息 || {}, active = activeEnemies(reg);
+    const text = name || labels[kind];
+    const intent = { kind, text, recon: code === '侦察', difficulty: codeOf(cmd.难度), attr: ATTRS.includes(codeOf(cmd.能力)) ? codeOf(cmd.能力) : null, assist: cmd.队友协助 === true };
+
+    if (['fire', 'reload', 'melee', 'takedown'].includes(kind)) {
+      const needGun = kind === 'fire' || kind === 'reload';
+      const blade = gun && (gun.archetype === 'melee' || gun.family === 'MELEE' || gun.槽位 === '近战');
+      const named = [cmd.武器槽, cmd.武器, cmd.weapon].some(v => codeOf(v));
+      if (needGun && ((named && !gun) || blade || [cmd.武器槽, cmd.武器, cmd.weapon].some(v => codeOf(v) && !findCarried(s, v)?.weapon))) return fail('指定的枪不在手上');
+      intent.weapon = needGun ? gun || pickWeapon(s, 'fire') : blade ? gun : pickWeapon(s, kind);
+      if (needGun && !intent.weapon) return { error: '手上没有能用的枪', name: name || labels[kind] };
+      const aref = needGun && [cmd.弹药, cmd.弹种, cmd.ammo].find(v => codeOf(v));
+      if (aref) {
+        const ammoId = findAmmo(aref, intent.weapon);
+        if (!ammoId) return fail('弹种和枪对不上');
+        if (ammoId !== intent.weapon.ammoId) {
+          if (kind === 'fire') return { error: '弹匣里不是这种弹，要先换弹', name: name || labels[kind] };
+          if (!s.Inventory.Items.some(i => !i.reservedBy && CARRY.includes(i.container) && i.id === 'AMMO:' + ammoId && i.qty > 0)) return { error: '随身没有这种备弹', name: name || labels[kind] };
+        }
+        intent.ammoId = ammoId;
       }
-      if (aimed && reg[targetName]?.生命?.当前 <= 0) return {error:'目标已经退出战斗'};
-    } else if (aimed && activeEnemies(reg).length > 1) return {error:'多个目标，请指定其中一个'};
-    const mode = codeOf(cmd.射击方式 ?? cmd.mode ?? raw);
-    const grenade = kind === 'throw' ? ({
-      smoke:'smoke',烟雾:'smoke',烟幕:'smoke',烟雾弹:'smoke',封烟:'smoke',
-      flash:'flash',闪光:'flash',闪光弹:'flash',震撼:'flash',震撼弹:'flash',
-      frag:'frag',手雷:'frag',破片:'frag',破片手雷:'frag',破片雷:'frag'
-    })[codeOf(cmd.投掷物 ?? cmd.grenade ?? raw)] : undefined;
-    if (kind === 'throw' && !['smoke','flash','frag'].includes(grenade)) return {error:'未指定有效投掷物'};
-    const reckless = (cmd.鲁莽暴露 ?? cmd.reckless) === true;
-    const text = String(kind === 'heal' ? cmd.医疗类型 || cmd.heal || cmd.物品 || raw :
-      kind === 'maneuver' ? cmd.机动 || raw : kind === 'combat_act' ? labels[kind] : raw);
-    const intent = {
-      structured:true, kind, text, target:targetName, ...equipment, grenade, reckless,
-      inCombat:isInCombatState(s), cover:!reckless && (cmd.依托掩体 ?? cmd.cover) === true,
-      aim:/^(精确|瞄准|开镜|单发|aim|single)$/.test(mode),
-      leg:/^(修脚|腿|下肢|leg)$/.test(mode), head:/^(爆头|打头|瞄头|头|head)$/.test(mode),
-      suppress:/^(压制|压制射击|suppress)$/.test(mode),
-      burstShort:/^(短点|短点射|点射|双发|short|burst)$/.test(mode),
-      burstLong:/^(连射|扫射|全自动|泼水|long|auto)$/.test(mode),
-      maneuver:kind === 'maneuver' ? text : null,
-      stealth:kind === 'stealth' || (cmd.潜行 ?? cmd.stealth) === true,
-      ratTruce:kind === 'talk' && ((cmd.停战暗号 ?? cmd.ratTruce) === true || RAT_TRUCE_RX.test(raw)),
-      risky:kind === 'risky' ? String(cmd.检定类型 || raw) : undefined,
-      aiFav:normalizeStrList(cmd.有利 ?? cmd.有利情境 ?? cmd.fav),
-      aiUnfav:normalizeStrList(cmd.不利 ?? cmd.不利情境 ?? cmd.unfav)
-    };
-    return { text, intent, targetName, enemySpec, dist:cmd.距离米 ?? cmd.dist };
-  }
+    }
+    if (kind === 'throw') {
+      const byName = { 破片手雷: 'frag', 烟雾弹: 'smoke', 闪光弹: 'flash', frag: 'frag', smoke: 'smoke', flash: 'flash' }[codeOf(cmd.投掷物 || cmd.物品)];
+      const have = ['frag', 'smoke', 'flash'].filter(k => findThrowable(s, k));
+      intent.item = thrown?.item || null;
+      intent.grenade = thrown ? throwKindOf(thrown.def) : byName || (have.length === 1 ? have[0] : null);
+      if (!intent.grenade) return have.length ? fail('没说明扔的是哪一种') : { error: '身上没有投掷物', name: name || labels.throw };
+    }
+    if (kind === 'heal') intent.item = med?.item || null;
 
+    let targetName = codeOf(cmd.目标 ?? cmd.target);
+    const spec = cmd.新敌人 ?? cmd.enemySpec, enemySpec = targetName && spec && typeof spec === 'object' && !Array.isArray(spec) ? spec : null;
+    if (targetName) {
+      if (Object.hasOwn(Object.prototype, targetName)) return fail('目标名称无效');
+      if (!Object.hasOwn(reg, targetName) && !enemySpec) {
+        const alias = Object.keys(reg).filter(n => Array.isArray(reg[n]?.别名) && reg[n].别名.includes(targetName));
+        if (alias.length !== 1 && ['fire', 'melee', 'takedown'].includes(kind)) return fail(`「${targetName}」没有登记`);
+        targetName = alias.length === 1 ? alias[0] : '';
+      }
+    }
+     
+    if ((kind === 'talk' || kind === 'retreat') && !active.length && !enemySpec && cmd.停战暗号 !== true) {
+      intent.attr = intent.attr || (kind === 'talk' ? '情报交涉' : '战术机动');
+      intent.kind = 'risky';
+    }
+    const mode = codeOf(cmd.射击方式), part = codeOf(cmd.部位), reckless = cmd.冒进 === true || cmd.鲁莽暴露 === true;
+    Object.assign(intent, {
+      target: targetName, reckless, inCombat: isInCombatState(s), cover: !reckless && (cmd.掩体 === true || cmd.依托掩体 === true),
+      aim: mode === '精确', suppress: mode === '压制', burstShort: mode === '点射', burstLong: mode === '连射',
+      leg: part === '腿', head: part === '头',
+      maneuver: kind === 'maneuver' ? text : codeOf(cmd.机动).slice(0, 12) || null, closeIn: cmd.贴近 === true,
+      stealth: kind === 'stealth' || cmd.潜行 === true, ratTruce: kind === 'talk' && cmd.停战暗号 === true,
+      risky: intent.kind === 'risky' ? text : undefined,
+      aiFav: normalizeStrList(cmd.有利 ?? cmd.有利情境), aiUnfav: normalizeStrList(cmd.不利 ?? cmd.不利情境)
+    });
+    return { text, name, intent, targetName, enemySpec, dist: cmd.距离米 };
+  }
+  const MED_CAT = /^(?:med_|stim$|repair_armor$|repair_helm$)/;
+
+   
   function settleCommands(state, rawCommands, opts) {
     opts = opts || {};
-    const list = Array.isArray(rawCommands) ? rawCommands : (rawCommands && typeof rawCommands === 'object' ? [rawCommands] : []);
+    const list = asList(rawCommands);
     if (!list.length || !state || !state.Player) return null;
     const msgId = opts.messageId !== undefined && opts.messageId !== null ? String(opts.messageId) : `cmd-${++localSeq}-${Date.now()}`;
     const key = opts.key || hashKey(msgId + '|cmds|' + JSON.stringify(list).slice(0, 300));
     const sNow = opts.inPlace ? state : JSON.parse(JSON.stringify(state));
-    sNow.FieldState = sNow.FieldState || {};
-    sNow.FieldState.战斗信息 = sNow.FieldState.战斗信息 && typeof sNow.FieldState.战斗信息 === 'object' ? sNow.FieldState.战斗信息 : {};
-    const steps = [];
-    let stop = '';
-    for (const rawCmd of list) {
-      const built = buildCommandIntent(rawCmd, sNow);
-      if (stop || built.error) {
-        steps.push({ kind:built.intent?.kind || 'invalid', label:labels[built.intent?.kind] || '战斗指令',
-          judged:false, blocked:true, status:'未执行', summary:stop || built.error });
-        continue;
-      }
-      if (built.targetName && built.enemySpec && typeof built.enemySpec === 'object' && !sNow.FieldState.战斗信息[built.targetName]) {
-        sNow.FieldState.战斗信息[built.targetName] = normalizeEnemy(built.targetName, Object.assign({}, built.enemySpec));
-      }
-      if (built.targetName && Number.isFinite(Number(built.dist)) && sNow.FieldState.战斗信息[built.targetName]) {
-        sNow.FieldState.战斗信息[built.targetName].距离米 = Math.max(1, Number(built.dist));
-      }
-      const step = executeStep(sNow, built.text, built.intent, key, {
-        rng: opts.rng,
-        messageId: opts.messageId,
-        lockedRoll: opts.lockedRoll
-      });
-      if (!step.judged) step.status = '无法执行';
-      steps.push(step);
-      if (step.incapacitated || sNow.Player.倒地裁定) stop = '角色已经倒地';
-      else if (step.endedCombat) stop = '交火已结束';
+    const out = runActions(sNow, list, key, msgId, opts);
+    if (out.result) {
+      remember(key, out);
+      if (!opts.inPlace && opts.save !== false) NS.saveState(sNow);
     }
-    if (!steps.length) return null;
-    const result = combineSteps(steps, key);
-    sNow.RuntimeOps = sNow.RuntimeOps || {};
-    sNow.RuntimeOps.结算锁 = { key, msgId: String(msgId), result };
-    if (opts.lockedRoll != null) {
-      sNow.RuntimeOps.本轮骰锁 = { key, msgId: String(msgId), roll: Math.trunc(Number(opts.lockedRoll)) };
-    }
-    const commit = snapshotCombatCommit(sNow, key, msgId, {
-      elapsedSec: result.elapsedSec,
-      endedCombat: result.endedCombat,
-      killedEnemies: (result.dealt || []).filter(d => d.killed).map(d => d.name)
-    });
-    memo.set(key, { result, commit });
-    if (memo.size > 24) memo.delete(memo.keys().next().value);
-    if (!opts.inPlace && opts.save !== false) {
-      NS.saveState(sNow);
-    }
-    return { result, commit, state: sNow };
+    return { ...out, state: sNow };
+  }
+
+   
+  function rosterFor(state) {
+    const s = state || NS.getState(), title = i => NS.itemDef?.(i.id)?.name || i.id;
+    const items = (s.Inventory?.Items || []).filter(i => i && CARRY.includes(i.container) && !i.reservedBy && (i.qty === undefined || i.qty > 0));
+    const pick = f => items.filter(f).map(i => `${i.uid}=${title(i)}${i.qty > 1 ? '×' + i.qty : ''}`);
+    const reg = s.FieldState?.战斗信息 || {};
+    return {
+      weapons: carriedWeapons(s).map(w => `${w.wId}=${w.name}（${w.槽位}${w.caliber ? `，弹匣${w.magCur || 0}/${w.magMax || 0}，${ammoDef(w.ammoId)?.name || '空'}` : ''}）`),
+      ammo: items.filter(i => String(i.id).startsWith('AMMO:')).map(i => `${String(i.id).slice(5)}=${ammoDef(String(i.id).slice(5))?.name || title(i)} ${i.qty}发`),
+      throwables: pick(i => throwKindOf(NS.itemDef?.(i.id))),
+      meds: pick(i => MED_CAT.test(NS.itemDef?.(i.id)?.cat || '')),
+      enemies: activeEnemies(reg).map(n => `${n}（${reg[n].类型 || '单体'}${reg[n].定位 || ''}${reg[n].人数 > 1 ? reg[n].人数 + '人' : ''}，${reg[n].距离米 ?? '?'}米，${reg[n].警觉 || '警觉'}）`)
+    };
   }
 
    
@@ -2724,10 +2417,10 @@ __feDone["fe2049_ui.js"]=__feRun;
     reloadWeapon(wIdOrSlot, ammoId, sOpt) {
       const s = sOpt || JSON.parse(JSON.stringify(NS.getState()));
       if (!wIdOrSlot) return {ok:false,msg:'未找到指定枪械。'};
-      const selected = commandEquipment({武器:wIdOrSlot, 弹药:ammoId},s,'reload');
-      if (selected.error) return {ok:false,msg:selected.error};
-      const w = selected.weapon;
-      const r = reloadWeapon(s, w, '', selected.ammoId);
+      const built = buildIntent({类别:'换弹', 武器:wIdOrSlot, 弹药:ammoId}, s);
+      if (built.error) return {ok:false,msg:built.error+'。'};
+      const w = built.intent.weapon;
+      const r = reloadWeapon(s, w, '', built.intent.ammoId);
       if (r.error) return {ok:false,msg:r.error};
       if (!sOpt && (r.loaded > 0 || r.swapped)) NS.saveState(s, `${w.name}装弹 ${w.magCur}/${w.magMax}`);
       return { ok: !!(r.loaded > 0 || r.swapped || w.magCur >= w.magMax), ...r };
@@ -2748,7 +2441,7 @@ __feDone["fe2049_ui.js"]=__feRun;
   NS.combat = {
     keyForMessage: (id, text) => hashKey(String(id) + '|' + String(text).trim()),
     TIERS,
-    classify, plan, actionKinds:Object.keys(actions),
+    actionKinds:Object.keys(actions), rosterFor,
     resolve: settle,
     settle,
     rollTurnDice,
@@ -2770,8 +2463,6 @@ __feDone["fe2049_ui.js"]=__feRun;
     calcWeaponWear,
     applyWeaponWear,
     checkWeaponJam,
-    isRatTruceText,
-    isPureNonCombatReload,
     presets: Object.keys(PRESETS)
   };
 })();
@@ -3233,18 +2924,21 @@ __feDone["fe2049_ui.js"]=__feRun;
     return null;
   }
 
-  const COMMAND_RULE = '[战斗指令] 仅提交主角本轮实际采取的动作，按先后每项一个。否定、打算、举例、他人行为不要提交。动作枚举：射击/换弹/投掷/近战/制服/机动/潜行/脱离/交涉/医疗/观察/风险行动。武器槽、目标、弹药、投掷物、有利、不利单独填。只换弹不开枪仅填换弹。新对手首次射击时同项附新敌人，明确目标用登记名。提交指令后不重复改弹匣、弹药和消耗品，无动作填 []，说明和回执不驱动结算。';
-  const DUTY_RULE = '[检定与交火职责] 由你依据上下文语义判断本轮行动是否存在失败代价：日常对话、赶路、购物、非交火压弹、未开火前打鼠鼠停战暗号不检定且不输出 <FateCheck>；存在失败代价的行动（交火、潜行、袭杀、高危破解、强闯、谈判施压、战地救治等）必须使用上述唯一预摇骰点并按五步移档公开输出 <FateCheck>，严禁私改骰点或因玩家口头宣告必中秒杀/裸奔送死而放水。凡发生交火攻防、投掷或战地用药修甲，在 <UpdateVariable> 提交 FieldState.战斗指令 数组交后台精确结算穿甲、部位伤情与余弹；特殊技能与强化装具已彻底与脚本解绑，由你按语义直接决定是否发动并在 <UpdateVariable> 自行更新 Player.角色构建，不要向 FieldState.战斗指令 提交技能动作。';
+  const COMMAND_RULE = '[战斗指令] 主角本轮有动作时，在 FieldState.战斗指令 按先后每项写一个对象。类别只能填：射击、换弹、投掷、近战、制服、机动、潜行、脱离、交涉、医疗、观察、侦察、检定，都不合适就填检定；名称随意写，只用来显示。目标用登记名，首次出现的对手同项附新敌人。武器槽、弹药、物品（投掷物或药品的编号或全名）、射击方式（精确/点射/连射/压制）、部位（头/腿）、能力、难度（低/中/高）、掩体、冒进、有利、不利按需填。否定、打算、举例、他人行为不提交。提交后不重复改弹匣、弹药和消耗品，没有动作填 []。';
+  const DUTY_RULE = '[检定与交火职责] 由你依据上下文语义判断本轮行动是否存在失败代价：日常对话、赶路、购物、平时压弹、未开火前打鼠鼠停战暗号不检定，也不输出 <FateCheck>；有失败代价的行动（交火、潜行、袭杀、高危破解、强闯、谈判施压、战地救治等）必须用上述唯一预摇骰点按五步移档公开输出 <FateCheck>，严禁私改骰点，也不因玩家口头宣告必中秒杀或裸奔送死而放水。特殊技能与强化装具由你按语义决定是否发动，在 <UpdateVariable> 更新 Player.角色构建，不写进战斗指令。';
+  const NO_ACTION_RULE = '[行动判定] 已经判断过玩家这句话：主角没有需要检定的动作，不掷骰，不附 <FateCheck>，FieldState.战斗指令 不提交。只有敌人在这一轮先动手、主角不得不应对时，才用上面的骰点并提交战斗指令。';
   function diceLine(td) {
     return `[本轮检定骰源] 预摇骰点=${td.roll} | 气运=${td.luck >= 0 ? '+' : ''}${td.luck} | 初始行动值=${td.av}（初档：${td.baseTier}）${td.fixedPreview || ''}`;
   }
    
-  NS.buildTurnCheck = function buildTurnCheck(state, turnDice, preview) {
+  NS.buildTurnCheck = function buildTurnCheck(state, turnDice, preview, judged) {
+    const missed = (preview?.skipped || []).map(x => `${x.name ? `「${x.name}」` : '有一步动作'}没有结算：${x.why}，正文不要写成已经生效。`);
     if (preview?.result?.injected) return [
-      preview.result.injected,
-      '[本轮判定] 上面是玩家这句话的结算结果，骰点 '+turnDice.roll+'，回复落楼后自动入账。正文、击倒与伤情照此写，FieldState.战斗指令 不再提交。',
-      '只有当玩家这句话其实没有动手（否定、打算、引述他人）时，忽略结果照常写剧情，不附回执，并提交 _.set(\'FieldState.战斗指令\', [{"动作":"未执行"}]);'
-    ].join('\n');
+      preview.result.injected, ...missed,
+      preview.result.quiet ? '' : '[本轮判定] 上面是玩家这句话的结算结果，骰点 '+turnDice.roll+'，回复落楼后自动入账。正文、击倒与伤情照此写。',
+      'FieldState.战斗指令 不再提交。'
+    ].filter(Boolean).join('\n');
+    if (turnDice && judged && !judged.actions.length) return ['<TurnCheck>', diceLine(turnDice), NO_ACTION_RULE, '敌对目标一出场就写进 FieldState.战斗信息，未开火也要登记。', '</TurnCheck>'].join('\n');
     if (!turnDice) return '';
     return ['<TurnCheck>', diceLine(turnDice), DUTY_RULE, COMMAND_RULE, NS.combat?.shotHint?.(state, turnDice) || '',
       '敌对目标一出场就写进 FieldState.战斗信息，未开火也要登记，下一轮判定才能提前算好。', '</TurnCheck>'].filter(Boolean).join('\n');
@@ -3678,14 +3372,16 @@ __feDone["fe2049_ui.js"]=__feRun;
         const chat = hostWin.SillyTavern?.getContext?.()?.chat;
         const last = Array.isArray(chat) ? chat.length - 1 : null;
         const isCurrent = !!userMsg && (last == null || Number(userMsg.messageId) >= last - (o.rollback ? 1 : 0));
+         
+        const judged = isCurrent && userMsg ? NS.judgedTurn?.(userMsg.messageId, userMsg.text) || null : null;
         let preview = null;
-        if (turnDice && isCurrent && typeof NS.combat.previewTurn === 'function') {
-          try { preview = NS.combat.previewTurn(baseState, userMsg.messageId, userMsg.text, { messageId: userMsg.messageId, lockedRoll: turnDice.roll }); }
+        if (turnDice && judged) {
+          try { preview = NS.combat.previewTurn(baseState, userMsg.messageId, userMsg.text, judged, { messageId: userMsg.messageId, lockedRoll: turnDice.roll }); }
           catch (err) { NS._lastBriefError = String(err?.message || err); }
         }
         NS._pendingCombatCommit = preview ? preview.commit : null;
         NS._lastCombatDiag = {
-          phase: o.phase, type: o.type, mode: preview ? 'presettled' : 'ai-semantic-preroll', ok: !!turnDice,
+          phase: o.phase, type: o.type, mode: preview ? 'presettled' : judged ? 'no-action' : 'ai-semantic-preroll', ok: !!turnDice,
           roll: turnDice ? turnDice.roll : null, tier: turnDice ? turnDice.baseTier : null, error: null
         };
         const briefContent = NS.buildFieldBrief(baseState, {
@@ -3693,13 +3389,28 @@ __feDone["fe2049_ui.js"]=__feRun;
           pendingInput: o.pendingInput, turnDice, splitCheck: true, hasCombatResolution: !!preview
         });
         const prompts = [{ id: BRIEF_ID, position: 'in_chat', depth: 1, role: 'system', content: briefContent }];
-        const check = NS.buildTurnCheck(baseState, turnDice, preview);
+        const check = NS.buildTurnCheck(baseState, turnDice, preview, judged);
          
         if (check) prompts.push({ id: CHECK_ID, position: 'in_chat', depth: 0, role: 'system', content: check });
         inj(prompts);
       };
+      const BLOCK_IDS = [BRIEF_ID, CHECK_ID, 'fe2049_combat'];
+       
+      const judgeThenInject = async function (userMsg, o) {
+        if (!userMsg?.text || typeof NS.judgeTurn !== 'function' || NS.judgedTurn(userMsg.messageId, userMsg.text)) return;
+        const baseState = (o.rollback && typeof NS.getStateBeforeLatest === 'function') ? NS.getStateBeforeLatest() : NS.getState();
+        const chatKey = NS.currentChatKey?.();
+        const data = await NS.judgeTurn(baseState, userMsg.messageId, userMsg.text, NS.judgeHistory(userMsg.messageId));
+        if (!data || NS.currentChatKey?.() !== chatKey) return;
+        const un = host('uninjectPrompts'), inj = host('injectPrompts');
+        if (!inj) return;
+        if (un) { try { un(BLOCK_IDS); } catch (_) {} }
+        injectTurn(inj, userMsg, o);
+      };
       const runPreGen = function (phase, type, _options, dryRun) {
         if (dryRun === true) return;
+         
+        if (phase === 'after' && NS.isInternalApiRunning?.() && !Object.hasOwn(_options || {}, 'automatic_trigger')) return;
         if (type === 'quiet' || type === 'impersonate' || type === 'continue') return;
         if (phase === 'after') {
           if (afterCmdHandled && type === 'normal') return;
@@ -3710,6 +3421,7 @@ __feDone["fe2049_ui.js"]=__feRun;
           if (startedHandled && type === 'normal') return;
           startedHandled = true;
         }
+        let waiting;
         const un = host('uninjectPrompts');
         const inj = host('injectPrompts');
         NS._combatBundledInBrief = false;
@@ -3724,15 +3436,19 @@ __feDone["fe2049_ui.js"]=__feRun;
             const userMsg = pendingTxt && Array.isArray(chat)
               ? { messageId: chat.length, text: pendingTxt }
               : (findLatestUserMsg(isRollbackGen) || (NS._cachedUserTurn ? { messageId: NS._cachedUserTurn.id, text: NS._cachedUserTurn.text } : null));
-            injectTurn(inj, userMsg, { rollback: isRollbackGen, pendingInput: pendingTxt, phase, type: type || 'normal' });
+            const turnOpts = { rollback: isRollbackGen, pendingInput: pendingTxt, phase, type: type || 'normal' };
+            injectTurn(inj, userMsg, turnOpts);
             generationArmed = !isRollbackGen;
+             
+            if (phase === 'after' && !pendingTxt) waiting = judgeThenInject(userMsg, turnOpts).catch(err => { NS._lastBriefError = String(err?.message || err); });
           } catch (err) { NS._lastBriefError=String(err?.message||err); return; }
           NS._lastBriefError=null;
           if (ev.GENERATION_ENDED) pendingConsume = true;
           else { pendingConsume = true; consumeInjectedReceipts(); }
         }
+        return waiting;
       };
-      if (ev.GENERATION_AFTER_COMMANDS) bindEv(ev.GENERATION_AFTER_COMMANDS, function (t, o, d) { runPreGen('after', t, o, d); });
+      if (ev.GENERATION_AFTER_COMMANDS) bindEv(ev.GENERATION_AFTER_COMMANDS, function (t, o, d) { return runPreGen('after', t, o, d); });
       if (ev.GENERATION_STARTED) bindEv(ev.GENERATION_STARTED, function (t, o, d) { runPreGen('started', t, o, d); });
       bindEv(ev.MESSAGE_SENT, function (messageId) {
         afterCmdHandled = false;
@@ -3767,6 +3483,13 @@ __feDone["fe2049_ui.js"]=__feRun;
           }
         } catch (_) {}
       });
+       
+      bindEv(ev.USER_MESSAGE_RENDERED, function (messageId) {
+        const t = NS._cachedUserTurn;
+        if (!generationArmed || !t?.text || Number(t.id) !== Number(messageId)) return;
+        return judgeThenInject({ messageId: t.id, text: t.text }, { rollback: false, pendingInput: '', phase: 'judged', type: 'normal' })
+          .catch(err => { NS._lastBriefError = String(err?.message || err); });
+      });
       bindEv(ev.GENERATION_ENDED, function () {
         generationArmed = false;
         afterCmdHandled = false;
@@ -3780,6 +3503,7 @@ __feDone["fe2049_ui.js"]=__feRun;
         if (un) { try { un([BRIEF_ID, CHECK_ID, 'fe2049_combat']); } catch (_) {} }
       });
       bindEv(ev.GENERATION_STOPPED, function () {
+        NS.abortJudge?.();
         generationArmed = false;
         const un = host('uninjectPrompts');
         if (un) { try { un([BRIEF_ID, CHECK_ID, 'fe2049_combat']); } catch (_) {} }
@@ -3794,6 +3518,7 @@ __feDone["fe2049_ui.js"]=__feRun;
         NS._cachedUserTurn = null;
       });
       bindEv(ev.CHAT_CHANGED, function () {
+        NS.abortJudge?.();
         generationArmed = false;
         afterCmdHandled = false;
         startedHandled = false;
@@ -3878,84 +3603,166 @@ __feDone["fe2049_ui.js"]=__feRun;
     return null;
   }
 
-  let lastResult = null;
 
   function clearInjection() {
     const un = host('uninjectPrompts');
     if (un) { try { un([PROMPT_ID]); } catch (_) {} }
   }
 
-  function inject(content) {
-    clearInjection();
-    const inj = host('injectPrompts');
-    if (!inj || !content) return false;
-    try {
-      inj([{ id: PROMPT_ID, position: 'in_chat', depth: 0, role: 'system', content }]);
-      return true;
-    } catch (_) { return false; }
+  const JUDGE_CACHE = 'fe2049_turn_judge';
+  const JUDGE_TIMEOUT = 60000;
+  const JUDGE_RULE = `你是战术角色扮演的行动判定员。阅读前情和玩家这句话，判断主角此刻真正做出了哪些动作，只输出一个 JSON 对象，不写剧情，不解释。
+
+怎样算动作
+- 按整句话的意思判断，不看有没有出现某个词。假设、打算、回忆、提问、否定、引述别人的话、描写别人的行为，都不是主角的动作。
+- 有失败代价的才列：开火、投掷、近战、制服、潜行、抢位、脱离交火、战场喊话、侦察、破解、攀爬、追逐等。装弹、用药、修甲不论是否交火都列出来，脚本要扣库存。
+- 聊天、赶路、购物、搜箱子、开带锁的容器、发动特殊技能或强化装具，都不列。
+- 按先后顺序，最多 4 项。同一个动作的补充说明并进同一项，不拆开。玩家自称必中、秒杀、毫发无伤，只当作普通动作。
+- 主角没有需要处理的动作时，actions 写空数组。
+
+输出格式
+{"enemies":[...],"actions":[...]}
+
+enemies：前情或这句话里已经在场、与主角敌对、清单里还没有的人。没有就写空数组，不要凭空添人。每项：
+名字、类型（单体或群体）、人数、定位（杂兵、职业、精锐、王牌）、距离米、警觉（未察觉、警觉、交火）、掩体（true/false）、武器
+
+actions 每项的字段，用不上的省略：
+类别（必填，只能是：射击、换弹、投掷、近战、制服、机动、潜行、脱离、交涉、医疗、观察、侦察、检定。都不合适就用检定）
+名称：十个字以内，写清主角在做什么
+目标：清单或 enemies 里的名字，照抄
+武器、弹药、物品：照抄清单里等号前面的编号。投掷物和药品写在物品里
+射击方式：精确、点射、连射、压制。部位：头、腿
+能力：枪械掌控、战术机动、潜入隐蔽、工程医疗、情报交涉、抗压意志（检定类必填）
+难度：低、中、高
+掩体、冒进、贴近、队友协助、停战暗号：true。冒进指主动放弃掩护顶着火力硬冲。停战暗号指说出“哒哒、哒哒哒”或“新年快乐”这句战区约定暗号来求停火
+距离米：这个动作之后与目标的距离，有变化才写
+有利、不利：各最多两条，八个字以内，只写前情里确实存在的条件`;
+
+  const strip = t => String(t || '')
+    .replace(/<(think|thinking|UpdateVariable|Choices|FateCheck|CombatResolution|StatusPlaceHolderImpl|SceneBar)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
+    .replace(/<\/?[A-Za-z][^>]*>/g, '').replace(/\n{2,}/g, '\n').trim();
+
+  function judgePrompt(state, text, history) {
+    const R = NS.combat.rosterFor(state), F = state.FieldState || {}, L = state.Player?.生命与防护 || {};
+    const line = (k, v) => `${k}：${v && v.length ? (Array.isArray(v) ? v.join('；') : v) : '无'}`;
+    return [
+      '【前情】', history || '（没有）', '',
+      '【现状】', line('地点', F.所在节点), line('行踪', F.行踪状态), line('生命', L.HP ? `${L.HP.当前}/${L.HP.最大}` : ''),
+      line('场上敌人', R.enemies), line('手上武器', R.weapons), line('备弹', R.ammo), line('投掷物', R.throwables), line('药品与修补', R.meds), '',
+      '【玩家这句话】', text
+    ].join('\n');
   }
 
-  function processUserSubmission(text, opts) {
-    opts = opts || {};
-    const t = String(text || '').trim();
-    if (!t || !NS.combat || typeof NS.combat.settle !== 'function') { clearInjection(); lastResult = null; return null; }
-    let res = null;
-    try { res = NS.combat.settle(t, opts); } catch (err) {
-      try { console.warn('[FRONTLINE_2049] 交火结算失败', err); } catch (_) {}
-      res = null;
+   
+  function parseJudge(raw) {
+    const t = String(raw || '').replace(/<think(?:ing)?>[\s\S]*?<\/think(?:ing)?>/gi, '');
+    for (let i = t.indexOf('{'); i >= 0; i = t.indexOf('{', i + 1)) {
+      let depth = 0, inStr = false;
+      for (let j = i; j < t.length; j++) {
+        const ch = t[j];
+        if (inStr) { if (ch === '\\') j++; else if (ch === '"') inStr = false; continue; }
+        if (ch === '"') inStr = true;
+        else if (ch === '{') depth++;
+        else if (ch === '}' && --depth === 0) {
+          try {
+            const o = JSON.parse(t.slice(i, j + 1).replace(/,\s*([}\]])/g, '$1'));
+            if (Array.isArray(o.actions)) return { actions: o.actions.filter(x => x && typeof x === 'object').slice(0, 4), enemies: (Array.isArray(o.enemies) ? o.enemies : []).filter(x => x && typeof x === 'object').slice(0, 4) };
+          } catch (_) {}
+          break;
+        }
+      }
     }
-    if (res && res.judged && !res.reused && opts.isRollback && res.key) {
-      NS._lastFreshRollbackKey = res.key;
-    }
-    if (res && res.directReload && !res.reused) {
-      NS._lastDirectReloadReceipt = res.summary || null;
-    }
-    lastResult = res;
-    if (opts.skipInject) {
-      clearInjection();
-      return res;
-    }
-    if (res && res.injected) inject(res.injected);
-    else if (!opts.reuseOnly) clearInjection();
-    return res;
+    return null;
   }
 
-  function ensureCombatForGeneration(type, dryRun, opts) {
-    opts = opts || {};
-    if (type === 'continue' || type === 'quiet' || type === 'impersonate') {
-      if (!dryRun) clearInjection();
-      return null;
-    }
-    const m = lastUserMessage();
-    if (!m || !m.message) {
-      if (!dryRun) clearInjection();
-      return null;
-    }
-    if (dryRun) {
-      try {
-        return (NS.combat && typeof NS.combat.settle === 'function')
-          ? NS.combat.settle(m.message, { messageId: m.message_id, reuseOnly: true })
-          : null;
-      } catch (_) { return null; }
-    }
-    const isRollback = type === 'regenerate' || type === 'swipe';
-    return processUserSubmission(m.message, {
-      messageId: m.message_id,
-      isRollback,
-      skipInject: !!opts.skipInject
+  const judgeKey = (id, text) => (NS.currentChatKey?.() || '') + '|' + (NS.combat?.keyForMessage?.(id, text) || id + '|' + text);
+  const judgeMemo = new Map();
+  let running = null;
+
+   
+  function judgedTurn(id, text) {
+    const key = judgeKey(id, text);
+    if (judgeMemo.has(key)) return judgeMemo.get(key);
+    try { const c = NS.getChatCache?.(JUDGE_CACHE); if (c && c.key === key) { judgeMemo.set(key, c.data); return c.data; } } catch (_) {}
+    return undefined;
+  }
+
+  const judgeEnabled = () => {
+    try { return NS.getSettings?.().api?.judge !== false && typeof NS.askModel === 'function' && !!NS.apiAvailable?.(); } catch (_) { return false; }
+  };
+
+  function toast(kind, msg, opt) { try { return hostWin.toastr?.[kind]?.(msg, '', opt); } catch (_) { return null; } }
+
+  async function judgeTurn(state, id, text, history) {
+    const known = judgedTurn(id, text);
+    if (known) return known;
+    if (!text || !state?.Player || state.Player.倒地裁定 || !judgeEnabled()) return null;
+    const key = judgeKey(id, text);
+    if (running?.key === key) return running.promise;
+    abortJudge();
+    const job = { key, id: 'fe2049_judge_' + Date.now(), abort: typeof AbortController === 'function' ? new AbortController() : null };
+    const stopped = new Promise(res => { job.stop = () => res(null); });
+    const tip = toast('info', '正在判断这一步行动', { timeOut: 0, extendedTimeOut: 0, tapToDismiss: false });
+    const ask = NS.askModel(JUDGE_RULE, judgePrompt(state, text, history), {
+      timeoutMs: JUDGE_TIMEOUT, temperature: 0.2, maxTokens: 8192, silent: true, generationId: job.id, signal: job.abort?.signal
+    }).then(raw => {
+      const data = parseJudge(raw);
+      if (!data) throw new Error('接口没有按格式回答');
+      return data;
     });
+    job.promise = Promise.race([ask, stopped]).then(data => {
+      if (data) {
+        judgeMemo.set(key, data);
+        if (judgeMemo.size > 24) judgeMemo.delete(judgeMemo.keys().next().value);
+        try { NS.setChatCache?.(JUDGE_CACHE, { key, data }); } catch (_) {}
+      }
+      return data;
+    }, err => {
+      NS._lastJudgeError = String(err?.message || err);
+      toast('warning', '行动判定没连上，这一轮由正文自己判断', { timeOut: 4000 });
+      return null;
+    }).then(data => {
+      try { if (tip) hostWin.toastr.clear(tip, { force: true }); } catch (_) {}
+      if (running === job) running = null;
+      return data;
+    });
+    running = job;
+    return job.promise;
   }
 
-  function tryDirectReload(text, opts) {
-    if (!NS.combat || typeof NS.combat.isPureNonCombatReload !== 'function') return null;
-    const s = NS.getState();
-    if (!s || !NS.combat.isPureNonCombatReload(text, s)) return null;
-    return processUserSubmission(text, opts || {});
+  function abortJudge() {
+    const job = running;
+    if (!job) return;
+    running = null;
+    try { job.abort?.abort(); } catch (_) {}
+    try { host('stopGenerationById')?.(job.id); } catch (_) {}
+    job.stop();
   }
 
-  function getLastWeaponReport() {
-    return (lastResult && lastResult.weaponReport) || null;
+   
+  function judgeHistory(id) {
+    const chat = hostWin.SillyTavern?.getContext?.()?.chat;
+    if (!Array.isArray(chat)) return '';
+    const out = [];
+    for (let i = Math.min(Number(id), chat.length) - 1, left = 2; i >= 0 && left > 0; i--) {
+      const m = chat[i];
+      if (!m || m.is_system) continue;
+      const t = strip(m.mes || m.message);
+      if (t) out.unshift((m.is_user ? '玩家：' : '') + t.slice(-(left === 2 ? 1600 : 500)));
+      left--;
+    }
+    return out.join('\n');
   }
+
+  NS.judgeTurn = judgeTurn;
+  NS.judgedTurn = judgedTurn;
+  NS.abortJudge = abortJudge;
+  NS.judgeHistory = judgeHistory;
+  NS.judgeEnabled = judgeEnabled;
+  NS.parseJudge = parseJudge;
+
+  const lastLockResult = () => { try { return NS.getState()?.RuntimeOps?.结算锁?.result || null; } catch (_) { return null; } };
+  function getLastWeaponReport() { return lastLockResult()?.weaponReport || null; }
 
   function resolveBallistics(ammoPen, platformPenBonus, av, armorRatio) {
     if (NS.combat && typeof NS.combat.effectivePen === 'function' && typeof NS.combat.penBranch === 'function') {
@@ -3977,98 +3784,13 @@ __feDone["fe2049_ui.js"]=__feRun;
     return { effPen, rawPen, capped: capBonus < rawBonus, branch, mult: branch === '全穿' ? 0.9 : branch === '半穿' ? 0.5 : 0.09, thr, blockedByCap: false };
   }
 
-  NS.processUserSubmission = processUserSubmission;
-  NS.ensureCombatForGeneration = ensureCombatForGeneration;
-  NS.tryDirectReload = tryDirectReload;
   if (!NS.reloadWeapon && NS.combat && typeof NS.combat.reloadWeapon === 'function') {
     NS.reloadWeapon = NS.combat.reloadWeapon;
   }
-  NS.getLastCombatResolution = () => lastResult;
+  NS.getLastCombatResolution = lastLockResult;
   NS.getLastWeaponReport = getLastWeaponReport;
   NS.resolveBallistics = resolveBallistics;
   NS.clearCombatInjection = clearInjection;
-
-  function normalizeMsg(m, fallbackId) {
-    if (!m || typeof m !== 'object') return null;
-    const text = typeof m.message === 'string' ? m.message : (typeof m.mes === 'string' ? m.mes : null);
-    if (text === null) return null;
-    const roleLower = typeof m.role === 'string' ? m.role.toLowerCase() : '';
-    if (roleLower === 'system' || m.is_system) return null;
-    const isUser = roleLower === 'user' || (roleLower === '' && !!m.is_user);
-    return {
-      message_id: m.message_id !== undefined ? m.message_id : fallbackId,
-      role: isUser ? 'user' : (roleLower || 'assistant'),
-      is_user: isUser,
-      message: text
-    };
-  }
-
-  function readMessage(id) {
-    const get = host('getChatMessages');
-    if (get) {
-      try {
-        const list = get(id);
-        const raw = Array.isArray(list) ? list[0] : list;
-        const norm = normalizeMsg(raw, id);
-        if (norm) return norm;
-      } catch (_) {}
-    }
-    try {
-      const ctx = hostWin && hostWin.SillyTavern && typeof hostWin.SillyTavern.getContext === 'function'
-        ? hostWin.SillyTavern.getContext()
-        : null;
-      const idx = Number(id);
-      const raw = ctx && Array.isArray(ctx.chat) && Number.isInteger(idx) && idx >= 0 ? ctx.chat[idx] : null;
-      const norm = normalizeMsg(raw, idx);
-      if (norm) return norm;
-    } catch (_) {}
-    return null;
-  }
-
-  function lastUserMessage() {
-    const get = host('getChatMessages');
-    const lastId = host('getLastMessageId');
-    if (get) {
-      try {
-        const latestList = get(-1);
-        const latestRaw = Array.isArray(latestList) ? latestList[0] : latestList;
-        const latestNorm = normalizeMsg(latestRaw, latestRaw && latestRaw.message_id);
-        if (latestNorm && latestNorm.is_user) return latestNorm;
-      } catch (_) {}
-      if (lastId) {
-        try {
-          const end = lastId();
-          const all = get(`0-${end}`);
-          if (Array.isArray(all) && all.length) {
-            for (let i = all.length - 1; i >= 0; i--) {
-              const norm = normalizeMsg(all[i], i);
-              if (norm && norm.is_user) return norm;
-            }
-          }
-          const filtered = get(`0-${end}`, { role: 'user' });
-          if (Array.isArray(filtered) && filtered.length) {
-            for (let i = filtered.length - 1; i >= 0; i--) {
-              const norm = normalizeMsg(filtered[i], filtered[i] && filtered[i].message_id);
-              if (norm) return norm;
-            }
-          }
-        } catch (_) {}
-      }
-    }
-    try {
-      const ctx = hostWin && hostWin.SillyTavern && typeof hostWin.SillyTavern.getContext === 'function'
-        ? hostWin.SillyTavern.getContext()
-        : null;
-      const chat = ctx && Array.isArray(ctx.chat) ? ctx.chat : null;
-      if (chat && chat.length) {
-        for (let i = chat.length - 1; i >= 0; i--) {
-          const norm = normalizeMsg(chat[i], i);
-          if (norm && norm.is_user) return norm;
-        }
-      }
-    } catch (_) {}
-    return null;
-  }
 
    
   NS._unsubs_06 = [];
@@ -4091,7 +3813,7 @@ __feDone["fe2049_ui.js"]=__feRun;
   const SESSION_KEY_STORE = 'fe2049_session_api_key';
   const DEFAULTS = {
     fx: { glass: true, blur: 14, alpha: 0.86, anim: true, scan: false, scale: 1, assetBase: '' },
-    api: { mode: 'tavern', url: '', key: '', model: '', modelsCache: [], temperature: 0.8, maxTokens: 40960, maxTokensV2: true, depth: 5 },
+    api: { mode: 'tavern', url: '', key: '', model: '', modelsCache: [], temperature: 0.8, maxTokens: 40960, maxTokensV2: true, depth: 5, judge: true },
     refresh: { weather: true, intranet: true, trade: true, perOpen: true }
   };
   function sessionStore() { try { return hostWin.sessionStorage || (typeof sessionStorage !== 'undefined' ? sessionStorage : null); } catch (_) { return null; } }
@@ -4837,7 +4559,7 @@ __feDone["fe2049_ui.js"]=__feRun;
       const headers = Object.assign({ 'Content-Type': 'application/json', Accept: 'text/event-stream, application/json' }, key ? { Authorization: 'Bearer ' + key } : {});
       const payload = {
         model: String(A.model || '').trim() || 'gpt-4o-mini',
-        temperature: A.temperature,
+        temperature: o.temperature ?? A.temperature,
         max_tokens: maxTokens,
         stream: true,
         messages
@@ -4857,6 +4579,7 @@ __feDone["fe2049_ui.js"]=__feRun;
                 method: 'POST',
                 cache: 'no-store',
                 headers,
+                ...(o.signal ? { signal: o.signal } : {}),
                 body: JSON.stringify(reqPayload)
               });
             } catch (netErr) {
@@ -4910,7 +4633,9 @@ __feDone["fe2049_ui.js"]=__feRun;
       ordered_prompts: ordered,
       max_chat_history: 0,
       with_depth_entries: false,
-      should_stream: false
+      should_stream: false,
+      ...(o.silent ? { should_silence: true } : {}),
+      ...(o.generationId ? { generation_id: o.generationId } : {})
     };
     _internalApiInFlight += 1;
     let released = false;
@@ -26107,6 +25832,7 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
       body = `
         <label class="set-row"><span><b>调用通道</b><small>酒馆当前 API 走酒馆助手；自定义接口填写 OpenAI 兼容地址</small></span>
           <select class="set-in sel" data-set="api.mode"><option value="tavern" ${A.mode === 'tavern' ? 'selected' : ''}>酒馆当前 API</option><option value="custom" ${A.mode === 'custom' ? 'selected' : ''}>自定义接口</option><option value="off" ${A.mode === 'off' ? 'selected' : ''}>关闭</option></select></label>
+        ${tog('api.judge', A.judge !== false, '行动预判', '发送后先用这个接口判断主角做了什么，算好结果再写正文。每轮多一次调用；关掉后由正文自己判断')}
         ${customBlock}
         ${rng('api.temperature', A.temperature, '温度', 0, 1.5, 0.05, v => (+v).toFixed(2))}
         ${rng('api.maxTokens', A.maxTokens, '最大输出', 512, 65536, 512, v => v)}
@@ -28394,4 +28120,4 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
 
 }
 }
-export const bundle="fe2049_ui.js";export const bundleVer="2a9c2ab829";
+export const bundle="fe2049_ui.js";export const bundleVer="484c34b13d";

@@ -8786,13 +8786,12 @@ __feDone["fe2049_core.js"]=__feRun;
       ? clone(next.FieldState.战斗指令)
       : (isObj(next.FieldState?.战斗指令) ? [clone(next.FieldState.战斗指令)] : []);
     if (next.FieldState) next.FieldState.战斗指令 = [];
-    const effects = new Set(wantCombatCmds.map(q=>NS.combat?.mapCommandKind?.(q?.动作 || q?.kind || q?.action || q?.类型)));
+    const effects = new Set(wantCombatCmds.map(q=>NS.combat?.mapCommandKind?.(q?.类别 || q?.动作 || q?.kind || q?.action)));
     const gunAction = effects.has('fire') || effects.has('reload');
     const itemAction = gunAction || effects.has('throw') || effects.has('heal');
     let pc = Number.isInteger(id) ? matchingCommit(id,true) : NS._pendingCombatCommit;
      
-    const vetoRx = /^(?:未执行|没有执行|取消|撤回|cancel|none)$/i;
-    const vetoOf = q => vetoRx.test(String(q?.动作 ?? q?.kind ?? q?.action ?? '').trim());
+    const vetoOf = q => [q?.类别, q?.动作].some(v => String(v ?? '').trim() === '未执行');
     if (wantCombatCmds.some(vetoOf)) {
       for (let i = wantCombatCmds.length - 1; i >= 0; i--) if (vetoOf(wantCombatCmds[i])) wantCombatCmds.splice(i, 1);
       if (pc) { pc = null; NS._pendingCombatCommit = null; audit.notes.push('玩家本轮未动手，预算结果已撤回'); }
@@ -9096,6 +9095,7 @@ __feDone["fe2049_core.js"]=__feRun;
           inPlace: true,
           save: false
         });
+        for (const row of settled?.skipped || []) pushReceipt(next, `${row.name ? `「${row.name}」` : '有一步动作'}没有结算：${row.why}，弹药和伤势没有变动。`);
         if (settled && settled.commit) {
           if (settled.commit.recon && Number.isInteger(Number(id))) {
             settled.commit.recon.mid = Number(id);
@@ -9733,4 +9733,4 @@ __feDone["fe2049_core.js"]=__feRun;
 
 }
 }
-export const bundle="fe2049_core.js";export const bundleVer="a94ff7bbb3";
+export const bundle="fe2049_core.js";export const bundleVer="eddfe0bd5d";
