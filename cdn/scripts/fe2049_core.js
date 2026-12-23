@@ -7238,14 +7238,13 @@ __feDone["fe2049_core.js"]=__feRun;
   const ROOTS = ['World', 'FieldState', 'Career', 'Player', 'Inventory', 'Social', 'Squad', 'PMC', 'BlackSite', 'Economy', 'RuntimeOps'];
    
   const SCRIPT_OWNED = [
-    'World.难度', 'World.热点事件', 'World.传闻队列', 'World.搜刮衰减字典', 'World.内网缓存', 'World.异动账本',
+    'World.难度', 'World.搜刮衰减字典', 'World.内网缓存', 'World.异动账本',
     'FieldState.战斗进度', 'FieldState.战斗累计秒',
-    'Player.身份', 'Player.倒地裁定', 'Player.六维能力', 'Player.气运', 'Player.装备',
+    'Player.倒地裁定', 'Player.六维能力', 'Player.气运', 'Player.装备',
     'Player.强化与负荷', 'Player.信息终端', 'Player.临时作战修正', 'Player.近期注射记录',
     'Player.生命与防护.头盔', 'Player.生命与防护.护甲', 'Player.生命与防护.HP.最大',
-    'Player.财务与保障.个人现金SDU', 'Player.财务与保障.商业信用', 'Player.财务与保障.街头恶名',
-    'Economy','BlackSite','RuntimeOps',
-    'Social.动态势力'
+    'Player.财务与保障.个人现金SDU',
+    'Economy','BlackSite','RuntimeOps'
   ].map(p => p.split('.'));
   const TRACKING = ['安全日常', '隐蔽渗透', '行踪暴露', '被追踪', '交火中'];
   const LIMB_STATUS = ['正常', '轻伤', '重伤', '流血', '骨折'];
@@ -7363,6 +7362,95 @@ __feDone["fe2049_core.js"]=__feRun;
     if (Number.isFinite(mins) && mins > 0 && Number.isFinite(nowMin)) { out.结束方式 = '计时'; out.到期分钟 = nowMin + Math.min(10080, mins); }
     return out;
   }
+   
+  const clip = (v, n) => (typeof v === 'string' || typeof v === 'number') ? String(v).trim().slice(0, n) : '';
+   
+  function plainRecord(x, n) {
+    const out = {};
+    for (const [k, v] of Object.entries(isObj(x) ? x : {}).slice(0, 16)) {
+      if (!safeKey(k)) continue;
+      if (typeof v === 'string') { if (v.trim()) out[k] = v.trim().slice(0, n); }
+      else if (typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v))) out[k] = v;
+      else if (Array.isArray(v)) out[k] = v.map(y => clip(y, n)).filter(Boolean).slice(0, 12);
+    }
+    return out;
+  }
+  function settleStory(next, prev, audit) {
+    const was = prev.Player.身份 || {}, now = next.Player.身份, me = clone(was);
+    if (isObj(now)) for (const k of new Set(['本名', '呼号', '性别', '年龄', '出身', '出身类型', '背景备注', ...Object.keys(was)])) {
+      if (same(now[k], was[k])) continue;
+      const v = clip(now[k], k === '背景备注' ? 600 : 64);
+      if (v) me[k] = typeof now[k] === 'number' ? now[k] : v;
+    }
+    next.Player.身份 = me;
+    const f0 = finance(prev), f1 = finance(next);
+    for (const k of ['商业信用', '街头恶名']) {
+      const n = f1[k] === '' || f1[k] == null ? NaN : Number(f1[k]);
+      f1[k] = Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : f0[k];
+    }
+    const W0 = prev.World || {}, W1 = next.World;
+    if (isObj(W1)) {
+      const nowMin = Number(W0.绝对时间?.累计分钟) || 0, old = Array.isArray(W0.热点事件) ? W0.热点事件 : [];
+      const list = isObj(W1.热点事件) ? [W1.热点事件] : W1.热点事件;
+      W1.热点事件 = !Array.isArray(list) ? clone(old) : list.map(x => {
+        const hit = old.find(o => same(o, x)); if (hit) return clone(hit);
+        const e = plainRecord(typeof x === 'string' ? { 标题: x } : x, 200), title = clip(e.标题 ?? e.title ?? e.名称, 80);
+        if (!title) return null;
+        const src = old.find(o => o && ((e.id && o.id === e.id) || o.标题 === title)) || {};
+         
+        const out = { ...clone(src), ...e, 标题: title };
+        for (const k of ['倍率', 'effects', 'id']) { delete out[k]; if (src[k] !== undefined) out[k] = clone(src[k]); }
+        const hours = Number(e.持续小时); delete out.持续小时;
+        if (hours > 0) out.过期累计分钟 = nowMin + Math.min(720, hours) * 60;
+        else if (out.过期累计分钟 == null) out.过期累计分钟 = nowMin + 4320;
+        return out;
+      }).filter(Boolean).slice(-10);
+      const talk = typeof W1.传闻队列 === 'string' ? [W1.传闻队列] : W1.传闻队列;
+      W1.传闻队列 = !Array.isArray(talk) ? clone(W0.传闻队列 || []) : talk.map(x => {
+        if ((W0.传闻队列 || []).some(o => same(o, x))) return x;
+        return isObj(x) ? clip(x.summary ?? x.text ?? x.内容 ?? x.文本 ?? x.说明 ?? x.标题 ?? x.title, 240) : clip(x, 240);
+      }).filter(Boolean).slice(-16);
+    }
+    const D0 = isObj(prev.Social?.动态势力) ? prev.Social.动态势力 : {}, D1 = next.Social?.动态势力;
+    if (isObj(next.Social)) next.Social.动态势力 = !isObj(D1) ? clone(D0) : Object.fromEntries(Object.entries(D1).filter(([k]) => safeKey(k)).map(([k, v]) =>
+      [k, same(v, D0[k]) ? v : isObj(v) ? plainRecord(v, 300) : { 说明: clip(v, 300) }]).slice(-24));
+  }
+   
+  function settleCompany(next, prev, want) {
+    const off0 = prev.Career?.退隐与托管, off1 = want.Career?.退隐与托管;
+    if (isObj(off1) && isObj(next.Career?.退隐与托管)) {
+      const old = Array.isArray(off0?.叛逃通缉记录) ? off0.叛逃通缉记录 : [], list = off1.叛逃通缉记录;
+      if (Array.isArray(list)) next.Career.退隐与托管.叛逃通缉记录 = list.map(x => old.some(o => same(o, x)) ? clone(x) : isObj(x) ? plainRecord(x, 200) : clip(x, 200))
+        .filter(x => typeof x === 'string' ? x : Object.keys(x).length).slice(-16);
+    }
+    if (want.Career && prev.Career) want.Career.退隐与托管 = clone(off0);
+    const p0 = prev.PMC, p1 = want.PMC;
+    if (!p0?.已注册 || !isObj(p1)) return;
+    if (text(p1.名称, 64)) next.PMC.名称 = p1.名称.trim();
+    if (Array.isArray(p1.据点)) next.PMC.据点 = p1.据点.map(x => (p0.据点 || []).some(o => same(o, x)) ? clone(x) : isObj(x) ? plainRecord(x, 200) : clip(x, 120))
+      .filter(x => typeof x === 'string' ? x : Object.keys(x).length).slice(0, 12);
+    if (Array.isArray(p1.兵源池)) {
+      const old = p0.兵源池 || [], busy = o => o?.status === '外派中', seen = new Set(), out = [];
+      for (const x of p1.兵源池) {
+        const hit = isObj(x) && x.opId && old.find(o => o.opId === x.opId), name = clip(x?.name ?? x?.名称 ?? (isObj(x) ? '' : x), 40);
+        if ((hit && seen.has(hit.opId)) || (!hit && !name)) continue;
+        const e = { ...plainRecord(x, 200), ...(hit ? {} : { name }) };
+        for (const k of ['名称', '职责', '日薪', '状态']) delete e[k];
+        const pay = Number(x?.dailyPay ?? x?.日薪), skill = Number(x?.skill), role = clip(x?.role ?? x?.职责, 40), state = clip(x?.status ?? x?.状态, 24);
+        e.opId = hit ? hit.opId : 'OP_S' + (Number(next.World?.绝对时间?.累计分钟) || 0) + '_' + out.length;
+        e.name = name || hit.name; e.role = role || hit?.role || '队员';
+        e.dailyPay = Number.isFinite(pay) && pay >= 0 ? Math.min(20000, Math.round(pay)) : hit?.dailyPay ?? 600;
+        e.skill = Number.isFinite(skill) ? Math.max(20, Math.min(100, Math.round(skill))) : hit?.skill ?? 60;
+        e.status = busy(hit) ? hit.status : state && state !== '外派中' ? state : hit?.status || '待命';
+        seen.add(e.opId); out.push(e);
+      }
+       
+      for (const o of old) if (busy(o) && !seen.has(o.opId)) out.push(clone(o));
+      if (!old.length && out.length) next.PMC.上次发薪分钟 = Number(next.World?.绝对时间?.累计分钟) || next.PMC.上次发薪分钟;
+      next.PMC.兵源池 = out.slice(0, 40);
+    }
+    for (const k of ['名称', '据点', '兵源池']) p1[k] = clone(p0[k]);
+  }
   function settleStatuses(next, prev, combat, audit) {
     const before = Array.isArray(prev.Player.身体状况) ? prev.Player.身体状况 : [];
     const after = Array.isArray(next.Player.身体状况) ? next.Player.身体状况 : [];
@@ -7372,7 +7460,14 @@ __feDone["fe2049_core.js"]=__feRun;
     const kept = before.filter(x => afterKeys.has(statusKey(x)) || (combat && x?.来源 !== '叙事'));
     const added = after.filter(x => !beforeKeys.has(statusKey(x))).map(x => narrativeStatus(x, Number(next.World?.绝对时间?.累计分钟))).filter(Boolean)
       .filter(x => !kept.some(y => y?.名称 === x.名称));
-    const out = clone(kept).concat(added);
+     
+    const out = clone(kept).map(x => {
+      if (!x || /^(?:ST_|BLEED_)/.test(String(x.id || '')) || x.剩余秒 != null || x.剩余拍 != null) return x;
+      const w = after.find(y => statusKey(y) === statusKey(x));
+      if (!isObj(w) || same(w, x)) return x;
+      const e = narrativeStatus(w, Number(next.World?.绝对时间?.累计分钟));
+      return e ? { ...x, ...e, 来源: x.来源 || e.来源 } : x;
+    }).concat(added);
     if (combat && kept.length + added.length !== after.length) audit.blocked.push('Player.身体状况');
     const nowMin = Number(next.World?.绝对时间?.累计分钟);
     next.Player.身体状况 = Number.isFinite(nowMin)
@@ -7884,24 +7979,48 @@ __feDone["fe2049_core.js"]=__feRun;
     next.Player.财务与保障.载具 = out;
   }
 
-  function settleContacts(next, prev, audit) {
-    const before = Array.isArray(prev.Social?.通讯录) ? prev.Social.通讯录 : null;
+   
+  const CONTACT_KEYS = ['id', 'name', 'faction', 'relation', 'note'];
+  function settleContacts(next, prev, audit, writes) {
+    const before = Array.isArray(prev.Social?.通讯录) ? prev.Social.通讯录.filter(isObj) : null;
     if (!before) return;
-    const after = Array.isArray(next.Social?.通讯录) ? next.Social.通讯录 : [];
-    const byId = new Map(after.filter(isObj).map(c => [c.id, c]));
-    const out = before.map((c, i) => {
-      const x = clone(c), n = (c && byId.get(c.id)) || (after[i]?.id === c?.id ? after[i] : null);
-      if (n) for (const k of ['relation', 'note']) if (typeof n[k] === 'string' && n[k].length <= 400) x[k] = n[k];
-      return x;
-    });
-    for (const c of after) {
-      if (!isObj(c) || before.some(x => x?.id === c.id)) continue;
-      if (!safeKey(c.id) || !text(c.name, 64) || out.some(x => x?.id === c.id)) continue;
-      out.push(Object.fromEntries(['id', 'name', 'faction', 'relation', 'note'].map(k => [k, text(c[k], 400) ? c[k] : ''])));
+    const after = Array.isArray(next.Social?.通讯录) ? next.Social.通讯录.filter(isObj) : [];
+    const known = new Set(before.map(c => c.id)), used = new Set(), team = new Set((prev.Squad?.成员 || []).map(m => m?.id).filter(Boolean));
+    const gone = before.filter(c => !after.some(x => x.id === c.id));
+     
+    const mayDrop = gone.length <= (Number(writes?.contactsRemoved) || 0);
+    const rows = [];
+    for (const c of before) {
+      if (gone.includes(c)) { if (!mayDrop || team.has(c.id)) rows.push({ c: clone(c), fresh: false }); continue; }
+      const n = after.find(x => x.id === c.id && !used.has(x)), x = clone(c);
+      if (n) {
+        used.add(n);
+        if (text(n.name, 64)) x.name = n.name.trim();
+        for (const k of ['faction', 'relation', 'note']) if (typeof n[k] === 'string' && n[k].length <= 400) x[k] = n[k];
+      }
+      rows.push({ c: x, fresh: !same(x, c) });
     }
-    if (after.length < before.length) audit.blocked.push('Social.通讯录');
+    for (const n of after) {
+      if (used.has(n) || !text(n.name, 64)) continue;
+      const x = Object.fromEntries(CONTACT_KEYS.map(k => [k, text(n[k], 400) ? n[k] : '']));
+      x.name = n.name.trim();
+       
+      if (!safeKey(x.id) || known.has(x.id)) { let i = 1; while (known.has('C_' + audit.id + '_' + i)) i++; x.id = 'C_' + audit.id + '_' + i; }
+      known.add(x.id);
+      rows.push({ c: x, fresh: true });
+    }
+    const nameKey = v => String(v || '').normalize('NFKC').replace(/[\s·•・.‧]/g, '').toLowerCase();
+    const byName = new Map(), out = [];
+    for (const row of rows) {
+      const k = nameKey(row.c.name), hit = k && byName.get(k);
+      if (!hit) { byName.set(k, row); out.push(row); continue; }
+      if (row.fresh || !hit.fresh) for (const f of ['name', 'faction', 'relation', 'note']) if (row.c[f]) hit.c[f] = row.c[f];
+      hit.fresh ||= row.fresh;
+      if (team.has(row.c.id) && !team.has(hit.c.id)) hit.c.id = row.c.id;
+    }
+    if (gone.length && !mayDrop) audit.blocked.push('Social.通讯录');
     next.Social ||= {};
-    next.Social.通讯录 = out;
+    next.Social.通讯录 = out.map(r => r.c);
   }
 
    
@@ -8169,6 +8288,7 @@ __feDone["fe2049_core.js"]=__feRun;
     const want = { Career: clone(next.Career), PMC: clone(next.PMC) };
     next.Career = clone(prev.Career);
     next.PMC = clone(prev.PMC);
+    settleCompany(next, prev, want);
     if (same(want.Career, prev.Career) && same(want.PMC, prev.PMC)) return;
      
     let meritChanged = false;
@@ -8829,6 +8949,7 @@ __feDone["fe2049_core.js"]=__feRun;
       const was = getAt(prev, path), now = getAt(next, path); 
       if (!same(was, now)) { setAt(next, path, clone(was)); audit.blocked.push(path.join('.')); }
     }
+    settleStory(next, prev, audit);
      
     (() => {
       const pb = isObj(prev.Player?.角色构建) ? prev.Player.角色构建 : {};
@@ -8924,6 +9045,16 @@ __feDone["fe2049_core.js"]=__feRun;
         pendingWeaponReloads.length = 0;
       }
       let valid=false;
+       
+      if(k==='Weapons' && Array.isArray(rows) && rows.length<prior.length){
+        const lost=prior.filter(o=>o&&!rows.some(it=>it?.wId===o.wId));
+        if(lost.length===prior.length-rows.length && lost.length<=(Number(writes.weaponsRemoved)||0)){
+          next.Inventory.Weapons=prior.filter(o=>!lost.includes(o)).map(clone);
+          audit.lostWeapons=lost.map(o=>o.wId);
+          pushReceipt(next,lost.map(o=>`「${o.name||o.platformId}」已不在手上`).join('，')+'。');
+          continue;
+        }
+      }
       if(k==='Items' && !pc && !itemAction && Array.isArray(rows)){
         const priorByUid=new Map(prior.filter(Boolean).map(x=>[x.uid,x]));
         const seenUids=new Set();
@@ -9075,7 +9206,7 @@ __feDone["fe2049_core.js"]=__feRun;
     }
     if(!explicit('购车'))settleVehicle(next, prev, wantVeh, cashBudget, combat, audit);
     else finance(next).载具=clone(finance(prev).载具);
-    settleContacts(next, prev, audit);
+    settleContacts(next, prev, audit, writes);
     settleReputation(next, prev, audit);
     settleCareer(next, prev, id, audit);
     let resolvedPc = pc;
@@ -9107,7 +9238,7 @@ __feDone["fe2049_core.js"]=__feRun;
         }
       }
     }
-    turnInfo.set(variables, { prevMin: Number(prev.World?.绝对时间?.累计分钟) || 0, id, order, origin: clone(prev.FieldState), pc: resolvedPc });
+    turnInfo.set(variables, { prevMin: Number(prev.World?.绝对时间?.累计分钟) || 0, id, order, origin: clone(prev.FieldState), pc: resolvedPc, lost: audit.lostWeapons });
     if(!order?.requests.length && !next.FieldState.办理事项?.length && audit.blocked.some(k=>k.startsWith('Inventory.')||k.endsWith('.个人现金SDU'))){
       const msg='未办理：缺少可核对的交易、交付或收支记录，钱物尚未变更。';
       pushReceipt(next,msg);
@@ -9184,7 +9315,10 @@ __feDone["fe2049_core.js"]=__feRun;
   }
   function finishTurn(s, pc, info, latest) {
     let dirty = false;
-    if (pc) { applyCombat(s, pc); dirty = true; }
+    if (pc) {
+      applyCombat(s, pc); dirty = true;
+      if (info?.lost?.length) s.Inventory.Weapons = s.Inventory.Weapons.filter(w => !info.lost.includes(w?.wId));
+    }
     const turnSec = Number(s.FieldState?.本回合耗时秒) || 0;
     const deltaMin = info ? Math.max(0, (Number(s.World?.绝对时间?.累计分钟) || 0) - info.prevMin) : 0;
     let elapsed = Math.max(deltaMin * 60, turnSec);
@@ -9503,7 +9637,8 @@ __feDone["fe2049_core.js"]=__feRun;
       if (isObj(v)) {
         const vals = Object.entries(v);
         if (!vals.length) return [];
-        const single = ['名称', 'name', 'id', '编号', '操作', '动作', 'title'].some(k => k in v);
+        const single = ['名称', 'name', 'id', '编号', '操作', '动作', 'title', '标题', '说明'].some(k => k in v)
+          || (!named && vals.some(([k, x]) => !/^\d+$/.test(k) && !isObj(x)));
         return single ? [v] : vals.map(([k, x]) => isObj(x) ? (/^\d+$/.test(k) ? x : { 名称: k, ...x }) : /^\d+$/.test(k) ? wrap(x) : { 名称: k, 说明: String(x) });
       }
       return BAD;
@@ -9632,7 +9767,7 @@ __feDone["fe2049_core.js"]=__feRun;
         }
       } else if (type === 'delete' && cmd.args.length > 1 && Array.isArray(old)) {
         const k = parseArg(cmd.args[1]);
-        const i = typeof k === 'number' ? k : old.findIndex(x => x === k || [x?.名称, x?.name, x?.id].includes(isObj(k) ? k.名称 ?? k.name : k));
+        const i = typeof k === 'number' ? k : old.findIndex(x => x === k || [x?.名称, x?.name, x?.id, x?.wId, x?.uid, x?.opId, x?.标题].filter(v => v != null).includes(isObj(k) ? k.名称 ?? k.name ?? k.标题 : k));
         if (!(i >= 0 && i < old.length)) return drop(cmd);
         const next = clone(old); next.splice(i, 1);
         cmd.type = 'set'; cmd.args = [cmd.args[0], asArg(next)];
@@ -9650,6 +9785,12 @@ __feDone["fe2049_core.js"]=__feRun;
     const id = latestMessageId();
     if (Number.isInteger(id) && !isAssistantMessage(id)) { list.splice(0, list.length); return; }
     if (!_variables || typeof _variables !== 'object') return;
+    const removals = (root, key) => list.filter(cmd => {
+      if (!['delete', 'remove', 'unset'].includes(cmd?.type)) return false;
+      const p = pathParts(cmd.args?.[0] ?? '');
+      return p[0] === root && p[1] === key && (p.length === 3 || (p.length === 2 && cmd.args.length > 1));
+    }).length;
+    const contactsRemoved = removals('Social', '通讯录'), weaponsRemoved = removals('Inventory', 'Weapons');
     try { normalizeCommands(_variables.stat_data, list); } catch (err) { try { console.warn('[FE2049] 变量写入纠正失败', err); } catch (_) {} }
     const paths = new Set();
     for (const cmd of list) {
@@ -9665,6 +9806,8 @@ __feDone["fe2049_core.js"]=__feRun;
         if (typeof val?.当前在屋内 === 'boolean') paths.add(key+'.当前在屋内');
       }
     }
+    paths.contactsRemoved = contactsRemoved;
+    paths.weaponsRemoved = weaponsRemoved;
     explicitPaths.set(_variables,paths);
   }
 
@@ -9761,4 +9904,4 @@ __feDone["fe2049_core.js"]=__feRun;
 
 }
 }
-export const bundle="fe2049_core.js";export const bundleVer="d9673d10f9";
+export const bundle="fe2049_core.js";export const bundleVer="302b46a1f8";

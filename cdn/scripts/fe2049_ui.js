@@ -2962,7 +2962,13 @@ __feDone["fe2049_ui.js"]=__feRun;
     const pad = n => String(n).padStart(2, '0');
     const hw = (NS.TERMINAL_MODELS[P.信息终端.型号] || {}).name || '标准终端';
     const injuries = Object.values(L.部位健康).filter(l => l.status !== '正常').map(l => `${l.name}${l.status}(${l.cur}/${l.max})`).join('、') || '无';
-    const statuses = (P.身体状况 || []).map(x => x.名称).join('、') || '无';
+    const nowMin = Number(T.累计分钟) || 0;
+    const cut = (v, n) => { const t = String(v ?? '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n) + '…' : t; };
+    const statuses = (P.身体状况 || []).filter(Boolean).map((x, i) => {
+      const left = Number.isFinite(x.到期分钟) ? `剩${Math.max(0, x.到期分钟 - nowMin)}分钟` : '';
+      const more = [cut(x.说明, 40), left].filter(Boolean).join('，');
+      return `${i} ${x.名称}${more ? `（${more}）` : ''}`;
+    }).join('、') || '无';
     const id = P.身份 || {};
     const attr = P.六维能力 || {};
     const aug = P.强化与负荷 || {};
@@ -2974,7 +2980,8 @@ __feDone["fe2049_ui.js"]=__feRun;
       distinctCall ? callTxt : (realTxt ? '' : (callTxt || '无名氏')),
       realTxt ? (distinctCall ? `本名:${realTxt}` : `姓名:${realTxt}`) : '',
       id.性别 || '',
-      id.出身 || ''
+      id.出身 || '',
+      id.年龄 ? `${id.年龄}岁` : ''
     ].filter(Boolean).join('/');
     const statTxt = `枪${attr.枪械掌控 != null ? attr.枪械掌控 : 15}/机${attr.战术机动 != null ? attr.战术机动 : 15}/潜${attr.潜入隐蔽 != null ? attr.潜入隐蔽 : 15}/工${attr.工程医疗 != null ? attr.工程医疗 : 15}/情${attr.情报交涉 != null ? attr.情报交涉 : 15}/抗${attr.抗压意志 != null ? attr.抗压意志 : 15}(气运${P.气运 != null ? P.气运 : 3})`;
     const augTxt = `${aug.脊柱型号 || '无'}(负荷${aug.脊柱负荷 != null ? aug.脊柱负荷 : 0}/排异${aug.排异度 != null ? aug.排异度 : 0}/喷气${aug.喷气燃料 != null ? aug.喷气燃料 : 0})`;
@@ -3017,12 +3024,15 @@ __feDone["fe2049_ui.js"]=__feRun;
     }
     const traitNames = Array.isArray(bld.特长) ? bld.特长.map(t => (t && t.name) || '').filter(Boolean) : [];
     if (traitNames.length) buildBits.push(`特长=${traitNames.join('、')}`);
+    const flaws = Array.isArray(bld.负面特质) ? bld.负面特质.map(t => (t && t.name) || '').filter(Boolean) : [];
+    if (flaws.length) buildBits.push(`负面特质=${flaws.join('、')}`);
     const profileLine = [
       idBits,
       ...buildBits,
       `六维=${statTxt}`,
       `强化=${augTxt}`,
-      appParts ? `外貌与穿搭=${appParts}` : ''
+      appParts ? `外貌与穿搭=${appParts}` : '',
+      id.背景备注 ? `背景=${cut(id.背景备注, 160)}` : ''
     ].filter(Boolean).join(' | ');
     const guns = s.Inventory.Weapons.filter(w => w.位置 === '持握' && w.family !== 'MELEE').map(w => {
       if (typeof NS.normalizeWeaponDurability === 'function') NS.normalizeWeaponDurability(w);
@@ -3156,7 +3166,7 @@ __feDone["fe2049_ui.js"]=__feRun;
       pacingLine,
       ...(mvuFreeLine ? [mvuFreeLine] : []),
       ...(NS._workshopReceipt ? ['[工坊回执] ' + NS._workshopReceipt] : []),
-      `[生涯与终端] ${s.Career.当前态} | 终端=${P.信息终端.状态}(${hw}) | 现金=${P.财务与保障.个人现金SDU} SDU | 信用=${P.财务与保障.商业信用} 恶名=${P.财务与保障.街头恶名} | 保单=${P.财务与保障.白十字保单.档位}${P.财务与保障.白十字保单.生效中 ? '(有效)' : '(失效)'}`,
+      `[生涯与终端] ${s.Career.当前态} | 终端=${P.信息终端.状态}(${hw}) | 现金=${P.财务与保障.个人现金SDU} SDU | 信用=${P.财务与保障.商业信用} 恶名=${P.财务与保障.街头恶名} | 保单=${P.财务与保障.白十字保单.档位}${P.财务与保障.白十字保单.生效中 ? `(有效${P.财务与保障.白十字保单.到期日 ? '至' + P.财务与保障.白十字保单.到期日 : ''})` : '(失效)'}`,
       ...(termHintLine ? [termHintLine] : []),
       ...(assetHintLine ? [assetHintLine] : []),
       `[身体与负荷] HP=${L.HP.当前}/${L.HP.最大} | 头盔${L.头盔.等级}级(${L.头盔.耐久}/${L.头盔.上限}) 胸甲${L.护甲.等级}级(${L.护甲.耐久}/${L.护甲.上限}) | 伤情=${injuries} | 状况=${statuses} | 负重=${pj.totalKg}/${pj.maxKg}kg(${pj.burden})`,
@@ -3169,7 +3179,7 @@ __feDone["fe2049_ui.js"]=__feRun;
       `[容器] 胸挂${pj.rigUsed}/${pj.rigTotal} 口袋${pj.pocketUsed}/${pj.pocketTotal} 背包${pj.bagUsed}/${pj.bagTotal}${packedTxt}`,
       ...(vehLine ? [vehLine] : []),
       ...(vehRuleLine ? [vehRuleLine] : []),
-      `[行踪] ${F.行踪状态} | ${tracked ? '已暴露线索，追踪方：' + (F.追踪前置.追踪方||[]).map(x => x.势力名 || x).join('、') : '未暴露核心线索，不存在追兵，不得凭空安排监视或追杀'}`,
+      `[行踪] ${F.行踪状态}${F.追踪前置?.对方已获线索?.length ? ` | 对方已掌握的线索：${F.追踪前置.对方已获线索.map(x => cut(typeof x === 'string' ? x : x?.内容 || x?.名称, 60)).filter(Boolean).join('、')}` : ''} | ${tracked ? '已暴露线索，追踪方：' + (F.追踪前置.追踪方||[]).map(x => x.势力名 || x).join('、') : '未暴露核心线索，不存在追兵，不得凭空安排监视或追杀'}`,
       '[本地条件] 终端配送'+(delivery.ok?'可用':'不可用')+'，'+delivery.reason+' 当面交易独立。登记住所'+(NS.canRegisterHome(s)?'可用':'须先确认安全据点')+'。换区重报层级和临时特许。',
       `[秩序与声纹] ${F.秩序层级 || '未知'}（${orderHint}）；非侦察不得报精确米数与人数，仅以五感体现远近枪声口径、重轻脚步与周围动静`
     ];
@@ -3186,7 +3196,57 @@ __feDone["fe2049_ui.js"]=__feRun;
     if(ledger?.寄存?.length)lines.push('[寄存] '+ledger.寄存.map(x=>x.地点+' '+x.weapon.wId+' '+x.weapon.name).join('；')+'，离开前提醒领取');
     const heldIdsTxt = (s.Inventory.Weapons||[]).filter(w=>w && w.位置==='持握').map(w=>w.wId+'='+w.name).join('；');
     if (heldIdsTxt) lines.push('[随身编号] ' + heldIdsTxt);
-    lines.push('[同行] '+((s.Squad?.成员||[]).map(x=>x.name||x.姓名).join('、')||'独行，无自动增援'));
+    lines.push('[同行] ' + ((s.Squad?.成员 || []).filter(Boolean).map((x, i) => {
+      const bits = [x.role, x.status, x.hp ? `生命${x.hp}` : '', x.loyalty != null ? `忠诚${x.loyalty}` : '', Number(x.dailyPay) > 0 ? `日薪${x.dailyPay}` : '', x.weapon ? `用${x.weapon}` : '', x.relation].filter(Boolean).join('，');
+      return `${i} ${x.name || x.姓名}${bits ? `（${bits}）` : ''}`;
+    }).join('；') || '独行，无自动增援'));
+     
+    const nameOf = i => (NS.itemDef(i.id) || {}).name || i.id;
+    const CARRIED = ['战术胸挂', '腰封腿包', '战术背包'];
+    const bag = CARRIED.map(c => {
+      const rows = s.Inventory.Items.filter(i => i && i.container === c && !i.reservedBy);
+      return rows.length ? `${c === '腰封腿包' ? '口袋' : c.slice(2)}：${rows.map(i => `${i.uid}=${nameOf(i)}${i.qty > 1 ? '×' + i.qty : ''}`).join('、')}` : '';
+    }).filter(Boolean);
+    lines.push('[随身物品] ' + (bag.join('；') || '没有'));
+    const stored = c => {
+      const sum = new Map();
+      s.Inventory.Items.filter(i => i && i.container === c).forEach(i => { const n = nameOf(i); sum.set(n, (sum.get(n) || 0) + (Number(i.qty) || 1)); });
+      const arms = (s.Inventory.Weapons || []).filter(w => w && w.位置 === c).map(w => `${w.wId}=${w.name}`);
+      const kinds = [...sum].map(([n, q]) => n + (q > 1 ? '×' + q : ''));
+      const text = [arms.length ? '枪械 ' + arms.join('、') : '', kinds.slice(0, 50).join('、') + (kinds.length > 50 ? `等共${kinds.length}种` : '')].filter(Boolean).join('；');
+      return text;
+    };
+    const home = P.财务与保障.安全屋;
+    if (hasSafehouse) lines.push(`[安全屋] ${home.档位}${home.位置 && home.位置 !== home.档位 ? `，在${home.位置}` : ''}，${home.当前在屋内 ? '主角在屋里' : '主角不在屋里'}，${pj.safeUsed != null ? `已用${pj.safeUsed}/` : ''}${home.总容量 || 0}格${home.备注 ? `，${cut(home.备注, 80)}` : ''}`);
+    for (const [c, label] of [['安全屋储物', '仓库里'], ['载具货箱', '车上'], ['组织或公司库', '组织或公司库里']]) {
+      const text = stored(c);
+      if (text) lines.push(`[${label}] ${text}`);
+    }
+    const orgs = (NS.CATALOG.META && NS.CATALOG.META.organizations) || [];
+    const reps = s.Social?.势力声望 || {}, trust = s.Economy?.contractRep || {}, orgIds = new Set(orgs.map(o => o.id));
+    lines.push(`[势力] 声望（-100到100）和履约信誉（-10到10），改声望用 Social.势力声望.编号：${orgs.map(o => `${o.id}=${o.shortName || o.name} ${Number(reps[o.id]) || 0}/${Number(trust[o.id]) || 0}`).concat(Object.keys(reps).filter(k => !orgIds.has(k)).map(k => `${k} ${reps[k]}`)).join('；')}`);
+    const factions = Object.entries(s.Social?.动态势力 || {}).map(([k, v]) => `${k}${v && typeof v === 'object' ? `（${cut(Object.values(v).filter(x => typeof x === 'string').join('，'), 80)}）` : v ? `（${cut(v, 80)}）` : ''}`);
+    if (factions.length) lines.push(`[剧情新势力] ${factions.join('；')}`);
+    const wanted = s.Career?.退隐与托管?.叛逃通缉记录 || [];
+    if (wanted.length) lines.push(`[通缉] ${wanted.map(x => typeof x === 'string' ? cut(x, 80) : x.orgName ? `叛离${x.orgName}` : cut(Object.values(x || {}).filter(v => typeof v === 'string').join('，'), 80)).join('；')}`);
+    const hot = (s.World.热点事件 || []).filter(e => e && !(e.过期累计分钟 != null && nowMin > Number(e.过期累计分钟)));
+    if (hot.length) lines.push(`[热点] ${hot.map(e => `${e.区域 ? e.区域 + ' ' : ''}${e.标题 || e.title || ''}${e.说明 ? `，${cut(e.说明, 60)}` : ''}`).join('；')}`);
+    const talk = (s.World.传闻队列 || []).map(x => cut(typeof x === 'string' ? x : x?.summary || x?.text || x?.文本 || x?.标题 || x?.title, 80)).filter(Boolean).slice(-8);
+    if (talk.length) lines.push(`[传闻] ${talk.join('；')}（只是听说，真假按剧情定）`);
+    try {
+      const seenPages = NS.net?.recentHeadlines?.(5) || [];
+      if (seenPages.length) lines.push(`[终端看过的消息] ${seenPages.join('；')}`);
+      const feed = NS.getDailyIntranetFeed?.(s)?.feed;
+      if (feed?.news?.length) lines.push(`[今日内网] ${feed.news.map(x => cut(x, 60)).join('；')}`);
+    } catch (_) {}
+    if (s.PMC?.已注册) {
+      const M = s.PMC, label = x => typeof x === 'string' ? x : x?.名称 || x?.name || x?.节点ID || x?.nodeId || x?.title || '';
+      lines.push(`[公司] ${M.名称}${M.牌照号 ? `，牌照${M.牌照号}` : ''}${M.托管中 ? '，托管中' : ''}；据点：${(M.据点 || []).map(label).filter(Boolean).join('、') || '无'}；兵源：${(M.兵源池 || []).filter(Boolean).slice(0, 24).map((o, i) => `${i} ${o.name}（${[o.role, o.status, o.skill != null ? `技能${o.skill}` : '', o.dailyPay != null ? `日薪${o.dailyPay}` : ''].filter(Boolean).join('，')}）`).join('、') || '无'}${(M.活跃合同 || []).some(label) ? `；合同：${M.活跃合同.map(label).filter(Boolean).join('、')}` : ''}${(M.外派队列 || []).some(d => d?.status === 'running') ? `；外派中：${M.外派队列.filter(d => d?.status === 'running').map(label).join('、')}` : ''}`);
+    }
+    lines.push(`[变量权限] 剧情里已经发生的变化直接写，以本条为准：Player.身份（呼号、本名、背景备注等）、Player.财务与保障.商业信用 与 街头恶名（0到100）、World.热点事件（对象写 区域、标题、说明、持续小时）、World.传闻队列（一条一句话）、Social.动态势力.势力名（对象写 说明 等）、Career.退隐与托管.叛逃通缉记录、Player.身体状况（按序号改 说明，或写 持续分钟；用药和流血的条目由脚本管）、Squad.成员${s.PMC?.已注册 ? '、PMC.名称、PMC.据点、PMC.兵源池（写 name、role、dailyPay、skill、status）' : ''}。枪被缴走、丢掉或送人，写 _.remove('Inventory.Weapons', '枪的编号');；随身物品丢了或被拿走，写 _.remove('Inventory.Items', '物品编号');，只少一部分就改那一件的 qty。卖出和交付照旧写办理事项，不重复删。现金、得到物品、六维、枪甲耐久、设施等级和交火结算仍由脚本记，不直接改。`);
+    const people = (s.Social?.通讯录 || []).map((c, i) => c?.name && `${i} ${c.id} ${c.name}（${[c.faction, c.relation].filter(Boolean).join('，')}）${String(c.note || '').replace(/\s+/g, ' ').slice(0, 60)}`).filter(Boolean);
+    if (people.length) lines.push(`[通讯录] 每条开头是序号和 id：${people.slice(-40).join('；')}`);
+    lines.push(`[通讯录写法] 一个人只留一条，以本条为准。清单里已有的人直接改那一条的 name、faction、relation、note，例如 _.set('Social.通讯录.序号.note', '新内容');，不要再登记一次。先前只知道外号或样貌、后来知道了真名的，把原来那条改成真名。清单里有两条在剧情中已经确认是同一个人，把信息并进留下的那条，再用 _.remove('Social.通讯录', '多余那条的id'); 删掉另一条；还只是怀疑就先不动。`);
     const curTurnRef = Number.isInteger(Number(opts?.turnMid)) ? Number(opts.turnMid) : (Number(NS.latestMessageId?.()) || 0);
     const recentRecs = (s.RuntimeOps?.办理记录||[]).filter(x => x && Number.isFinite(Number(x.turn)) && Number(x.turn) >= curTurnRef - 1);
     if (recentRecs.length) lines.push('[上次办理，勿重复] '+recentRecs.slice(0,8).map(x=>x.msg).join('；'));
@@ -3255,7 +3315,6 @@ __feDone["fe2049_ui.js"]=__feRun;
      
     const chat=opts?.pendingInput ? history.concat({is_user:true,mes:opts.pendingInput}) : history;
     const userIndex=chat.at(-1)?.is_user?chat.length-1:opts?.rollback&&chat.length?chat.length-2:-1;
-    const intent=String(chat?.[userIndex]?.mes||'');
     try {
       const tr = NS.rx?.trade;
       if (tr && typeof tr.shelf === 'function') {
@@ -3275,14 +3334,14 @@ __feDone["fe2049_ui.js"]=__feRun;
           if (shelfItems.length) {
             lines.push('[现场柜台] ' + counter.key + ' ' + shelfItems.map(x => x.id + '=' + x.name + ' ×' + x.unit + ' ' + x.price + 'SDU 余' + x.stock).join('；') + '（由你按剧情判断是否实际成交，确认成交后写入 FieldState.办理事项）');
           }
-          if (/卖|出售/.test(intent)) {
-            lines.push('[可出售] ' + tr.sellList(counter.key, s).map(x => x.uid + '=' + x.name + '×' + x.qty + ' 整叠' + x.price + ' SDU').join('；'));
-          }
+          const sellable = tr.sellList(counter.key, s).map(x => x.uid + '=' + x.name + '×' + x.qty + ' 整叠' + x.price + ' SDU');
+          if (sellable.length) lines.push('[可出售] ' + sellable.join('；'));
         }
       }
     } catch (_) {}
-    if(/委托|工作|接单|接取|契约/.test(intent)&&NS.economy)lines.push('[公板可接] '+NS.economy.getAvailableContracts(JSON.parse(JSON.stringify(s))).filter(x=>x.unlocked).map(x=>x.id+' '+x.title+' '+x.rewardSdu+' SDU').join('；'));
-    if(/购买|卖|买|交易|兑换|核销|接单|委托|交付|结款|寄存|取回|保险|租房/.test(intent))lines.push('[交割] 交易、核销、修造等是否真正发生完全由你按上下文判断：确认成交后按顺序列入 FieldState.办理事项，脚本负责核验资金/库存/格位并落盘；未确认时只写报价、询价或待核实。');
+    const openJobs = NS.economy?.getAvailableContracts ? NS.economy.getAvailableContracts(JSON.parse(JSON.stringify(s))).filter(x=>x.unlocked) : [];
+    if (openJobs.length) lines.push('[公板可接] '+openJobs.slice(0, 10).map(x=>x.id+' '+x.title+' '+x.rewardSdu+' SDU').join('；'));
+    lines.push('[交割] 交易、核销、修造等是否真正发生完全由你按上下文判断：确认成交后按顺序列入 FieldState.办理事项，脚本负责核验资金/库存/格位并落盘；未确认时只写报价、询价或待核实。');
     let ecoBrief = [];
     if (NS.economy && typeof NS.economy.briefLines === 'function') {
       try { ecoBrief = NS.economy.briefLines(s) || []; } catch (_) { ecoBrief = []; }
@@ -10422,7 +10481,24 @@ actions 每项的字段，用不上的省略：
     });
   }
 
+   
+  function recentHeadlines(max) {
+    const out = [], pages = Object.values(loadPages() || {}).filter(p => p?.data).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 5);
+    for (const p of pages) {
+      const d = p.data, rows = (Array.isArray(d.intel) ? d.intel : []).concat(...(Array.isArray(d.components) ? d.components.map(c => Array.isArray(c?.items) ? c.items : c?.title ? [c] : []) : []));
+      const seen = new Set();
+      for (const r of rows) {
+        const t = scrubText(r?.title || r?.标题, 60);
+        if (!t || seen.has(t) || seen.size >= 3) continue;
+        seen.add(t);
+      }
+      if (seen.size) out.push(`${d.brand || '内网'}：${[...seen].join('、')}`);
+    }
+    return out.slice(0, max || 5);
+  }
+
   const net = {
+    recentHeadlines,
     site: null,
     loading: null,
     status: '',
@@ -14061,7 +14137,7 @@ actions 每项的字段，用不上的省略：
 
     const liveAnoms = (state.World.异动账本 || []).filter(a => a && a.status !== '已消化');
     if (liveAnoms.length) {
-      const head = liveAnoms.slice(0, 2).map(a => a.title || a.label || a.eventKey || '市场异动').join('；');
+      const head = liveAnoms.slice(-4).map(a => a.hint || a.title || a.label || (a.itemId ? `${(NS.itemDef(a.itemId) || {}).name || a.itemId}${a.dir === 'down' ? '跌价' : '涨价'}` : '市场异动')).join('；');
       lines.push(`[行情异动] 活跃${liveAnoms.length}条：${head}`);
     }
     return lines.slice(0, 2);
@@ -28174,4 +28250,4 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
 
 }
 }
-export const bundle="fe2049_ui.js";export const bundleVer="cb776332c3";
+export const bundle="fe2049_ui.js";export const bundleVer="402c026257";

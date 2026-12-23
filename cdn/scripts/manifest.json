@@ -2,9 +2,9 @@
   "name": "断弦海峡",
   "version": "1.6.1",
   "epoch": 2,
-  "builtAt": "2026-12-23T20:01:54.258Z",
+  "builtAt": "2026-12-23T20:52:04.298Z",
   "repo": "AsakuraLime/1",
-  "ref": "b49a820c5e458629d2d9961076bcb9c509beed6a",
+  "ref": "v1.6.1",
   "path": "cdn/scripts",
   "notes": [
     "武器箱不再有高档低档之分，全境同一张概率表：必出一把枪，等级从 T1 到 T4，配件单独抽，从裸枪到半改",
@@ -18,13 +18,13 @@
     "增减益可以带持续时间，到点自动消失"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@b49a820c5e458629d2d9961076bcb9c509beed6a/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@b49a820c5e458629d2d9961076bcb9c509beed6a/cdn/scripts/",
-    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@b49a820c5e458629d2d9961076bcb9c509beed6a/cdn/scripts/",
-    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@b49a820c5e458629d2d9961076bcb9c509beed6a/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@b49a820c5e458629d2d9961076bcb9c509beed6a/cdn/scripts/",
-    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/b49a820c5e458629d2d9961076bcb9c509beed6a/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@b49a820c5e458629d2d9961076bcb9c509beed6a/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.6.1/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.6.1/cdn/scripts/",
+    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@v1.6.1/cdn/scripts/",
+    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@v1.6.1/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.6.1/cdn/scripts/",
+    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/v1.6.1/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.6.1/cdn/scripts/"
   ],
   "bundles": [
     {
@@ -34,9 +34,9 @@
         "01_game.js",
         "mvu_turn.js"
       ],
-      "bytes": 801103,
-      "sha256": "110eee743a4cf50cd7521a697cf2044efd1416e67851744700d326d1a657303f",
-      "ver": "d9673d10f9"
+      "bytes": 810049,
+      "sha256": "6bec21eb9a9b2b3a3a9182b6c4e149aab3b0354bf3593374e44ce154ecc39ece",
+      "ver": "302b46a1f8"
     },
     {
       "name": "fe2049_armory.js",
@@ -61,9 +61,9 @@
         "12_floor_mount_and_stream.js",
         "05_floating_terminal_widget.js"
       ],
-      "bytes": 2342980,
-      "sha256": "0c75be02787afad9991df44fb8b34cf339111bf1a004242fcdc2e19451d65656",
-      "ver": "cb776332c3"
+      "bytes": 2351815,
+      "sha256": "3e66a6138f2be0289b5314806c12a190fc796453a018fe90f06a4c90d71bff79",
+      "ver": "402c026257"
     }
   ],
   "worldbook": {
