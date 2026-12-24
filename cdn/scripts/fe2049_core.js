@@ -8766,7 +8766,7 @@ __feDone["fe2049_core.js"]=__feRun;
       if(res.ok){
         book.开门=book.开门.filter(a=>!(a.loc===loc&&a.key===key));
         book.开门.push({key,loc,door,now});
-        const filled=NS.rx?.loot?.keyUsed?.(s,key)||[];
+        const filled=NS.rx?.loot?.keyUsed?.(s,key,boxesBefore.get(s),door)||[];
         if(filled.length)res.msg=(res.msg||'')+' 隔了几天，里面的箱柜又有东西了：'+filled.slice(0,8).join('、')+'。';
       }
       return res;
@@ -8857,6 +8857,7 @@ __feDone["fe2049_core.js"]=__feRun;
   }
   function transact(s,q,turn,options={}){
     const draft=clone(s);
+    if(boxesBefore.has(s))boxesBefore.set(draft,boxesBefore.get(s));
     drafts.add(draft);
     let res;
     try{
@@ -9417,6 +9418,8 @@ __feDone["fe2049_core.js"]=__feRun;
     }
     return true;
   }
+   
+  const boxesBefore = new WeakMap();
   function finishTurn(s, pc, info, latest) {
     let dirty = false;
     if (pc) {
@@ -9454,6 +9457,7 @@ __feDone["fe2049_core.js"]=__feRun;
     if (Number.isInteger(floor)) {
       try {
         const sight = NS.rx?.sight, seen = sight?.parse?.(sight.msgText(floor) || '');
+        boxesBefore.set(s, (sight?.regionMemory?.getRegion?.(s)?.containers || []).map(c => c.名称));
         if (seen?.length && sight.regionMemory.syncFromSceneBar(s, seen).changed) dirty = true;
       } catch (e) { console.warn('[FE2049] 箱柜登记失败', e); }
     }
@@ -9977,4 +9981,4 @@ __feDone["fe2049_core.js"]=__feRun;
 
 }
 }
-export const bundle="fe2049_core.js";export const bundleVer="57a4886382";
+export const bundle="fe2049_core.js";export const bundleVer="d76f72b863";

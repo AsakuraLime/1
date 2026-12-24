@@ -15077,15 +15077,16 @@ function attachFloorBridge() {
     let w = base.slice();
     let vb = T.vault || 0;
     if (p.tier === 3) vb = Math.min(0.85, vb + 0.5);
+    if (p.room) vb = 1;
     if (vb) w = w.map((x, i) => x * (1 - vb) + vault[i] * vb);
-    if (p.tier === 1) w = w.map((x, i) => x * [1.5, 1.1, 0.7, 0.4, 0.2][i]);
+    if (p.tier === 1 && !p.room) w = w.map((x, i) => x * [1.5, 1.1, 0.7, 0.4, 0.2][i]);
     if (p.cond === '翻动过') w = w.map((x, i) => x * [1.3, 1.1, 0.8, 0.5, 0.4][i]);
     if (p.cond === '破损') w = w.map((x, i) => x * [1.1, 1.05, 0.95, 0.85, 0.8][i]);
     if (/3/.test(p.order || '')) { w[3] *= 1.15; w[4] *= 1.15; }
     else if (/1/.test(p.order || '')) { w[3] *= 0.9; w[4] *= 0.9; }
     if (p.hot) { w[3] *= 1.5; w[4] *= 1.5; }
      
-    const isHighTierSpecial = p.type === '保险柜' || p.type === '空投箱' || !!p.inVault;
+    const isHighTierSpecial = p.type === '保险柜' || p.type === '空投箱' || !!p.inVault || !!p.room;
     if (T.noRed || (p.tier === 1 && !isHighTierSpecial)) w[4] = 0;
      
     if (p.depleted) { w[3] = 0; w[4] = 0; }
@@ -15929,7 +15930,7 @@ function attachFloorBridge() {
      
     const dist = fixedBox ? [8, 44, 32, 13, 3, 0] : qualityDist(p);
     const avoid = new Set();
-    const isHighTierSpecial = p.type === '保险柜' || p.type === '空投箱' || !!p.inVault;
+    const isHighTierSpecial = p.type === '保险柜' || p.type === '空投箱' || !!p.inVault || !!p.room;
     const itemOpts = { noRed: !!(T.noRed || (p.tier === 1 && !isHighTierSpecial)), maxQ: T.maxQ };
     for (let i = 0; i < n; i++) {
       const id = pickItem(rng, T.pool, Math.max(T.minQ || 0, rollIdx(rng, dist)), p.region, avoid, itemOpts);
@@ -16027,8 +16028,9 @@ function attachFloorBridge() {
     const trip = nodeKey && s.RuntimeOps && s.RuntimeOps.搜刮趟次 && s.RuntimeOps.搜刮趟次[nodeKey];
     const worn = trip && nowMin >= trip.last && nowMin - trip.last <= 180 ? !!trip.worn
       : !!(lastLootMin !== null && nowMin >= lastLootMin && (nowMin - lastLootMin) < 1440);
-    const refill = refillOf(s, spec.id && boxKey(spec).boxId);
-    const depleted = worn || refill > 0;
+     
+    const room = type === '尸体' || type === '武器箱' ? '' : roomFor(s, [spec.title, spec.id]);
+    const depleted = worn && !room;
     const hot = ((s.World && s.World.热点事件) || []).some(h => h && h.区域 === region && (!T || !h.过期累计分钟 || h.过期累计分钟 > T.累计分钟));
     const p = {
       type, tier: normTier(spec.tier), cond: normCond(spec.state), region, nodeKey, depleted, worn,
@@ -16036,6 +16038,7 @@ function attachFloorBridge() {
       inVault: /密室|金库|暗库|禁区|核心/.test(String(spec.title || '') + ' ' + String(FS.所在节点 || '')),
       plot: [], plotNames: []
     };
+    if (room) p.room = room;
     if (type === '武器箱' || type === '武器配件箱') p.wv = 2;
     if (type === '武器箱') Object.assign(p, { tier: 1, hot: false, inVault: false });
     String(spec.plot || '').split(/[,，、;；]/).map(x => x.trim()).filter(Boolean).forEach(raw => {
@@ -16106,8 +16109,8 @@ function attachFloorBridge() {
       old.forEach(k => delete R.搜刮趟次[k]);
     }
      
-    const room = Object.entries(R.钥匙房 || {}).filter(([, v]) => v && nowAt >= v.last && nowAt - v.last <= 240 && v.大区 === (s.FieldState && s.FieldState.所在大区)).sort((a, b) => b[1].last - a[1].last)[0];
-    if (room && box.params.type !== '尸体') rec.room = room[0];
+    const room = box.params.room || (box.params.type === '武器箱' ? roomFor(s, [box.title]) : '');
+    if (room) rec.room = room;
     const ks = Object.keys(R.正则容器);
     ks.slice(0, Math.max(0, ks.length - MAX_BOXES)).forEach(k => delete R.正则容器[k]);
     (box.params.plotNames || []).forEach(([id, nm, price]) => {
@@ -16125,11 +16128,22 @@ function attachFloorBridge() {
   }
    
   const ROOM_REFILL_MIN = 4320;
-  function keyUsed(s, key) {
+   
+  function roomFor(s, names) {
+    const F = s.FieldState || {}, now = Number(s.World && s.World.绝对时间 && s.World.绝对时间.累计分钟) || 0, own = names.filter(Boolean).map(String);
+    const hit = Object.entries((s.RuntimeOps && s.RuntimeOps.钥匙房) || {}).filter(([, v]) => v && now >= v.last && now - v.last <= 240 && v.大区 === F.所在大区 &&
+      (!v.loc || (v.code && nodeCode(F.所在节点) ? v.code === nodeCode(F.所在节点) : nodeRelated(F.所在节点, v.loc))) &&
+      !(v.外面 || []).some(n => own.includes(n))).sort((a, b) => b[1].last - a[1].last)[0];
+    return hit ? hit[0] : '';
+  }
+   
+  function keyUsed(s, key, seen, door) {
     const R = RO(s), now = Number(s.World && s.World.绝对时间 && s.World.绝对时间.累计分钟) || 0;
     const rooms = R.钥匙房 = R.钥匙房 && typeof R.钥匙房 === 'object' ? R.钥匙房 : {};
     const old = rooms[key], due = !!(old && now - old.at >= ROOM_REFILL_MIN);
-    const filled = [];
+    const filled = [], known = (seen || ((rx.sight.regionMemory.getRegion(s) || {}).containers || []).map(c => c.名称)).filter(n => n !== door);
+    const mine = Object.values(R.正则容器 || {}).filter(r => r && r.room === key).map(r => r.title);
+    const outside = (old && old.外面 || known.filter(n => !mine.includes(n))).slice(0, 40);
     if (due) {
       R.补货 = R.补货 && typeof R.补货 === 'object' ? R.补货 : {};
       for (const [id, rec] of Object.entries(R.正则容器 || {})) {
@@ -16141,7 +16155,7 @@ function attachFloorBridge() {
         for (const area of Object.values((s.World && s.World.地区搜索记忆) || {})) for (const c of (area && area.容器) || []) if (c && rx.loot.boxIdOf(String(c.名称 || ''), s) === id) { c.已搜 = false; delete c.searched; }
       }
     }
-    rooms[key] = { at: due || !old ? now : old.at, last: now, 大区: s.FieldState && s.FieldState.所在大区 };
+    rooms[key] = { at: due || !old ? now : old.at, last: now, 大区: s.FieldState && s.FieldState.所在大区, loc: stripNode(s.FieldState && s.FieldState.所在节点), code: nodeCode(s.FieldState && s.FieldState.所在节点), 外面: outside };
     return filled;
   }
 
@@ -17843,7 +17857,7 @@ function attachFloorBridge() {
       const left = rx.loot.ROOM_REFILL_MIN - (now - v.at);
       return `${rx.itemName(k)}（${k}）${left > 0 ? `还要${Math.ceil(left / 1440)}天` : '可以再去'}`;
     });
-    if (rooms.length) lines.push(`[钥匙房] ${rooms.join('；')}。用钥匙开过的房间隔三天会重新锁上，再进要再用一次钥匙，里面原来的箱柜会补一批成色差些的货，沿用原来的名字。`);
+    if (rooms.length) lines.push(`[钥匙房] ${rooms.join('；')}。用钥匙开过的房间隔三天会重新锁上，再进要再用一次钥匙，里面原来的箱柜会重新补货，沿用原来的名字。`);
     const entries = Object.entries(map)
       .filter(([, v]) => v && typeof v === 'object' && Array.isArray(v.容器) && v.容器.length)
       .map(([k, v]) => {
@@ -18892,7 +18906,7 @@ function attachFloorBridge() {
       const sp = NS.spendCollectionUse?NS.spendCollectionUse(c.uid||c.id,1,s):spendCred(s,c);
       if(sp?.ok===false)return sp;
       if (!sp) return { ok: false, msg: `没有找到${c.name}。` };
-      rx.loot.keyUsed(s, c.id);
+      rx.loot.keyUsed(s, c.id, null, String(lockKey).split('|')[1] === 'box' ? p.target : '');
       m.at = Number(s.World && s.World.绝对时间 && s.World.绝对时间.累计分钟) || 0;
       const left = sp.depleted ? `${c.name}次数用尽，已经失效。` : `${c.name}剩余 ${sp.remaining}/${sp.durMax || sp.remaining} 次。`;
       const verb = p.kind === '电子门禁' ? '刷卡打开了' : '用钥匙打开了';
@@ -28668,4 +28682,4 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
 
 }
 }
-export const bundle="fe2049_ui.js";export const bundleVer="b96a87edea";
+export const bundle="fe2049_ui.js";export const bundleVer="4a4a93bc40";
