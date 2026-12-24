@@ -2,9 +2,9 @@
   "name": "断弦海峡",
   "version": "1.6.2",
   "epoch": 2,
-  "builtAt": "2026-12-24T15:31:41.432Z",
+  "builtAt": "2026-12-24T17:07:38.966Z",
   "repo": "AsakuraLime/1",
-  "ref": "8e9956c74116cc0c4e63a325399908e8974f5b61",
+  "ref": "v1.6.2",
   "path": "cdn/scripts",
   "notes": [
     "只有战斗、交涉、工程医疗才会判定；没有敌人时走路、攀爬、潜行、查看都直接完成；对峙时挪掩体不会招来一轮齐射",
@@ -22,17 +22,17 @@
     "修复判定那一轮正文写的吃饭、回血和物品增减被盖掉；一处写坏不再连累别的，没写进去的会告诉正文该怎么改",
     "别人给的东西，交火中、背包满了、图鉴里没有的都能收下，放不下的记待领；同一轮几笔收支和用药逐笔结算",
     "敌人只写名字和武器也能登记，一次最多十个；两个地方的同名箱子各算各的，回到原处能接着翻",
-    "枪声按噪声算传播距离，消音器能明显减少惊动的人和引来的人；敌人听见动静要先找到你才会开火",
+    "枪声按噪声算传播距离，消音器能明显减少惊动的人和引来的人；敌人听见动静要先找到你才会开火；狙击打中一个，其余人会慌乱、找掩体，不再瞬间锁定枪手",
     "修复正文漏写变量时，那一轮的扣弹和伤害偶尔丢失"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@8e9956c74116cc0c4e63a325399908e8974f5b61/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@8e9956c74116cc0c4e63a325399908e8974f5b61/cdn/scripts/",
-    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@8e9956c74116cc0c4e63a325399908e8974f5b61/cdn/scripts/",
-    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@8e9956c74116cc0c4e63a325399908e8974f5b61/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@8e9956c74116cc0c4e63a325399908e8974f5b61/cdn/scripts/",
-    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/8e9956c74116cc0c4e63a325399908e8974f5b61/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@8e9956c74116cc0c4e63a325399908e8974f5b61/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
+    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
+    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
+    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/v1.6.2/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.6.2/cdn/scripts/"
   ],
   "bundles": [
     {
@@ -42,9 +42,9 @@
         "01_game.js",
         "mvu_turn.js"
       ],
-      "bytes": 818561,
-      "sha256": "013454df912a52b36e8206ee4a59f0ecb112596f7106707452a90152bd59a167",
-      "ver": "09de70e99b"
+      "bytes": 818998,
+      "sha256": "9addfb678994a203cc4bb6bc731c8c2e2d2d6f7b3ff7eb38d2682120e28fb0cb",
+      "ver": "aa2fd8ec3f"
     },
     {
       "name": "fe2049_armory.js",
@@ -69,9 +69,9 @@
         "12_floor_mount_and_stream.js",
         "05_floating_terminal_widget.js"
       ],
-      "bytes": 2407087,
-      "sha256": "b87646c4097945b99cfde3a9da3322008f9692d5bb09bd60a58a7e0478eeddcc",
-      "ver": "8cea13a9c8"
+      "bytes": 2409791,
+      "sha256": "5cfa3ccf412bad9e3c06b7466809808748596ad00100007afe812ada7a2dc1ba",
+      "ver": "7fd512b120"
     }
   ],
   "worldbook": {

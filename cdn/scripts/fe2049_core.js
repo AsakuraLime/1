@@ -7660,7 +7660,12 @@ __feDone["fe2049_core.js"]=__feRun;
         const additions = {};
         copyEnemyProfile(additions,nv);
         for (const [k,value] of Object.entries(additions)) if (out[name][k] == null) out[name][k] = value;
-        if (['未察觉', '警觉', '交火'].includes(nv.警觉)) out[name].警觉 = nv.警觉;
+         
+        const blind = v.知情 || v.警觉 === '未察觉' && pf.行踪状态 === '隐蔽渗透';
+        if (nv.警觉 === '交火' && v.警觉 !== '交火' && blind && !text(nv.怎么发现的, 120)) {
+          out[name].警觉 = '警觉'; out[name].知情 = v.知情 || '动静';
+          audit.tell?.push(`${name}还没看见主角，没有登记成交火。真被发现了，在他那一项写 怎么发现的`);
+        } else if (['未察觉', '警觉', '交火'].includes(nv.警觉)) out[name].警觉 = nv.警觉;
         if (['方位', '动静'].includes(nv.知情)) out[name].知情 = nv.知情;
         if (out[name].警觉 !== '警觉') delete out[name].知情;
         if (Number.isFinite(nv.距离米) && nv.距离米 >= 0) out[name].距离米 = nv.距离米;
@@ -10043,4 +10048,4 @@ __feDone["fe2049_core.js"]=__feRun;
 
 }
 }
-export const bundle="fe2049_core.js";export const bundleVer="09de70e99b";
+export const bundle="fe2049_core.js";export const bundleVer="aa2fd8ec3f";

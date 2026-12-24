@@ -662,27 +662,51 @@ __feDone["fe2049_ui.js"]=__feRun;
   const shotNoise = (wp, ammo) => wp.noise - (ammo?.subsonic ? (wp.suppressed ? 8 : 4) : 0);
   function makeNoise(ctx, noise) { ctx.noise = Math.max(ctx.noise || 0, noise); return soundRange(noise, ctx.FS.现场条件); }
    
-  function raiseAlert(ctx, tName, range) {
+  function raiseAlert(ctx, tName, range, foe) {
     Object.keys(ctx.reg).forEach(n => {
-      const e = ctx.reg[n], d = +e.距离米 || 0;
-      if (n === tName || d <= range * 0.1) { e.警觉 = '交火'; delete e.知情; removeSt(e, '失去目标'); return; }
-      if (d > range) return;
-      const near = d <= range * 0.4;
-      if (e.警觉 === '未察觉') { e.警觉 = '警觉'; e.知情 = near ? '方位' : '动静'; }
-      else if (near && e.知情 === '动静') e.知情 = '方位';
+      const e = ctx.reg[n], d = +e.距离米 || 0, near = d <= range * 0.4;
+      if (e.警觉 === '交火' && !e.知情) { if (near && !foe) removeSt(e, '失去目标'); return; }
+       
+      if (!foe && d <= range * 0.1) { e.警觉 = '交火'; delete e.知情; removeSt(e, '失去目标'); return; }
+       
+      if (d > range && n !== tName) return;
+      const known = near || (n === tName && e.类型 !== '群体' && d <= range) ? '方位' : '动静';
+      if (e.知情 !== '方位') e.知情 = known;
+      e.警觉 = '警觉';
+    });
+  }
+  function loseTrack(reg) {
+    let n = 0;
+    for (const e of Object.values(reg)) { if (e?.知情 === '方位') { e.知情 = '动静'; n++; } if (e) delete e.遇袭; }
+    return n;
+  }
+   
+  const PANIC = { 杂兵: 85, 职业: 60, 精锐: 30, 王牌: 10 };
+  function shockWitness(ctx, tName, from) {
+    Object.keys(ctx.reg).forEach(n => {
+      const e = ctx.reg[n];
+      if (e.警觉 === '交火' && !e.知情) return;
+      if (n === tName ? e.类型 !== '群体' : Math.abs((+e.距离米 || 0) - from) > 12) return;
+      if (e.警觉 === '未察觉') { e.警觉 = '警觉'; e.知情 = '动静'; }
+      e.遇袭 = (Number(e.遇袭) || 0) + 1;
+       
+      if (e.遇袭 >= 3) e.知情 = '方位';
+      if (ctx.pick(n + '#慌') < (PANIC[e.定位] || 60)) e.慌乱 = 1 + (ctx.pick(n + '#慌多久') < 40 ? 1 : 0);
     });
   }
    
   function searchBeat(ctx, name, e) {
     const d = +e.距离米 || 0, near = e.知情 === '方位';
-    let p = d <= 20 ? 70 : d <= 50 ? 45 : d <= 100 ? 25 : 10;
+    if (e.慌乱 > 0) { e.慌乱 -= 1; if (!e.慌乱) delete e.慌乱; return `${name}乱了阵脚，忙着找掩体、喊人，不知道枪从哪来`; }
+    let p = d <= 20 ? 70 : d <= 50 ? 45 : d <= 100 ? 25 : d <= 200 ? 12 : 6;
     if (!near) p = p / 4;
-    if (ctx.inCover) p -= 15;
+    if (ctx.inCover) p -= Math.min(15, p / 2);
     if (ctx.recklessExposure) p += 30;
-    if ((ctx.noise || 0) >= 60) p += 25;
-    if (ctx.pick(name + '#搜') < p) { e.警觉 = '交火'; delete e.知情; return `${name}循着动静找到了你，还没来得及开火`; }
-    if (near) { e.距离米 = Math.max(8, d - 12); return `${name}知道大概方向，正往这边摸，没看见你`; }
-    return `${name}听见了动静，不知道人在哪，没有开火`;
+     
+    if (ctx.ownRange && d <= ctx.ownRange * 0.4) p += 25;
+    if (ctx.pick(name + '#搜') < p) { e.警觉 = '交火'; delete e.知情; delete e.慌乱; return `${name}找到了你，还没来得及开火`; }
+    if (near) { if (d > 30) e.距离米 = Math.max(30, d - 12); return `${name}只知道大概方向，借着掩体往这边摸，没看见你`; }
+    return `${name}知道有人在打他们，不知道枪手在哪，没有朝你开火`;
   }
 
    
@@ -1192,9 +1216,10 @@ __feDone["fe2049_ui.js"]=__feRun;
         if ((intent.suppress || hipSuppBonus) && T.idx >= 2) { addTransient(ctx, tName, '被压制'); if (T.idx >= 3 && intent.suppress) ctx.pinned.add(tName); parts.push(`${tName}被火力压住${T.idx >= 3 && intent.suppress ? '，本轮无法还击' : ''}`); }
         if (wp.cls === '压制' && hits > 0 && T.idx >= 3) { addMod(ctx, '压制追击', tName); ctx.traits.push(`压制：下一轮对${tName}首次进攻自动上调一档`); }
       }
-      const heard = makeNoise(ctx, shotNoise(wp, ammo));
+      const heard = ctx.ownRange = makeNoise(ctx, shotNoise(wp, ammo));
       ctx.traits.push(`枪声约传${heard}米${wp.suppressed ? '（消音）' : ''}`);
       raiseAlert(ctx, tName, heard);
+      if (hits > 0) shockWitness(ctx, tName, d);
     } else {
       ctx.traits.push(`枪声约传${makeNoise(ctx, shotNoise(wp, ammo))}米${wp.suppressed ? '（消音）' : ''}`);
       parts.push(hits ? `按${TIERS[T.idx]}演出命中效果（目标未登记，不计生命数值）` : '未取得有效命中');
@@ -1375,6 +1400,8 @@ __feDone["fe2049_ui.js"]=__feRun;
     ctx.act = { idx: T.idx, chain: T.chain, label: `${intent.maneuver}${tName ? '：针对' + tName : ''}`, attrName: '战术机动', attrVal: v, notes: T.notes, detail: T.detail };
     ctx.traits.push(...T.traits);
     if (!e) { moveOutcome(ctx, intent.maneuver, T.idx); return; }
+     
+    if (T.idx >= 2 && loseTrack(reg)) ctx.settle.push('转移了位置，对方摸到的方向作废');
     if (T.idx >= 3) {
       ctx.defFav.push('身法打乱预瞄');
       if (e) {
@@ -1438,6 +1465,7 @@ __feDone["fe2049_ui.js"]=__feRun;
     if (!e) { ctx.settle.push(['暴露并惊动周边', '被发现可疑行迹', '进展缓慢，尚未通过', '顺利潜过', '无声潜过并摸清周边布置'][T.idx]); ctx.summary.push(`潜行：${TIERS[T.idx]}`); return; }
     if (T.idx >= 3) {
       const affect = T.idx === 4 ? names : [tName];
+      loseTrack(reg);
       affect.forEach(n => { if (reg[n].警觉 !== '未察觉' && !hasSt(reg[n], '失去目标')) reg[n].状态.push('失去目标'); });
       ctx.settle.push(T.idx === 4 ? '脱出所有敌人的视线' : `脱出${tName}的视线`);
       ctx.summary.push(T.idx === 4 ? '潜行成功，所有敌人失去你的位置' : `潜行成功，${tName}失去你的位置`);
@@ -2064,7 +2092,7 @@ __feDone["fe2049_ui.js"]=__feRun;
       endedCombat:done.some(x=>x.endedCombat), reloadStatus:done.filter(x=>x.reloadStatus).at(-1)?.reloadStatus};
     if (steps.length>1 || !last.fate) result.injected = [
       '<CombatResolution>', '按下列顺序描写，未执行或被中断的步骤没有效果。禁止补判或重复扣减。',
-      ...summaryLines, done.some(x=>x.slow) || !done.length ? '各项合计 '+elapsedSec+' 秒，已全部结算。没有额外耗时则本回合耗时秒填 0。' : paceNote(elapsedSec),
+      ...summaryLines, last.blind || '', done.some(x=>x.slow) || !done.length ? '各项合计 '+elapsedSec+' 秒，已全部结算。没有额外耗时则本回合耗时秒填 0。' : paceNote(elapsedSec),
       done.some(x=>x.kind==='fire') && !result.endedCombat && last.foesUp ? '敌人还没倒，主角没有停手的意思：正文停在仍在交火的当口，不替主角收枪、撤退、劝降或改主意。' : '',
       '正文后只输出一次以下回执。',fate,'</CombatResolution>'
     ].filter(Boolean).join('\n');
@@ -2075,6 +2103,11 @@ __feDone["fe2049_ui.js"]=__feRun;
    
   const paceNote = sec => `- 时间：这一轮前后大约 ${spanText(sec)}，不是交火的几秒钟。正文按事情本来的节奏写完这段过程，可以自然跨过中间的时间；在 <UpdateVariable> 里照正文实际经过写 World.绝对时间 的时、分，地点、关系、委托等有变化的变量也照常更新。FieldState.本回合耗时秒 不用填。`;
 
+   
+  function blindLine(reg) {
+    const who = activeEnemies(reg).filter(n => reg[n].警觉 === '未察觉' || reg[n].知情);
+    return who.length ? `- ${who.join('、')}还没看见主角，也没锁定他的位置。写他们该有的反应：愣住、扑倒、找掩体、互相喊话、往猜错的方向看或乱打。子弹不许落到主角身边，不许报出他的位置，也不许包抄到位；没登记的同伙一样。` : '';
+  }
   function executeStep(s, t, intent, key, opts) {
      
     if (intent.kind === 'throw' && !findThrowable(s, intent.grenade)) {
@@ -2139,7 +2172,7 @@ __feDone["fe2049_ui.js"]=__feRun;
 
     let enemyLines = [];
     if (inCombatBeat && !ctx.endCombat && !ctx.ratTruce) enemyLines = enemyBeat(ctx);
-    if (ctx.foeNoise) raiseAlert(ctx, '', makeNoise(ctx, ctx.foeNoise));
+    if (ctx.foeNoise) raiseAlert(ctx, '', makeNoise(ctx, ctx.foeNoise), true);
     endOfBeat(ctx, inCombatBeat && !ctx.ratTruce);
 
      
@@ -2215,6 +2248,7 @@ __feDone["fe2049_ui.js"]=__feRun;
       '- 只按下列档位、命中部位、伤害、护甲损耗、余弹与伤情演出，不改判，不追加命中，不抹消受击，不回滚弹药。',
       '- 不替玩家追加新的行动，不让敌人在本轮额外多开一轮火；未列出的敌人本轮没有造成伤害。',
       intent.kind === 'fire' && activeEnemies(reg).length ? '- 敌人还没倒，主角没有停手的意思：正文停在仍在交火的当口，不替主角收枪、撤退、劝降或改主意。' : '',
+      blindLine(reg),
       ctx.narrow ? '- 没成的只有上面这一件事，坏结果到此为止。不许另外安排摔倒、车辆或装备故障、受伤、有人闯进来之类的意外，也不影响主角同时在做的别的事。' : '',
       ctx.moving && act.idx <= 1 && act.idx != null ? '- 这一步没走好，原因从眼前的人、地形、光线、负重和时机里找，不要又写成脚滑、踩空或踩到东西。' : '',
       standoff && activeEnemies(reg).length ? '- 双方仍在对峙，这一步没有引来枪火。要是正文写到有人先开枪，就停在开枪那一刻，并把他的警觉改成交火。' : '',
@@ -2230,7 +2264,7 @@ __feDone["fe2049_ui.js"]=__feRun;
       label:act.label, outcome:ctx.skillFailure || act.resultText || act.chain || TIERS[tierIdx],
       endedCombat:!!ctx.endCombat || (inCombatBeat && !activeEnemies(reg).length),
       status: ctx.skillFailure || /未生效|没有|缺少|不足|被打断/.test(act.resultText || '') ? '未完成' : '已判定',
-      judged: true, noise: ctx.noise || 0, slow, timed, kind: intent.kind, key, beat, elapsedSec: actionSec,
+      judged: true, blind: blindLine(reg), noise: ctx.noise || 0, slow, timed, kind: intent.kind, key, beat, elapsedSec: actionSec,
       ...(ctx.ratTruce ? { ratTruce: true } : {}),
       ...(intent.kind === 'reload' ? { reloadStatus: ctx.reloadStatus || act.resultText } : {}),
       tier: TIERS[tierIdx], tierIndex: tierIdx, tierChange: act.chain || null,
@@ -2363,6 +2397,9 @@ __feDone["fe2049_ui.js"]=__feRun;
     sNow.FieldState = sNow.FieldState || {};
     if (judged.scene) sNow.FieldState.现场条件 = { ...(sNow.FieldState.现场条件 || {}), ...judged.scene };
     const reg = sNow.FieldState.战斗信息 = filled(sNow.FieldState.战斗信息);
+     
+    const hidden = sNow.FieldState.行踪状态 === '隐蔽渗透' && judged.scene?.对峙 !== true;
+    if (hidden) for (const e of Object.values(reg)) if (e.警觉 === '警觉' && !e.知情) e.知情 = '动静';
     const downs = [];
     for (const x of judged.downs || []) {
       if (!reg[x.name]) continue;
@@ -2377,7 +2414,8 @@ __feDone["fe2049_ui.js"]=__feRun;
        
       const from = String(e.来路 || '').trim();
       if (!from && (NS.downs.find(sNow, name) || (fighting && !aimed.has(name)))) continue;
-      reg[name] = normalizeEnemy(name, { ...e });
+      reg[name] = normalizeEnemy(name, { ...e, ...(hidden && !['未察觉', '警觉', '交火'].includes(e.警觉) ? { 警觉: '未察觉' } : {}) });
+      if (hidden && reg[name].警觉 === '警觉' && !reg[name].知情) reg[name].知情 = '动静';
     }
     const out = runActions(sNow, list, key, String(msgId), { ...opts, downs, seen: judged.seen, spanSec: Number(judged.span) || 0 });
     if (!out.result) return null;
@@ -2442,7 +2480,7 @@ __feDone["fe2049_ui.js"]=__feRun;
       const dt = e.掉落等级 || e.dropTier ? ` ${e.掉落等级 || e.dropTier}` : '';
       const tr = Array.isArray(e.属性) && e.属性.length ? `[${e.属性.join('/')}]` : (Array.isArray(e.traits) && e.traits.length ? `[${e.traits.join('/')}]` : '');
       const st = (e.状态 || []).length ? ' ' + e.状态.join('/') : '';
-      return `${n}(${type}${dt}${tr} 生命${e.生命.当前}/${e.生命.最大} 护甲AV${e.护甲等级 || 0}(${e.护甲耐久 || 0}/${e.护甲上限 || 0}) ${e.距离米}米 ${e.警觉}${e.知情 ? (e.知情 === '方位' ? '(知道大概方向，没看见)' : '(只听见动静)') : ''}${e.掩体 ? ' 掩体' : ''}${e.位置 ? ' 位置:' + e.位置 : ''}${st})`;
+      return `${n}(${type}${dt}${tr} 生命${e.生命.当前}/${e.生命.最大} 护甲AV${e.护甲等级 || 0}(${e.护甲耐久 || 0}/${e.护甲上限 || 0}) ${e.距离米}米 ${e.警觉}${e.知情 ? (e.知情 === '方位' ? '(知道大概方向，没看见)' : '(不知道人在哪)') : ''}${e.掩体 ? ' 掩体' : ''}${e.位置 ? ' 位置:' + e.位置 : ''}${st})`;
     });
     const prog = FS.战斗进度 || {};
     const roundNum = prog.轮次 || prog.拍 || 0;
@@ -2720,6 +2758,7 @@ __feDone["fe2049_ui.js"]=__feRun;
     rollTurnDice,
     settleCommands,
     previewTurn,
+    blindLine: s => blindLine(filled(s?.FieldState?.战斗信息)),
     shotHint,
     mapCommandKind,
     spawnEncounter,
@@ -3654,10 +3693,12 @@ __feDone["fe2049_ui.js"]=__feRun;
     if (NS.combat && typeof NS.combat.briefLine === 'function') {
       const cl = NS.combat.briefLine(s);
       if (cl) lines.push(`[交火] ${cl}`);
+      const blind = cl && NS.combat.blindLine?.(s);
+      if (blind) lines.push('[敌人不知道的事] ' + blind.replace(/^- /, ''));
        
       const echo = opts?.echoNow ? '' : NS.echo?.line(s);
       if (echo) lines.push(echo);
-      if (cl) lines.push('[敌人登记] 一个人只有一个登记名，换了叫法也还用原来的名字，登记时写上 位置。敌人按自己真知道的来：没看见也没听见主角的写 未察觉；只听见声音的写 警觉，再加 知情:"动静"；大概知道方向的 知情:"方位"；亲眼看见主角或被打了才写 交火。有人死了、昏了、伤重还不了手、投降或跑了，就在他那一项写 离场:"死亡/失去战力/投降/逃走"（四选一），成队的敌人少了几个就改小 人数。打到一半来援军可以，但主角看得见的方向要先在正文里写到他们过来，登记时加 来路:"从哪来、怎么到的"，没写来路的不会入册。');
+      if (cl) lines.push('[敌人登记] 一个人只有一个登记名，换了叫法也还用原来的名字，登记时写上 位置。敌人按自己真知道的来：没看见也没听见主角的写 未察觉；只听见声音的写 警觉，再加 知情:"动静"；大概知道方向的 知情:"方位"；亲眼看见主角才写 交火，并写 怎么发现的:"一句话"；中了枪、看见同伴倒下都不等于知道枪手在哪。有人死了、昏了、伤重还不了手、投降或跑了，就在他那一项写 离场:"死亡/失去战力/投降/逃走"（四选一），成队的敌人少了几个就改小 人数。打到一半来援军可以，但主角看得见的方向要先在正文里写到他们过来，登记时加 来路:"从哪来、怎么到的"，没写来路的不会入册。');
       const fallen = NS.downs?.recent?.(s) || [];
       if (fallen.length) lines.push(`[已经倒下] ${fallen.map(x => `${x.name}（${x.kind}）`).join('、')}。${fallen.some(x => x.kind !== '逃走') ? '死亡、失去战力和投降的人不会再站起来开枪，也不要换个名字重新登记。' : ''}`);
       const bodies = NS.rx?.loot?.bodies?.(s)?.filter(x => !x.opened) || [];
@@ -4031,7 +4072,7 @@ __feDone["fe2049_ui.js"]=__feRun;
 
 enemies：前情或这句话里已经在场、与主角敌对、清单里还没有的人。没有就写空数组，不要凭空添人。
 先对一遍清单和【已经倒下的】：同一个人换了叫法（吊车哨兵、塔吊上的枪手、那个狙击手）仍是同一个，沿用清单里的名字，不再写进来。打到一半才出现的新人，要前情真的写过他从哪里来，并把这句写进 来路；没写过就不添。每项：
-名字、类型（单体或群体）、人数、定位（杂兵、职业、精锐、王牌）、距离米、警觉（未察觉、警觉、交火）、知情（警觉的人才写：方位＝大概知道主角在哪，动静＝只听见声音。已经看见主角的写 交火）、掩体（true/false）、武器、位置（八个字以内，比如 吊车驾驶室）、来路（中途才来的必填）
+名字、类型（单体或群体）、人数、定位（杂兵、职业、精锐、王牌）、距离米、警觉（未察觉、警觉、交火）、知情（警觉的人才写：方位＝大概知道主角在哪，动静＝只听见声音。亲眼看见主角的写 交火；中枪或同伴倒下不等于看见枪手）、掩体（true/false）、武器、位置（八个字以内，比如 吊车驾驶室）、来路（中途才来的必填）
 
 actions 每项的字段，用不上的省略：
 类别（必填，只能是：射击、换弹、投掷、近战、制服、机动、潜行、脱离、交涉、医疗、观察、侦察、检定。交涉用交涉，工程医疗用检定）
@@ -28845,4 +28886,4 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
 
 }
 }
-export const bundle="fe2049_ui.js";export const bundleVer="8cea13a9c8";
+export const bundle="fe2049_ui.js";export const bundleVer="7fd512b120";
