@@ -4,7 +4,7 @@
   "epoch": 2,
   "builtAt": "2026-12-24T14:46:40.915Z",
   "repo": "AsakuraLime/1",
-  "ref": "v1.6.2",
+  "ref": "eb48b1b3afdcd0138ac8ac5dc1378998d0fc164e",
   "path": "cdn/scripts",
   "notes": [
     "只有战斗、交涉、工程医疗才会判定；没有敌人时走路、攀爬、潜行、查看都直接完成；对峙时挪掩体不会招来一轮齐射",
@@ -23,13 +23,13 @@
     "敌人只写名字和武器也能登记，一次最多十个；两个地方的同名箱子各算各的，回到原处能接着翻"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
-    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
-    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
-    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/v1.6.2/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.6.2/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@eb48b1b3afdcd0138ac8ac5dc1378998d0fc164e/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@eb48b1b3afdcd0138ac8ac5dc1378998d0fc164e/cdn/scripts/",
+    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@eb48b1b3afdcd0138ac8ac5dc1378998d0fc164e/cdn/scripts/",
+    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@eb48b1b3afdcd0138ac8ac5dc1378998d0fc164e/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@eb48b1b3afdcd0138ac8ac5dc1378998d0fc164e/cdn/scripts/",
+    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/eb48b1b3afdcd0138ac8ac5dc1378998d0fc164e/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@eb48b1b3afdcd0138ac8ac5dc1378998d0fc164e/cdn/scripts/"
   ],
   "bundles": [
     {
