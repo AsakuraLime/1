@@ -4,7 +4,7 @@
   "epoch": 2,
   "builtAt": "2026-12-24T13:03:42.706Z",
   "repo": "AsakuraLime/1",
-  "ref": "v1.6.2",
+  "ref": "b246656f3fbefa2c3a1c1896082814f56befd4ad",
   "path": "cdn/scripts",
   "notes": [
     "没有敌人盯着时，走路、搬东西、爬梯子直接完成，背得再重也不会连摔；对峙时挪掩体不会招来一轮齐射",
@@ -21,13 +21,13 @@
     "敌人只写名字和武器也能登记，一次最多十个；两个地方的同名箱子各算各的，回到原处能接着翻"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
-    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
-    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
-    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/v1.6.2/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.6.2/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@b246656f3fbefa2c3a1c1896082814f56befd4ad/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@b246656f3fbefa2c3a1c1896082814f56befd4ad/cdn/scripts/",
+    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@b246656f3fbefa2c3a1c1896082814f56befd4ad/cdn/scripts/",
+    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@b246656f3fbefa2c3a1c1896082814f56befd4ad/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@b246656f3fbefa2c3a1c1896082814f56befd4ad/cdn/scripts/",
+    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/b246656f3fbefa2c3a1c1896082814f56befd4ad/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@b246656f3fbefa2c3a1c1896082814f56befd4ad/cdn/scripts/"
   ],
   "bundles": [
     {
