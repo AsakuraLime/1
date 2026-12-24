@@ -4114,12 +4114,51 @@ __feDone["fe2049_core.js"]=__feRun;
   const CLABEL = c => (c === '腰封腿包' ? '口袋' : c === '安全屋储物' ? '安全屋' : c === '组织或公司库' ? '组织/公司库' : c);
   const DEF_FALLBACK = it => ITEM_DB[it.id] || { w: it.w || 1, h: it.h || 1, name: it.id || '未知物品', kg: 0.1, price: 0 };
 
+   
+  const stackMax = def => (def.perRound ? 60 : 20);
+  function canStack(a, b) {
+    const def = a && ITEM_DB[a.id];
+    return !!(b && a !== b && a.uid !== b.uid && a.id === b.id && isStackableDef(def) && !a.reservedBy && !b.reservedBy && !!a.dirty === !!b.dirty && !a.broken && !b.broken);
+  }
+   
+  function pourStack(s, from, to) {
+    const n = Math.min(Number(from.qty) || 0, stackMax(ITEM_DB[from.id]) - (Number(to.qty) || 0));
+    if (n <= 0) return 0;
+    to.qty = (Number(to.qty) || 0) + n; from.qty -= n;
+    if (from.qty <= 0) s.Inventory.Items = s.Inventory.Items.filter(i => i !== from);
+    return n;
+  }
+   
+  NS.stackAt = function stackAt(s, uid, container, pouchId, x, y) {
+    const it = s.Inventory.Items.find(i => i.uid === uid);
+    return it && s.Inventory.Items.find(i => i.container === container && i.pouch === pouchId && x >= i.x && x < i.x + i.w && y >= i.y && y < i.y + i.h
+      && canStack(it, i) && (Number(i.qty) || 0) < stackMax(ITEM_DB[i.id])) || null;
+  };
+  function mergeStacks(s, container) {
+    let n = 0;
+    for (const to of s.Inventory.Items.filter(i => i.container === container).sort((a, b) => (Number(b.qty) || 0) - (Number(a.qty) || 0))) {
+      if (!s.Inventory.Items.includes(to)) continue;
+      for (const from of s.Inventory.Items.filter(i => i.container === container && canStack(i, to)).sort((a, b) => (Number(a.qty) || 0) - (Number(b.qty) || 0))) {
+         
+        if ((Number(from.qty) || 0) <= (Number(to.qty) || 0) && pourStack(s, from, to)) n++;
+      }
+    }
+    return n;
+  }
+
   NS.moveItem = function moveItem(uid, container, pouchId, x, y, rotate) {
     const s = NS.getState();
     const it = s.Inventory.Items.find(i => i.uid === uid);
     if (!it) return { ok: false, msg: '物品不存在。' };
     if (!NS.containerAccessible(s, it.container)) return { ok: false, msg: `当前位置无法存取${CLABEL(it.container)}。` };
     if (!NS.containerAccessible(s, container)) return { ok: false, msg: `当前位置无法存取${CLABEL(container)}。` };
+    const same = NS.stackAt(s, uid, container, pouchId, x, y);
+    if (same) {
+      pourStack(s, it, same);
+      const left = s.Inventory.Items.includes(it) ? it.qty : 0;
+      NS.saveState(s);
+      return { ok: true, merged: true, left, msg: left ? `已叠满 ${same.qty}，原处还剩 ${left}。` : `已叠到一起，共 ${same.qty}。` };
+    }
     const def = DEF_FALLBACK(it);
     const curW = it.w || def.w || 1, curH = it.h || def.h || 1;
     const baseW = def.w || (it.rot ? curH : curW);
@@ -4154,6 +4193,8 @@ __feDone["fe2049_core.js"]=__feRun;
   NS.autoSort = function autoSort(container) {
     const s = NS.getState();
     if (!NS.containerAccessible(s, container)) return NS.saveState(s, `当前位置无法存取${CLABEL(container)}。`);
+     
+    const joined = mergeStacks(s, container);
     const snapshotItems = clone(s.Inventory.Items);
     const snapshotWeapons = clone(s.Inventory.Weapons || []);
     const wList = (s.Inventory.Weapons || []).filter(w => w && w.位置 === container && w.pouch);
@@ -4186,9 +4227,9 @@ __feDone["fe2049_core.js"]=__feRun;
     if (list.some(i => !i.pouch) || wList.some(w => !w.pouch)) {
       s.Inventory.Items = snapshotItems;
       s.Inventory.Weapons = snapshotWeapons;
-      return NS.saveState(s, `${CLABEL(container)}空间碎片过多，已保持原排布未丢弃物品。`);
+      return NS.saveState(s, `${CLABEL(container)}空间碎片过多，${joined ? '零散的同类物品已叠到一起，其余' : '已'}保持原排布未丢弃物品。`);
     }
-    return NS.saveState(s, `${CLABEL(container)}已整理。`);
+    return NS.saveState(s, `${CLABEL(container)}已整理${joined ? '，零散的同类物品已叠到一起' : ''}。`);
   };
 
    
@@ -9981,4 +10022,4 @@ __feDone["fe2049_core.js"]=__feRun;
 
 }
 }
-export const bundle="fe2049_core.js";export const bundleVer="d76f72b863";
+export const bundle="fe2049_core.js";export const bundleVer="81388a9d6e";

@@ -2,9 +2,9 @@
   "name": "断弦海峡",
   "version": "1.6.2",
   "epoch": 2,
-  "builtAt": "2026-12-24T13:55:23.467Z",
+  "builtAt": "2026-12-24T14:46:40.915Z",
   "repo": "AsakuraLime/1",
-  "ref": "707ecc16940219a591ed24fff096ef95ffdcc8ec",
+  "ref": "v1.6.2",
   "path": "cdn/scripts",
   "notes": [
     "只有战斗、交涉、工程医疗才会判定；没有敌人时走路、攀爬、潜行、查看都直接完成；对峙时挪掩体不会招来一轮齐射",
@@ -16,19 +16,20 @@
     "委托要带回的东西绑定委托，结款时收走；奖励枪械和收货种类大幅增加",
     "护送押运路上会遇到事；组织军需每周换一批限量货、限期换购的枪和收货单",
     "饱食和口渴按时间消耗；钥匙房里的箱柜按密室出货，金红几率高得多，隔三天重新上锁并补货；装备券在同级枪械和护具里随机",
+    "没装满的同类弹药和材料点整理会合并，也能直接拖到一起",
     "修复同一趟搜刮里，第一个箱子之后不再出金色和红色物品",
     "修复判定那一轮正文写的吃饭、回血和物品增减被盖掉；一处写坏不再连累别的，没写进去的会告诉正文该怎么改",
     "别人给的东西，交火中、背包满了、图鉴里没有的都能收下，放不下的记待领；同一轮几笔收支和用药逐笔结算",
     "敌人只写名字和武器也能登记，一次最多十个；两个地方的同名箱子各算各的，回到原处能接着翻"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@707ecc16940219a591ed24fff096ef95ffdcc8ec/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@707ecc16940219a591ed24fff096ef95ffdcc8ec/cdn/scripts/",
-    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@707ecc16940219a591ed24fff096ef95ffdcc8ec/cdn/scripts/",
-    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@707ecc16940219a591ed24fff096ef95ffdcc8ec/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@707ecc16940219a591ed24fff096ef95ffdcc8ec/cdn/scripts/",
-    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/707ecc16940219a591ed24fff096ef95ffdcc8ec/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@707ecc16940219a591ed24fff096ef95ffdcc8ec/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
+    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
+    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
+    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/v1.6.2/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.6.2/cdn/scripts/"
   ],
   "bundles": [
     {
@@ -38,9 +39,9 @@
         "01_game.js",
         "mvu_turn.js"
       ],
-      "bytes": 815567,
-      "sha256": "82964e825e273584422f02db7e12b1999ea13eddc079679714a696f93fce8d5c",
-      "ver": "d76f72b863"
+      "bytes": 817638,
+      "sha256": "148c4709b613d02d8c8e5e26321331a59fc20c0808d74dbabf56f87ae230cbf1",
+      "ver": "81388a9d6e"
     },
     {
       "name": "fe2049_armory.js",
@@ -65,9 +66,9 @@
         "12_floor_mount_and_stream.js",
         "05_floating_terminal_widget.js"
       ],
-      "bytes": 2396498,
-      "sha256": "810fd7d91de292c28d7f081521e6b1ba91441063904b7ef3ef9e9cb543e8f014",
-      "ver": "31ea0c2c42"
+      "bytes": 2396932,
+      "sha256": "10b6219b608c54f8f5d2462abea000f493b706199474b1b4998c0cac44dca361",
+      "ver": "3e1c386175"
     }
   ],
   "worldbook": {

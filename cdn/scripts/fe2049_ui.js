@@ -28215,6 +28215,16 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
     const s = NS.getState();
     const selfCont = d.gear && ((d.gear === '胸挂' && c === '战术胸挂') || (d.gear === '背包' && c === '战术背包'));
     const canCont = !selfCont && isContainerAccessible(s, c);
+     
+    const stack = canCont && !d.gear && NS.stackAt ? NS.stackAt(s, d.uid, c, p, gx, gy) : null;
+    if (stack) {
+      d.target = { c, p, x: gx, y: gy, rot: !!d.rot, ok: true };
+      for (let dy = 0; dy < stack.h; dy++) for (let dx = 0; dx < stack.w; dx++) {
+        const t = pouchEl.querySelector(`.cell[data-x="${stack.x + dx}"][data-y="${stack.y + dy}"]`);
+        if (t) t.classList.add('ok');
+      }
+      return;
+    }
     const check = (x, y, tw, th) => canCont && NS.canPlace(s, d.gear ? null : d.uid, c, p, x, y, tw, th);
     const prefFlip = !!d.rot;
     const prefW = prefFlip ? d.h : d.w, prefH = prefFlip ? d.w : d.h;
@@ -28722,4 +28732,4 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
 
 }
 }
-export const bundle="fe2049_ui.js";export const bundleVer="31ea0c2c42";
+export const bundle="fe2049_ui.js";export const bundleVer="3e1c386175";
