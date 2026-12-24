@@ -2,12 +2,13 @@
   "name": "断弦海峡",
   "version": "1.6.2",
   "epoch": 2,
-  "builtAt": "2026-12-24T15:22:08.610Z",
+  "builtAt": "2026-12-24T15:31:41.432Z",
   "repo": "AsakuraLime/1",
-  "ref": "a45a880e120cff5d3462e74c5be86bc0feff5b39",
+  "ref": "v1.6.2",
   "path": "cdn/scripts",
   "notes": [
     "只有战斗、交涉、工程医疗才会判定；没有敌人时走路、攀爬、潜行、查看都直接完成；对峙时挪掩体不会招来一轮齐射",
+    "开车、亲热、约人同行这类日常不再判定；对方本来就肯的交涉不掷骰；失败只算那一件事，不会连带出别的意外",
     "开上锁的箱包不再掷骰，直接进开锁小游戏；交涉和工程医疗按六维逐点加减行动值，回执上能看到",
     "射击可以全自动；说了要把人解决掉就会接着打，一轮最多三次，每次各掷一次骰",
     "敌人倒下、重伤、投降或逃走都会记下来，不会复活，也不会换个名字又冒出来；中途来的援军要写清从哪来",
@@ -25,13 +26,13 @@
     "修复正文漏写变量时，那一轮的扣弹和伤害偶尔丢失"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@a45a880e120cff5d3462e74c5be86bc0feff5b39/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@a45a880e120cff5d3462e74c5be86bc0feff5b39/cdn/scripts/",
-    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@a45a880e120cff5d3462e74c5be86bc0feff5b39/cdn/scripts/",
-    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@a45a880e120cff5d3462e74c5be86bc0feff5b39/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@a45a880e120cff5d3462e74c5be86bc0feff5b39/cdn/scripts/",
-    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/a45a880e120cff5d3462e74c5be86bc0feff5b39/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@a45a880e120cff5d3462e74c5be86bc0feff5b39/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
+    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
+    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
+    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/v1.6.2/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.6.2/cdn/scripts/"
   ],
   "bundles": [
     {
@@ -68,9 +69,9 @@
         "12_floor_mount_and_stream.js",
         "05_floating_terminal_widget.js"
       ],
-      "bytes": 2404988,
-      "sha256": "4756a4187898d6740f00c8d98bf5e7ce9061868e018873e963609444881ae03a",
-      "ver": "37481a20e7"
+      "bytes": 2407087,
+      "sha256": "b87646c4097945b99cfde3a9da3322008f9692d5bb09bd60a58a7e0478eeddcc",
+      "ver": "8cea13a9c8"
     }
   ],
   "worldbook": {
