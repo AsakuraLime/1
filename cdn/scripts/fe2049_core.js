@@ -7661,6 +7661,8 @@ __feDone["fe2049_core.js"]=__feRun;
         copyEnemyProfile(additions,nv);
         for (const [k,value] of Object.entries(additions)) if (out[name][k] == null) out[name][k] = value;
         if (['未察觉', '警觉', '交火'].includes(nv.警觉)) out[name].警觉 = nv.警觉;
+        if (['方位', '动静'].includes(nv.知情)) out[name].知情 = nv.知情;
+        if (out[name].警觉 !== '警觉') delete out[name].知情;
         if (Number.isFinite(nv.距离米) && nv.距离米 >= 0) out[name].距离米 = nv.距离米;
         if (typeof nv.掩体 === 'boolean') out[name].掩体 = nv.掩体;
         if (text(nv.位置, 32)) out[name].位置 = nv.位置.trim();
@@ -7679,6 +7681,7 @@ __feDone["fe2049_core.js"]=__feRun;
       if (!text(v.来路, 200) && (midFight || NS.downs?.find(prev, name))) { refused.push(name); continue; }
       const entry = {};
       for (const k of ['类型', '定位', '警觉', '位置', '来路']) if (text(v[k], 64)) entry[k] = v[k];
+      if (entry.警觉 === '警觉' && ['方位', '动静'].includes(v.知情)) entry.知情 = v.知情;
       if (typeof v.掩体 === 'boolean') entry.掩体 = v.掩体;
       if (Number.isInteger(v.人数) && v.人数 > 0) entry.人数 = v.人数;
       if (Number.isFinite(v.距离米) && v.距离米 >= 0) entry.距离米 = v.距离米;
@@ -9405,6 +9408,7 @@ __feDone["fe2049_core.js"]=__feRun;
       s.FieldState.行踪状态 = pc.forcedTrackingState;
     }
     s.RuntimeOps = s.RuntimeOps || {};
+    if (pc.echo) s.RuntimeOps.动静 = clone(pc.echo);
     if (pc.recon) s.RuntimeOps.侦察触发 = clone(pc.recon);
     if (pc.lock) s.RuntimeOps.结算锁 = clone(pc.lock);
   }
@@ -9483,6 +9487,12 @@ __feDone["fe2049_core.js"]=__feRun;
       if (latest && info?.tell?.length) NS.rx?.note?.('变量', `上一层有几处没写进去：${[...new Set(info.tell)].slice(0, 5).join('；')}。`, s);
       if (latest && info?.refused?.length) NS.rx?.note?.('敌情', `${info.refused.join('、')}没有登记：${'要么早已倒下，要么是打到一半凭空冒出来的。真是新来的人，正文写清楚从哪来，登记时加上 来路。'}`, s);
     }
+     
+    if (NS.echo && latest) {
+      const E = NS._pendingSeen;
+      if (E && !pc && E.chat === currentChatKey() && Number(E.msgId) + 1 === info?.id && NS.echo.roll(s, E.key, { seen: E.seen })) dirty = true;
+      if (info && NS.echo.settle(s, info.prevMin)) dirty = true;
+    }
     const turnSec = Number(s.FieldState?.本回合耗时秒) || 0;
     const deltaMin = info ? Math.max(0, (Number(s.World?.绝对时间?.累计分钟) || 0) - info.prevMin) : 0;
     let elapsed = Math.max(deltaMin * 60, turnSec);
@@ -9541,6 +9551,7 @@ __feDone["fe2049_core.js"]=__feRun;
     if (assistant && latest && !pc && NS._pendingCombatCommit && !info) return;
     const s = ready(clone(profile.stat_data));
     if (assistant) {
+      if (latest) NS._turnOpen = null;
       finishTurn(s, pc, info, latest);
       processBusiness(s,id,info?.order,info?.origin);
     } else applyCombat(s, pc);
@@ -9961,6 +9972,16 @@ __feDone["fe2049_core.js"]=__feRun;
     NS.publish(s);
   }
 
+  
+
+  NS.settleMissedTurn = () => {
+    const t = NS._turnOpen, id = latestMessageId();
+    if (!t || t.chat !== currentChatKey() || id !== Number(t.msgId) + 1 || !isAssistantMessage(id)) return false;
+    NS._turnOpen = null;
+    onUpdateEnded(null, null, false);
+    return true;
+  };
+
    
   NS.mvuTurn = { normalizeCommands, guardModelWrites, finishTurn, processBusiness, applyCombat, settleHealth, settleReputation, settleCommissionBoard, SCRIPT_OWNED: SCRIPT_OWNED.map(p => p.join('.')) };
 
@@ -10022,4 +10043,4 @@ __feDone["fe2049_core.js"]=__feRun;
 
 }
 }
-export const bundle="fe2049_core.js";export const bundleVer="81388a9d6e";
+export const bundle="fe2049_core.js";export const bundleVer="09de70e99b";

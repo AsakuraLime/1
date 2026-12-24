@@ -270,7 +270,9 @@ __feDone["fe2049_ui.js"]=__feRun;
     };
     const noise = smith && Number.isFinite(num(raw.noise)) ? num(raw.noise) : null;
     p.integralSupp = p.reliabilityTrait === '一体微声·勤擦';
-    p.suppressed = p.integralSupp || /消音|微声|SD|抑制/i.test(`${w.name || ''} ${w.platformId || ''}`) || (noise !== null && noise < 45);
+     
+    const bare = num(NS.gunsmith?.PLATFORMS?.[w.platformId]?.noise);
+    p.suppressed = p.integralSupp || /消音|微声|SD|抑制/i.test(`${w.name || ''} ${w.platformId || ''}`) || (noise !== null && (noise < 45 || bare - noise >= 25));
     p.noise = noise !== null ? noise : (p.suppressed ? 34 : 74);
     const stockRef = meta.platDef;
     if (stockRef) {
@@ -649,14 +651,96 @@ __feDone["fe2049_ui.js"]=__feRun;
   }
   const hasMod = (ctx, type, target) => (ctx.P.临时作战修正 || []).some(m => m && m.类型 === type && m.目标 === target);
 
-  function raiseAlert(ctx, tName, suppressed, alertRadius) {
-    const rad = Number.isFinite(alertRadius) ? alertRadius : 40;
+  
+
+   
+  function soundRange(noise, scene) {
+    const k = (scene?.室内 === true ? 0.6 : 1) * (scene?.嘈杂 === true ? 0.5 : 1);
+    return Math.max(8, Math.min(1500, Math.round(15 * Math.pow(10, (noise - 35) / 30) * k)));
+  }
+   
+  const shotNoise = (wp, ammo) => wp.noise - (ammo?.subsonic ? (wp.suppressed ? 8 : 4) : 0);
+  function makeNoise(ctx, noise) { ctx.noise = Math.max(ctx.noise || 0, noise); return soundRange(noise, ctx.FS.现场条件); }
+   
+  function raiseAlert(ctx, tName, range) {
     Object.keys(ctx.reg).forEach(n => {
-      const e = ctx.reg[n];
-      if (n === tName || !suppressed) { e.警觉 = '交火'; removeSt(e, '失去目标'); }
-      else if (e.警觉 === '未察觉' && (+e.距离米 || 0) <= rad) e.警觉 = '警觉';
+      const e = ctx.reg[n], d = +e.距离米 || 0;
+      if (n === tName || d <= range * 0.1) { e.警觉 = '交火'; delete e.知情; removeSt(e, '失去目标'); return; }
+      if (d > range) return;
+      const near = d <= range * 0.4;
+      if (e.警觉 === '未察觉') { e.警觉 = '警觉'; e.知情 = near ? '方位' : '动静'; }
+      else if (near && e.知情 === '动静') e.知情 = '方位';
     });
   }
+   
+  function searchBeat(ctx, name, e) {
+    const d = +e.距离米 || 0, near = e.知情 === '方位';
+    let p = d <= 20 ? 70 : d <= 50 ? 45 : d <= 100 ? 25 : 10;
+    if (!near) p = p / 4;
+    if (ctx.inCover) p -= 15;
+    if (ctx.recklessExposure) p += 30;
+    if ((ctx.noise || 0) >= 60) p += 25;
+    if (ctx.pick(name + '#搜') < p) { e.警觉 = '交火'; delete e.知情; return `${name}循着动静找到了你，还没来得及开火`; }
+    if (near) { e.距离米 = Math.max(8, d - 12); return `${name}知道大概方向，正往这边摸，没看见你`; }
+    return `${name}听见了动静，不知道人在哪，没有开火`;
+  }
+
+   
+  const EAR = {
+    T1: { cap: 90, reach: 150, wait: [2, 4], n: [3, 6], rank: '职业', who: '附近的安保或卫戍人员', plan: [90, 100] },
+    秩序: { cap: 75, reach: 220, wait: [3, 7], n: [2, 4], rank: '职业', who: '管这片的巡逻队', plan: [85, 100] },
+    灰带: { cap: 50, reach: 350, wait: [5, 12], n: [2, 4], rank: '杂兵', who: '本地武装或拾荒的人', plan: [55, 80] },
+    T3: { cap: 55, reach: 450, wait: [6, 15], n: [2, 5], rank: '杂兵', who: '在附近活动的武装或拾荒帮', plan: [50, 75] }
+  };
+  const areaOf = s => { const t = String(s.FieldState?.秩序层级 || ''), a = NS.orderArea?.(t); return a === 'T1' ? 'T1' : a ? '秩序' : /^T(?:ier)?\s*3\b/i.test(t) ? 'T3' : '灰带'; };
+  const SEEN = { 目击: 50, 监控: 60, 无人机: 80, 警报: 100 };
+  const minuteOf = s => Number(s?.World?.绝对时间?.累计分钟) || 0;
+  NS.echo = {
+    range: soundRange, areas: EAR,
+    chance(area, range) { const a = EAR[area]; return a.cap * (1 - Math.exp(-range / a.reach)); },
+    here(s) {
+      const E = s?.RuntimeOps?.动静;
+      if (!E || minuteOf(s) - E.at > 30 || minuteOf(s) < E.at) return null;
+      const same = NS.rx?.loot?.nodeRelated || ((a, b) => a === b);
+      return same(s.FieldState?.所在节点, E.loc) ? E : null;
+    },
+     
+    roll(s, key, { noise = 0, seen = '' } = {}) {
+      const area = areaOf(s), a = EAR[area], now = minuteOf(s), range = noise ? soundRange(noise, s.FieldState?.现场条件) : 0;
+      const old = NS.echo.here(s), rnd = tag => fnv(`${key}|动静|${tag}`) % 100;
+      const fresh = SEEN[seen] && !(old?.seen || []).includes(seen) ? seen : '';
+      if (!range && !fresh) return false;
+      const E = { loc: String(s.FieldState?.所在节点 || ''), at: old ? old.at : now, range: Math.max(old?.range || 0, range), seen: (old?.seen || []).concat(fresh || []), 来人: old?.来人 || null, last: key };
+      E.at = now;
+      if (!E.来人 || E.来人.完) {
+        const was = old?.range || 0;
+        let p = range ? NS.echo.chance(area, range) * (was && range <= was * 1.2 ? 0.35 : 1) : 0;
+        const byShot = rnd('枪') < p, bySeen = !!fresh && rnd('见') < SEEN[fresh];
+        if (byShot || bySeen) {
+          const pick = ([x, y], tag) => x + rnd(tag) % (y - x + 1), q = rnd('意');
+          E.来人 = { 到: now + pick(a.wait, '时') + (bySeen ? 0 : Math.floor(range / 400)), 方向: ['北', '东北', '东', '东南', '南', '西南', '西', '西北'][rnd('向') % 8] + '边',
+            人数: pick(a.n, '数'), 定位: a.rank === '杂兵' && rnd('强') < 25 ? '职业' : a.rank, 谁: a.who,
+            打算: q < a.plan[0] ? '查看' : q < a.plan[1] ? '观望' : '捡便宜', 因: bySeen && !byShot ? fresh : '枪声', 完: false };
+        }
+      }
+      (s.RuntimeOps ||= {}).动静 = E;
+      return true;
+    },
+    line(s) {
+      const E = NS.echo.here(s);
+      if (!E) return '';
+      const heard = E.range ? `枪声大约传出 ${E.range} 米` : '主角的行迹被人发现了', c = E.来人;
+      if (!c) return `[动静] ${heard}，附近没有别的人留意到。正文不因为这个凭空来人。`;
+      if (c.完) return `[动静] ${heard}，来的人已经写过，没有第二拨。`;
+      const left = c.到 - minuteOf(s), who = `${c.谁}，${c.人数}人，${c.定位}`;
+      const how = { 查看: '过来查看', 观望: '只在远处看，不靠近也不先动手', 捡便宜: '等这边打完再来捡便宜，见势不好就走' }[c.打算];
+      const why = c.因 === '枪声' ? '听见枪声' : `${c.因}报了信`;
+      if (left > 0) return `[动静] ${heard}，有人知道了：${c.方向}，${who}，打算${how}，大约还要 ${left} 分钟。到点之前他们不出场，最多写远处的动静，别把人数和方向直接告诉玩家。`;
+      return `[动静] ${heard}，${c.方向}那批人（${who}）现在到了，打算${how}。这一层写他们露面；要登记就写进 FieldState.战斗信息，来路写“${why}，从${c.方向}过来”，警觉写 警觉，知情写 方位。除了他们没有别的人来。`;
+    },
+     
+    settle(s, seenMin) { const c = s?.RuntimeOps?.动静?.来人; if (c && !c.完 && seenMin >= c.到) { c.完 = true; return true; } return false; }
+  };
 
   
 
@@ -1108,12 +1192,11 @@ __feDone["fe2049_ui.js"]=__feRun;
         if ((intent.suppress || hipSuppBonus) && T.idx >= 2) { addTransient(ctx, tName, '被压制'); if (T.idx >= 3 && intent.suppress) ctx.pinned.add(tName); parts.push(`${tName}被火力压住${T.idx >= 3 && intent.suppress ? '，本轮无法还击' : ''}`); }
         if (wp.cls === '压制' && hits > 0 && T.idx >= 3) { addMod(ctx, '压制追击', tName); ctx.traits.push(`压制：下一轮对${tName}首次进攻自动上调一档`); }
       }
-      const isQuiet = wp.suppressed || !!ammo.subsonic;
-      const alertRad = ammo.subsonic ? 12 : (wp.suppressed ? (wp.noise <= 35 ? 18 : wp.noise <= 48 ? 28 : 38) : 40);
-      if (ammo.subsonic) ctx.traits.push(`亚音速弹：声纹压低，警戒扩散半径${alertRad}m`);
-      else if (wp.suppressed) ctx.traits.push(`消音降噪(声纹${wp.noise})：枪声扩散半径压至${alertRad}m`);
-      raiseAlert(ctx, tName, isQuiet, alertRad);
+      const heard = makeNoise(ctx, shotNoise(wp, ammo));
+      ctx.traits.push(`枪声约传${heard}米${wp.suppressed ? '（消音）' : ''}`);
+      raiseAlert(ctx, tName, heard);
     } else {
+      ctx.traits.push(`枪声约传${makeNoise(ctx, shotNoise(wp, ammo))}米${wp.suppressed ? '（消音）' : ''}`);
       parts.push(hits ? `按${TIERS[T.idx]}演出命中效果（目标未登记，不计生命数值）` : '未取得有效命中');
       ctx.summary.push(`射击结果：${TIERS[T.idx]}`);
     }
@@ -1408,7 +1491,7 @@ __feDone["fe2049_ui.js"]=__feRun;
         ctx.summary.push(`手雷炸中${tName}，${line.killed ? '目标失去战斗力' : `生命${line.before}→${line.after}`}${line.groupNote ? '，' + line.groupNote : ''}`);
       } else { ctx.settle.push('手雷落点偏离，没有波及目标'); ctx.summary.push('手雷落点偏离'); }
       if (T.idx <= 1 && tName && ctx.awareAtStart.has(tName)) ctx.forced[tName] = T.idx;
-      raiseAlert(ctx, tName, false);
+      raiseAlert(ctx, tName, makeNoise(ctx, 95));
     } else if (intent.grenade === 'smoke') {
       if (T.idx >= 2) { activeEnemies(reg).forEach(n => addTransient(ctx, n, '烟幕遮蔽')); ctx.settle.push('烟幕在枪线之间展开，敌方短时间内失去视线'); ctx.summary.push('烟幕展开，敌方视线被遮断'); }
       else { ctx.settle.push('烟幕落点偏离，没能遮住枪线'); ctx.summary.push('烟幕偏离'); }
@@ -1418,7 +1501,7 @@ __feDone["fe2049_ui.js"]=__feRun;
       hitList.forEach(n => addTransient(ctx, n, '致盲'));
       ctx.settle.push(hitList.length ? `闪光覆盖${hitList.join('、')}，本轮无法瞄准还击` : '闪光没有覆盖到有效目标');
       ctx.summary.push(hitList.length ? `闪光致盲${hitList.join('、')}` : '闪光未覆盖目标');
-      raiseAlert(ctx, tName, false);
+      raiseAlert(ctx, tName, makeNoise(ctx, 88));
     }
   }
 
@@ -1704,12 +1787,15 @@ __feDone["fe2049_ui.js"]=__feRun;
       if (/^(无|空手|徒手|none)$/i.test(String(e.武器 || '').trim()) && (!e.副武器 || /^(无|空手|徒手|none)$/i.test(e.副武器))) {
         out.push({name, text:name+'没有可用枪械，未开火'}); continue;
       }
-      if (!ctx.awareAtStart.has(name)) { if (e.警觉 !== '未察觉') out.push({ name, text: `${name}刚察觉枪声，来不及开火` }); continue; }
+      if (!ctx.awareAtStart.has(name)) { if (e.警觉 !== '未察觉') out.push({ name, text: e.知情 ? `${name}${e.知情 === '方位' ? '听见枪声，大概知道方向' : '听见动静，不知道人在哪'}` : `${name}刚察觉枪声，来不及开火` }); continue; }
+      if (e.知情 && e.警觉 === '警觉') { out.push({ name, text: searchBeat(ctx, name, e) }); continue; }
       const blind = ['失去目标', '烟幕遮蔽', '致盲'].find(st => hasSt(e, st));
       const pointBlankThruSmoke = blind === '烟幕遮蔽' && ctx.recklessExposure && (+e.距离米 || 99) <= 5;
       if (blind && !pointBlankThruSmoke) { out.push({ name, text: `${name}${blind === '失去目标' ? '失去你的位置' : blind === '烟幕遮蔽' ? '被烟幕挡住视线' : '被闪光致盲'}，未开火` }); continue; }
       if (ctx.pinned.has(name)) { out.push({ name, text: `${name}被压住，未开火` }); continue; }
       if ((+e.距离米 || 0) > (+e.射程米 || 150)) { out.push({ name, text: `${name}超出射程，未开火` }); continue; }
+       
+      ctx.foeNoise = Math.max(ctx.foeNoise || 0, num(NS.gunsmith?.PLATFORMS?.[String(e.武器 || '').trim()]?.noise) || 80);
       const D = defenseTier(ctx, name, e);
       const rec = { name, tier: D.idx, chain: D.chain, notes: D.notes, detail: D.detail };
       if (D.idx >= 3) { rec.text = `${name}开火→应对${D.chain}，完全规避`; out.push(rec); continue; }
@@ -1928,6 +2014,7 @@ __feDone["fe2049_ui.js"]=__feRun;
       endedCombat: !!extra.endedCombat,
       killedEnemies: Array.isArray(extra.killedEnemies) ? extra.killedEnemies.slice() : [],
       downs: cp(extra.downs || []),
+      echo: s.RuntimeOps?.动静 ? cp(s.RuntimeOps.动静) : null,
       recon: s.RuntimeOps?.侦察触发 ? cp(s.RuntimeOps.侦察触发) : null,
       playerLife: cp(s.Player.生命与防护),
       playerIncap: s.Player.倒地裁定 ? cp(s.Player.倒地裁定) : null,
@@ -2046,6 +2133,7 @@ __feDone["fe2049_ui.js"]=__feRun;
 
     let enemyLines = [];
     if (inCombatBeat && !ctx.endCombat && !ctx.ratTruce) enemyLines = enemyBeat(ctx);
+    if (ctx.foeNoise) raiseAlert(ctx, '', makeNoise(ctx, ctx.foeNoise));
     endOfBeat(ctx, inCombatBeat && !ctx.ratTruce);
 
      
@@ -2135,7 +2223,7 @@ __feDone["fe2049_ui.js"]=__feRun;
       label:act.label, outcome:ctx.skillFailure || act.resultText || act.chain || TIERS[tierIdx],
       endedCombat:!!ctx.endCombat || (inCombatBeat && !activeEnemies(reg).length),
       status: ctx.skillFailure || /未生效|没有|缺少|不足|被打断/.test(act.resultText || '') ? '未完成' : '已判定',
-      judged: true, slow, timed, kind: intent.kind, key, beat, elapsedSec: actionSec,
+      judged: true, noise: ctx.noise || 0, slow, timed, kind: intent.kind, key, beat, elapsedSec: actionSec,
       ...(ctx.ratTruce ? { ratTruce: true } : {}),
       ...(intent.kind === 'reload' ? { reloadStatus: ctx.reloadStatus || act.resultText } : {}),
       tier: TIERS[tierIdx], tierIndex: tierIdx, tierChange: act.chain || null,
@@ -2249,6 +2337,7 @@ __feDone["fe2049_ui.js"]=__feRun;
     NS.downs.add(sNow, downs);
     const result = combineSteps(steps, key);
     sNow.RuntimeOps = sNow.RuntimeOps || {};
+    if (NS.echo.roll(sNow, key, { noise: Math.max(0, ...steps.map(x => x.noise || 0)), seen: opts.seen })) result.echo = NS.echo.line(sNow);
     sNow.RuntimeOps.结算锁 = { key, msgId: String(msgId), result };
     if (opts.lockedRoll != null) sNow.RuntimeOps.本轮骰锁 = { key, msgId: String(msgId), roll: Math.trunc(Number(opts.lockedRoll)) };
     const commit = snapshotCombatCommit(sNow, key, msgId, {
@@ -2283,7 +2372,7 @@ __feDone["fe2049_ui.js"]=__feRun;
       if (!from && (NS.downs.find(sNow, name) || (fighting && !aimed.has(name)))) continue;
       reg[name] = normalizeEnemy(name, { ...e });
     }
-    const out = runActions(sNow, list, key, String(msgId), { ...opts, downs, spanSec: Number(judged.span) || 0 });
+    const out = runActions(sNow, list, key, String(msgId), { ...opts, downs, seen: judged.seen, spanSec: Number(judged.span) || 0 });
     if (!out.result) return null;
     out.result.slow = out.result.steps.some(x => x.slow);
     out.result.preShown = true;
@@ -2346,7 +2435,7 @@ __feDone["fe2049_ui.js"]=__feRun;
       const dt = e.掉落等级 || e.dropTier ? ` ${e.掉落等级 || e.dropTier}` : '';
       const tr = Array.isArray(e.属性) && e.属性.length ? `[${e.属性.join('/')}]` : (Array.isArray(e.traits) && e.traits.length ? `[${e.traits.join('/')}]` : '');
       const st = (e.状态 || []).length ? ' ' + e.状态.join('/') : '';
-      return `${n}(${type}${dt}${tr} 生命${e.生命.当前}/${e.生命.最大} 护甲AV${e.护甲等级 || 0}(${e.护甲耐久 || 0}/${e.护甲上限 || 0}) ${e.距离米}米 ${e.警觉}${e.掩体 ? ' 掩体' : ''}${e.位置 ? ' 位置:' + e.位置 : ''}${st})`;
+      return `${n}(${type}${dt}${tr} 生命${e.生命.当前}/${e.生命.最大} 护甲AV${e.护甲等级 || 0}(${e.护甲耐久 || 0}/${e.护甲上限 || 0}) ${e.距离米}米 ${e.警觉}${e.知情 ? (e.知情 === '方位' ? '(知道大概方向，没看见)' : '(只听见动静)') : ''}${e.掩体 ? ' 掩体' : ''}${e.位置 ? ' 位置:' + e.位置 : ''}${st})`;
     });
     const prog = FS.战斗进度 || {};
     const roundNum = prog.轮次 || prog.拍 || 0;
@@ -3115,7 +3204,7 @@ __feDone["fe2049_ui.js"]=__feRun;
     if (preview?.result?.injected) return [
       preview.result.injected, ...missed,
       preview.result.quiet ? '' : '[本轮判定] 上面是玩家这句话的结算结果，骰点 '+turnDice.roll+'，回复落楼后自动入账。正文、击倒与伤情照此写。',
-      outLine(judged), boxLine(state, judged), SELF_RULE,
+      preview.result.echo || '', outLine(judged), boxLine(state, judged), SELF_RULE,
       'FieldState.战斗指令 不再提交，其余有变化的变量照常写进 <UpdateVariable>。'
     ].filter(Boolean).join('\n');
     if (turnDice && judged && !judged.actions.length) return ['<TurnCheck>', diceLine(turnDice), NO_ACTION_RULE, judged.span >= 60 ? `[时间] 这句话前后大约要 ${Math.round(judged.span / 60)} 分钟，按正文实际经过更新 World.绝对时间 的时、分。` : '', outLine(judged), boxLine(state, judged), SELF_RULE, '敌对目标一出场就写进 FieldState.战斗信息，未开火也要登记。', '</TurnCheck>'].filter(Boolean).join('\n');
@@ -3249,7 +3338,7 @@ __feDone["fe2049_ui.js"]=__feRun;
           ? `(⚠易卡壳<${jamFloor}%)`
           : '';
       const kit = NS.gunsmith && NS.gunsmith.buildSummary ? NS.gunsmith.buildSummary(w) : '';
-      return `${w.槽位}=${w.platformId}[T${tier}·${modGrade}${traitTxt}](${ammo}|实穿${ep.effPen}${ep.capped ? '(弹头封顶)' : ''}|动能×${dmgMult.toFixed(2)}${shredTxt},余弹${w.magCur}/${w.magMax},工况${dur}/${durMax}${durAlert},垂直${st.vRec}/水平${st.hRec}/操控${st.ergo}/稳定${st.stab}/腰射${st.hip}/射程${st.range}m/噪声${st.noise}${st.noise < 48 ? '(消音)' : ''}${kit ? ',配件:' + kit : ''})`;
+      return `${w.槽位}=${w.platformId}[T${tier}·${modGrade}${traitTxt}](${ammo}|实穿${ep.effPen}${ep.capped ? '(弹头封顶)' : ''}|动能×${dmgMult.toFixed(2)}${shredTxt},余弹${w.magCur}/${w.magMax},工况${dur}/${durMax}${durAlert},垂直${st.vRec}/水平${st.hRec}/操控${st.ergo}/稳定${st.stab}/腰射${st.hip}/射程${st.range}m/噪声${st.noise}${wp?.suppressed ? '(消音)' : ''}枪声约传${NS.echo ? NS.echo.range(st.noise) : '?'}米${kit ? ',配件:' + kit : ''})`;
     }).join(' | ');
     const prepTune = (NS.combat && typeof NS.combat.hasPrepTune === 'function') ? NS.combat.hasPrepTune(s) : { active: false };
     const prepLine = prepTune && prepTune.active
@@ -3552,7 +3641,10 @@ __feDone["fe2049_ui.js"]=__feRun;
     if (NS.combat && typeof NS.combat.briefLine === 'function') {
       const cl = NS.combat.briefLine(s);
       if (cl) lines.push(`[交火] ${cl}`);
-      if (cl) lines.push('[敌人登记] 一个人只有一个登记名，换了叫法也还用原来的名字，登记时写上 位置。有人死了、昏了、伤重还不了手、投降或跑了，就在他那一项写 离场:"死亡/失去战力/投降/逃走"（四选一），成队的敌人少了几个就改小 人数。打到一半来援军可以，但主角看得见的方向要先在正文里写到他们过来，登记时加 来路:"从哪来、怎么到的"，没写来路的不会入册。');
+       
+      const echo = opts?.echoNow ? '' : NS.echo?.line(s);
+      if (echo) lines.push(echo);
+      if (cl) lines.push('[敌人登记] 一个人只有一个登记名，换了叫法也还用原来的名字，登记时写上 位置。敌人按自己真知道的来：没看见也没听见主角的写 未察觉；只听见声音的写 警觉，再加 知情:"动静"；大概知道方向的 知情:"方位"；亲眼看见主角或被打了才写 交火。有人死了、昏了、伤重还不了手、投降或跑了，就在他那一项写 离场:"死亡/失去战力/投降/逃走"（四选一），成队的敌人少了几个就改小 人数。打到一半来援军可以，但主角看得见的方向要先在正文里写到他们过来，登记时加 来路:"从哪来、怎么到的"，没写来路的不会入册。');
       const fallen = NS.downs?.recent?.(s) || [];
       if (fallen.length) lines.push(`[已经倒下] ${fallen.map(x => `${x.name}（${x.kind}）`).join('、')}。${fallen.some(x => x.kind !== '逃走') ? '死亡、失去战力和投降的人不会再站起来开枪，也不要换个名字重新登记。' : ''}`);
       const bodies = NS.rx?.loot?.bodies?.(s)?.filter(x => !x.opened) || [];
@@ -3648,7 +3740,9 @@ __feDone["fe2049_ui.js"]=__feRun;
           try { preview = NS.combat.previewTurn(baseState, userMsg.messageId, userMsg.text, judged, { messageId: userMsg.messageId, lockedRoll: turnDice.roll }); }
           catch (err) { NS._lastBriefError = String(err?.message || err); }
         }
+        if (isCurrent) NS._turnOpen = { chat: NS.currentChatKey?.(), msgId: String(userMsg.messageId) };
         NS._pendingCombatCommit = preview ? preview.commit : null;
+        NS._pendingSeen = !preview && isCurrent && judged?.seen ? { chat: NS.currentChatKey?.(), msgId: String(userMsg.messageId), seen: judged.seen, key: NS.combat.keyForMessage(userMsg.messageId, userMsg.text) } : null;
          
         NS._turnSpan = isCurrent && judged?.span > 0 ? { chat: NS.currentChatKey?.(), msgId: String(userMsg.messageId), sec: preview ? judged.span : Math.min(1800, judged.span) } : null;
         NS._lastCombatDiag = {
@@ -3657,7 +3751,7 @@ __feDone["fe2049_ui.js"]=__feRun;
         };
         const briefContent = NS.buildFieldBrief(baseState, {
           rollback: o.rollback, turnMid: userMsg ? Number(userMsg.messageId) + 1 : undefined,
-          pendingInput: o.pendingInput, turnDice, splitCheck: true, slowPace: preview ? !!preview.result.slow : judged?.span >= 60 ? false : undefined
+          pendingInput: o.pendingInput, turnDice, splitCheck: true, echoNow: !!preview?.result?.echo, slowPace: preview ? !!preview.result.slow : judged?.span >= 60 ? false : undefined
         });
         const prompts = [{ id: BRIEF_ID, position: 'in_chat', depth: 1, role: 'system', content: briefContent }];
         const check = NS.buildTurnCheck(baseState, turnDice, preview, judged);
@@ -3699,6 +3793,7 @@ __feDone["fe2049_ui.js"]=__feRun;
         const isRollbackGen = type === 'regenerate' || type === 'swipe';
         if (typeof NS.clearCombatInjection === 'function') { try { NS.clearCombatInjection(); } catch (_) {} }
         if (un) { try { un([BRIEF_ID, CHECK_ID, 'fe2049_combat']); } catch (_) {} }
+        if (!isRollbackGen) { try { NS.settleMissedTurn?.(); } catch (e) { console.warn('[FE2049] 补结算失败', e); } }
         if (inj) {
           try {
             const chat = hostWin.SillyTavern?.getContext?.()?.chat;
@@ -3908,11 +4003,13 @@ __feDone["fe2049_ui.js"]=__feRun;
 - 主角没有需要处理的动作时，actions 写空数组。
 
 输出格式
-{"耗时秒":数字,"现场":{"恶劣环境":false,"无救援":false,"对峙":false},"enemies":[...],"离场":[...],"开箱":[...],"actions":[...]}
+{"耗时秒":数字,"现场":{"恶劣环境":false,"无救援":false,"对峙":false,"室内":false,"嘈杂":false},"暴露":"无","enemies":[...],"离场":[...],"开箱":[...],"actions":[...]}
 
 耗时秒（必填）：玩家这句话里的事从头到尾实际要花多少秒，看事情本身，不看字数，也不因为要检定就缩短。开枪、扑倒这类几秒；一来一回的谈判、盘问、讨价还价通常几分钟；破解、包扎、搜屋、翻越按常理估；赶路、等待按距离和约定的时间估。
 
-现场（必填）：恶劣环境 指此刻的风沙、暴雨、泥水、盐雾之类会明显伤枪。无救援 指主角要是现在倒下，按前情没有任何人能把他弄出去，只会死在这里；拿不准就写 false。对峙 指双方已经照面、枪口相对或正在僵持，但这一刻还没有人开火；已经打起来的写 false。
+现场（必填）：恶劣环境 指此刻的风沙、暴雨、泥水、盐雾之类会明显伤枪。无救援 指主角要是现在倒下，按前情没有任何人能把他弄出去，只会死在这里；拿不准就写 false。对峙 指双方已经照面、枪口相对或正在僵持，但这一刻还没有人开火；已经打起来的写 false。室内 指主角在楼里、地下或封闭空间，声音传不远。嘈杂 指此刻有暴雨、机器轰鸣、别处交火之类能盖住枪声的响动。
+
+暴露（必填）：前情最近一层里，有没有谁新发现了主角，并且能把消息传给同伙。无、目击（路人或哨兵跑去报信）、监控（摄像头拍到且有人看着）、无人机、警报（触发了警报器）五选一。只算刚发生的；只是可能、担心、被发现的人已经倒下，都写 无。枪声不算，脚本另外处理。
 
 离场：清单里的敌人，正文已经写明 他死了、昏了、伤重到只能躺着等死、被制住、缴械投降或跑掉的，每人一项 {"名字":"照抄清单","去向":"死亡、失去战力、投降、逃走 四选一"}。只是挂了彩、还能动手的不算。没有就写空数组。
 
@@ -3920,7 +4017,7 @@ __feDone["fe2049_ui.js"]=__feRun;
 
 enemies：前情或这句话里已经在场、与主角敌对、清单里还没有的人。没有就写空数组，不要凭空添人。
 先对一遍清单和【已经倒下的】：同一个人换了叫法（吊车哨兵、塔吊上的枪手、那个狙击手）仍是同一个，沿用清单里的名字，不再写进来。打到一半才出现的新人，要前情真的写过他从哪里来，并把这句写进 来路；没写过就不添。每项：
-名字、类型（单体或群体）、人数、定位（杂兵、职业、精锐、王牌）、距离米、警觉（未察觉、警觉、交火）、掩体（true/false）、武器、位置（八个字以内，比如 吊车驾驶室）、来路（中途才来的必填）
+名字、类型（单体或群体）、人数、定位（杂兵、职业、精锐、王牌）、距离米、警觉（未察觉、警觉、交火）、知情（警觉的人才写：方位＝大概知道主角在哪，动静＝只听见声音。已经看见主角的写 交火）、掩体（true/false）、武器、位置（八个字以内，比如 吊车驾驶室）、来路（中途才来的必填）
 
 actions 每项的字段，用不上的省略：
 类别（必填，只能是：射击、换弹、投掷、近战、制服、机动、潜行、脱离、交涉、医疗、观察、侦察、检定。交涉用交涉，工程医疗用检定）
@@ -3987,7 +4084,7 @@ actions 每项的字段，用不上的省略：
           try {
             const o = JSON.parse(t.slice(i, j + 1).replace(/,\s*([}\]])/g, '$1'));
             const flag = k => typeof o.现场?.[k] === 'boolean' ? { [k]: o.现场[k] } : {};
-            if (Array.isArray(o.actions)) return { scene: { ...flag('恶劣环境'), ...flag('无救援'), ...flag('对峙') }, actions: o.actions.filter(x => x && typeof x === 'object').slice(0, 4), span: Math.min(86400, Math.max(0, Math.round(Number(o.耗时秒) || 0))), enemies: (Array.isArray(o.enemies) ? o.enemies : []).filter(x => x && typeof x === 'object').slice(0, 10),
+            if (Array.isArray(o.actions)) return { scene: { ...flag('恶劣环境'), ...flag('无救援'), ...flag('对峙'), ...flag('室内'), ...flag('嘈杂') }, seen: ['目击', '监控', '无人机', '警报'].includes(o.暴露) ? o.暴露 : '', actions: o.actions.filter(x => x && typeof x === 'object').slice(0, 4), span: Math.min(86400, Math.max(0, Math.round(Number(o.耗时秒) || 0))), enemies: (Array.isArray(o.enemies) ? o.enemies : []).filter(x => x && typeof x === 'object').slice(0, 10),
               boxes: (Array.isArray(o.开箱) ? o.开箱 : []).filter(x => typeof x === 'string' && x.trim()).slice(0, 4).map(x => x.trim()),
               downs: (Array.isArray(o.离场) ? o.离场 : []).filter(x => x && typeof x === 'object' && x.名字 && NS.downs.kinds.includes(x.去向)).slice(0, 8).map(x => ({ name: String(x.名字).trim(), kind: x.去向 })) };
           } catch (_) {}
@@ -22691,7 +22788,7 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
       <div class="art">${weaponArt(w)}</div>
       ${renderWeaponDurabilityHtml(info)}
       <div class="gf"><span>${esc(ammoTxt)}</span><b>${w.magCur}/${w.magMax}</b></div>
-      <div class="gf"><span>操控 ${st.ergo} / 后坐 ${Math.round((st.vRec + st.hRec) / 2)} / 噪声 ${st.noise}</span><span>${(+st.weightKg || 0).toFixed(2)} kg</span></div>
+      <div class="gf"><span>操控 ${st.ergo} / 后坐 ${Math.round((st.vRec + st.hRec) / 2)} / 噪声 ${st.noise}${NS.echo ? `（约传 ${NS.echo.range(st.noise)} 米）` : ''}</span><span>${(+st.weightKg || 0).toFixed(2)} kg</span></div>
       <div class="w-quick-acts">
         <button type="button" class="fe-btn sm ${pickerOpen ? 'primary' : ''}" data-wreload="${esc(w.wId)}">${pickerOpen ? '收起' : '装弹'}</button>
         <button type="button" class="fe-btn sm" data-wunload="${esc(w.wId)}" ${(w.magCur || 0) > 0 ? '' : 'disabled'}>退弹</button>
@@ -28732,4 +28829,4 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
 
 }
 }
-export const bundle="fe2049_ui.js";export const bundleVer="3e1c386175";
+export const bundle="fe2049_ui.js";export const bundleVer="37481a20e7";
