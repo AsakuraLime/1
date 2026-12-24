@@ -660,7 +660,9 @@ __feDone["fe2049_ui.js"]=__feRun;
       const now = Number(s?.World?.绝对时间?.累计分钟) || 0, node = String(s?.FieldState?.所在节点 || '');
       return NS.downs.list(s).filter(x => now >= x.at && now - x.at <= DOWN_KEEP_MIN && (NS.rx?.loot?.nodeRelated ? NS.rx.loot.nodeRelated(node, x.loc) : node === x.loc));
     },
-    find(s, name) { return NS.downs.here(s).findLast(x => x.name === name && x.kind !== '逃走') || null; },
+     
+    recent(s) { const now = Number(s?.World?.绝对时间?.累计分钟) || 0; return NS.downs.here(s).filter(x => now - x.at <= 45); },
+    find(s, name) { return NS.downs.recent(s).findLast(x => x.name === name && x.kind !== '逃走') || null; },
     make(s, name, kind, e, n, tag) {
       const out = [], snap = {};
       for (const k of ['定位', '类型', '势力', '阵营', '掉落等级', 'dropTier', '敌阶', '属性', '护甲等级', '护甲耐久', '护甲上限', '头盔等级', '头盔耐久', '头盔上限', '弹药穿深', '武器', '副武器', '剧情物品']) if (e?.[k] != null) snap[k] = JSON.parse(JSON.stringify(e[k]));
@@ -2258,7 +2260,7 @@ __feDone["fe2049_ui.js"]=__feRun;
     }
     NS.downs.add(sNow, downs);
     const fighting = activeEnemies(reg).length > 0 && (Number(sNow.FieldState.战斗进度?.轮次) || 0) >= 1, aimed = new Set(list.map(a => codeOf(a.目标 ?? a.target)));
-    for (const e of asList(judged.enemies)) {
+    for (const e of (Array.isArray(judged.enemies) ? judged.enemies : []).filter(x => x && typeof x === 'object').slice(0, 10)) {
       const name = String(e.名字 || e.name || '').trim().slice(0, 24);
       if (!name || Object.hasOwn(Object.prototype, name) || reg[name]) continue;
        
@@ -2544,7 +2546,7 @@ __feDone["fe2049_ui.js"]=__feRun;
       throwables: pick(i => throwKindOf(NS.itemDef?.(i.id))),
       meds: pick(i => MED_CAT.test(NS.itemDef?.(i.id)?.cat || '')),
       enemies: activeEnemies(reg).map(n => `${n}（${reg[n].类型 || '单体'}${reg[n].定位 || ''}${reg[n].人数 > 1 ? reg[n].人数 + '人' : ''}，${reg[n].距离米 ?? '?'}米，${reg[n].警觉 || '警觉'}${reg[n].位置 ? '，' + reg[n].位置 : ''}）`),
-      downs: NS.downs.here(s).map(x => `${x.name}（${x.kind}）`)
+      downs: NS.downs.recent(s).map(x => `${x.name}（${x.kind}）`)
     };
   }
 
@@ -3409,7 +3411,7 @@ __feDone["fe2049_ui.js"]=__feRun;
     }
     const F0 = s.FieldState.现场条件 || {};
     lines.push(`[现场条件] 目前：可办=${Array.isArray(F0.可办) ? F0.可办.join('、') || '无' : '未填'}，恶劣环境=${F0.恶劣环境 ? '是' : '否'}，无救援=${F0.无救援 ? '是' : '否'}，可用钥匙=${Array.isArray(F0.可用钥匙) ? F0.可用钥匙.join('、') || '无' : '未填'}。由你按剧情判断，未填、换了地方或情况变了就写 _.set('FieldState.现场条件', {"可办":[],"恶劣环境":false,"无救援":false,"可用钥匙":[]});。可办 只从 水星柜台、工坊、军需核销 里挑此地此刻真能办的，决定终端按钮能不能点；恶劣环境 指风沙、暴雨、泥水、盐雾这类会伤枪的；无救援 指主角倒下后没有任何人能救出去；可用钥匙 填主角藏品里能开眼前门锁的货号。`);
-    lines.push(`[变量权限] 剧情里已经发生的变化直接写，以本条为准：Player.身份（呼号、本名、背景备注等）、Player.财务与保障.商业信用 与 街头恶名（0到100）、World.热点事件（对象写 区域、标题、说明、持续小时）、World.传闻队列（一条一句话）、Social.动态势力.势力名（对象写 说明 等）、Career.退隐与托管.叛逃通缉记录、Player.身体状况（按序号改 说明，或写 持续分钟；有实际作用的写 效果，例如 {"止痛":true,"机动":-1}，数值项有 枪械、机动、隐蔽、反应、近战、警觉、稳控、操控、体魄（-5到5），开关项有 止痛、夜视、免疫闪光、免疫震荡、不怕负重、压低热信号，没写就只是剧情描写；用药和流血的条目由脚本管）、Squad.成员${s.PMC?.已注册 ? '、PMC.名称、PMC.据点、PMC.兵源池（写 name、role、dailyPay、skill、status）' : ''}。枪被缴走、丢掉或送人，写 _.remove('Inventory.Weapons', '枪的编号');；随身物品丢了或被拿走，写 _.remove('Inventory.Items', '物品编号');，只少一部分就改那一件的 qty。卖出和交付照旧写办理事项，不重复删。得到物品、六维、枪甲耐久、设施等级和交火结算仍由脚本记，不直接改。`);
+    lines.push(`[变量权限] 剧情里已经发生的变化直接写，以本条为准：Player.身份（呼号、本名、背景备注等）、Player.财务与保障.商业信用 与 街头恶名（0到100）、World.热点事件（对象写 区域、标题、说明、持续小时）、World.传闻队列（一条一句话）、Social.动态势力.势力名（对象写 说明 等）、Career.退隐与托管.叛逃通缉记录、Player.身体状况（按序号改 说明，或写 持续分钟；有实际作用的写 效果，例如 {"止痛":true,"机动":-1}，数值项有 枪械、机动、隐蔽、反应、近战、警觉、稳控、操控、体魄（-5到5），开关项有 止痛、夜视、免疫闪光、免疫震荡、不怕负重、压低热信号，没写就只是剧情描写；用药和流血的条目由脚本管）、Squad.成员${s.PMC?.已注册 ? '、PMC.名称、PMC.据点、PMC.兵源池（写 name、role、dailyPay、skill、status）' : ''}。枪被缴走、丢掉或送人，写 _.remove('Inventory.Weapons', '枪的编号');；随身物品丢了或被拿走，写 _.remove('Inventory.Items', '物品编号');，只少一部分就改那一件的 qty。卖出和交付照旧写办理事项，不重复删。得到物品写办理事项 {操作:"获赠",编号:"自定",事由,物品:"货号或全名",数量}，交火中也能写，图鉴里没有的照写名字；六维、枪甲耐久、设施等级和交火结算仍由脚本记，不直接改。`);
     const people = (s.Social?.通讯录 || []).map((c, i) => c?.name && `${i} ${c.id} ${c.name}（${[c.faction, c.relation].filter(Boolean).join('，')}）${String(c.note || '').replace(/\s+/g, ' ').slice(0, 60)}`).filter(Boolean);
     if (people.length) lines.push(`[通讯录] 每条开头是序号和 id：${people.slice(-40).join('；')}`);
     lines.push(`[通讯录写法] 一个人只留一条，以本条为准。清单里已有的人直接改那一条的 name、faction、relation、note，例如 _.set('Social.通讯录.序号.note', '新内容');，不要再登记一次。先前只知道外号或样貌、后来知道了真名的，把原来那条改成真名。清单里有两条在剧情中已经确认是同一个人，把信息并进留下的那条，再用 _.remove('Social.通讯录', '多余那条的id'); 删掉另一条；还只是怀疑就先不动。`);
@@ -3523,7 +3525,7 @@ __feDone["fe2049_ui.js"]=__feRun;
       const cl = NS.combat.briefLine(s);
       if (cl) lines.push(`[交火] ${cl}`);
       if (cl) lines.push('[敌人登记] 一个人只有一个登记名，换了叫法也还用原来的名字，登记时写上 位置。有人死了、昏了、伤重还不了手、投降或跑了，就在他那一项写 离场:"死亡/失去战力/投降/逃走"（四选一），成队的敌人少了几个就改小 人数。打到一半来援军可以，但主角看得见的方向要先在正文里写到他们过来，登记时加 来路:"从哪来、怎么到的"，没写来路的不会入册。');
-      const fallen = NS.downs?.here?.(s) || [];
+      const fallen = NS.downs?.recent?.(s) || [];
       if (fallen.length) lines.push(`[已经倒下] ${fallen.map(x => `${x.name}（${x.kind}）`).join('、')}。${fallen.some(x => x.kind !== '逃走') ? '死亡、失去战力和投降的人不会再站起来开枪，也不要换个名字重新登记。' : ''}`);
       const bodies = NS.rx?.loot?.bodies?.(s)?.filter(x => !x.opened) || [];
       if (bodies.length) lines.push(`[还没搜身的] ${bodies.map(x => x.title).join('、')}。主角搜尸时至少输出一张 LootBox（type="尸体"，enemy 照抄登记名），界面里能逐个翻完这里所有的人。他们的枪和装备都留在身上由玩家自己拿：不要写谁把枪踢走、收走、扔掉或枪掉到找不着的地方，weapon 不要写“无”。`);
@@ -3946,7 +3948,7 @@ actions 每项的字段，用不上的省略：
           try {
             const o = JSON.parse(t.slice(i, j + 1).replace(/,\s*([}\]])/g, '$1'));
             const flag = k => typeof o.现场?.[k] === 'boolean' ? { [k]: o.现场[k] } : {};
-            if (Array.isArray(o.actions)) return { scene: { ...flag('恶劣环境'), ...flag('无救援'), ...flag('对峙') }, actions: o.actions.filter(x => x && typeof x === 'object').slice(0, 4), span: Math.min(86400, Math.max(0, Math.round(Number(o.耗时秒) || 0))), enemies: (Array.isArray(o.enemies) ? o.enemies : []).filter(x => x && typeof x === 'object').slice(0, 4),
+            if (Array.isArray(o.actions)) return { scene: { ...flag('恶劣环境'), ...flag('无救援'), ...flag('对峙') }, actions: o.actions.filter(x => x && typeof x === 'object').slice(0, 4), span: Math.min(86400, Math.max(0, Math.round(Number(o.耗时秒) || 0))), enemies: (Array.isArray(o.enemies) ? o.enemies : []).filter(x => x && typeof x === 'object').slice(0, 10),
               downs: (Array.isArray(o.离场) ? o.离场 : []).filter(x => x && typeof x === 'object' && x.名字 && NS.downs.kinds.includes(x.去向)).slice(0, 8).map(x => ({ name: String(x.名字).trim(), kind: x.去向 })) };
           } catch (_) {}
           break;
@@ -15978,13 +15980,36 @@ function attachFloorBridge() {
 
   const cache = {};  
   const stripNode = n => String(n || '').replace(/^\s*[A-Z]{1,3}\d{1,3}\s*/, '').trim();
+  const nodeCode = v => (String(v || '').trim().match(/^([A-Z]{1,3}\d{1,3})(?!\d)/) || [])[1] || '';
+   
+  function elsewhere(s, rec, name) {
+    const F = (s && s.FieldState) || {}, node = F.所在节点, a = nodeCode(node), b = rec.code || '';
+    if (a && b) return a !== b;
+    if (nodeRelated(node, rec.loc)) return false;
+    if (rec.area && F.所在大区 && rec.area !== F.所在大区) return true;
+    const map = Object.values((s && s.World && s.World.地区搜索记忆) || {}).filter(v => v && Array.isArray(v.容器));
+    const names = v => v.容器.map(c => String((c && c.名称) || '')), here = map.find(v => nodeRelated(v.节点, node)), there = map.find(v => nodeRelated(v.节点, rec.loc) && names(v).includes(name));
+    if (!here || !there || here === there) return false;
+    const x = names(here), y = names(there);
+    return x.length >= 2 && y.length >= 2 && x.filter(n => y.includes(n)).length < 2;
+  }
+   
+  function localName(name, sOpt) {
+    const nm = String(name || '');
+    if (!nm || nm.includes('＠') || nm.startsWith('遗体#')) return nm;
+    const s = sOpt || (NS.getState && NS.getState()), R = (s && s.RuntimeOps && s.RuntimeOps.正则容器) || {};
+    const base = R['B' + rx.hash(`${rx.chatKey()}|${nm}`).toString(36)], node = s && s.FieldState && s.FieldState.所在节点;
+    if (!base || !base.loc || !elsewhere(s, base, nm)) return nm;
+    const twin = Object.values(R).find(r => r && r.sid && r.sid.startsWith(nm + '＠') && !elsewhere(s, r, nm));
+    return twin ? twin.sid : `${nm}＠${stripNode(node)}`;
+  }
   const refillOf = (s, boxId) => (boxId && s && s.RuntimeOps && s.RuntimeOps.补货 && Number(s.RuntimeOps.补货[boxId])) || 0;
   function boxKey(spec) {
     const ck = rx.chatKey();
     if (spec.id) {
-      const boxId = 'B' + rx.hash(`${ck}|${spec.id}`).toString(36);
+      const id = spec.sid || localName(spec.id), boxId = 'B' + rx.hash(`${ck}|${id}`).toString(36);
       const n = refillOf(NS.getState && NS.getState(), boxId);
-      return { seed: `${ck}|${spec.id}${n ? '|第' + n + '次补货' : ''}`, boxId };
+      return { sid: id, seed: `${ck}|${id}${n ? '|第' + n + '次补货' : ''}`, boxId };
     }
     const seed = `${ck}|${spec.mid == null ? 0 : spec.mid}|${spec.idx || 0}|${normType(spec.type)}|${normTier(spec.tier)}`;
     return { seed, boxId: 'B' + rx.hash(seed).toString(36) };
@@ -16071,6 +16096,8 @@ function attachFloorBridge() {
       seed: box.seed, params: box.params, loc: stripNode(s.FieldState && s.FieldState.所在节点), reveals: 0, noise: 0, tAcc: 0
     };
     if (box.from) rec.from = box.from;
+    if (box.sid) rec.sid = box.sid;
+    rec.code = nodeCode(s.FieldState && s.FieldState.所在节点); rec.area = String((s.FieldState && s.FieldState.所在大区) || '');
     const nowAt = T.累计分钟 || 0, nk = box.params && box.params.nodeKey;
     if (nk) {
       R.搜刮趟次 = R.搜刮趟次 && typeof R.搜刮趟次 === 'object' ? R.搜刮趟次 : {};
@@ -16111,7 +16138,7 @@ function attachFloorBridge() {
         delete R.正则容器[id]; delete cache[id];
         if (R.正则结算) delete R.正则结算['lock:box:' + id];
         filled.push(rec.title);
-        for (const area of Object.values((s.World && s.World.地区搜索记忆) || {})) for (const c of (area && area.容器) || []) if (c && rx.loot.boxIdOf(String(c.名称 || '')) === id) { c.已搜 = false; delete c.searched; }
+        for (const area of Object.values((s.World && s.World.地区搜索记忆) || {})) for (const c of (area && area.容器) || []) if (c && rx.loot.boxIdOf(String(c.名称 || ''), s) === id) { c.已搜 = false; delete c.searched; }
       }
     }
     rooms[key] = { at: due || !old ? now : old.at, last: now, 大区: s.FieldState && s.FieldState.所在大区 };
@@ -16370,13 +16397,14 @@ function attachFloorBridge() {
     const s = NS.getState();
     registerPlots(s);
     rememberEnemies(s);
-    const { seed, boxId } = boxKey(sp);
+    const { seed, boxId, sid } = boxKey(sp);
     let box = cache[boxId];
     const rec = recOf(s, boxId);
     if (!box) {
       if (rec && rec.params && rec.seed) box = build(boxId, rec.seed, rec.params, rec.title);
       else { const p = freshParams(s, sp); box = build(boxId, seed, p, titleOf(sp, p)); }
     }
+    if (sid) box.sid = sid;
     if (sp.mid != null) box.from = `${sp.mid}|${sp.idx || 0}`;
     return view(s, box);
   }
@@ -16438,6 +16466,7 @@ function attachFloorBridge() {
         const lm = lastMid();
         if (!(ctx && ctx.mid != null && lm != null && Number(ctx.mid) === lm)) return { ok: false, away: true, msg: '已经离开了这里，回到原地才能继续翻找。' };
         rec.loc = stripNode(s.FieldState && s.FieldState.所在节点);
+        rec.code = nodeCode(s.FieldState && s.FieldState.所在节点) || rec.code || '';
       }
       rec.revealed.push(idx);
       if (rx.sight && rx.sight.regionMemory && typeof rx.sight.regionMemory.markSearched === 'function') {
@@ -17029,7 +17058,7 @@ function attachFloorBridge() {
     bodies, bodySpec, keyUsed, ROOM_REFILL_MIN, normType, qualityDist, registerPlots, resolvePlot, shortName, cardShortName, strW, cutChance,
     findEnemy,
     nodeRelated,
-    boxIdOf(name) { return 'B' + rx.hash(`${rx.chatKey()}|${name}`).toString(36); },
+    boxIdOf(name, s) { return 'B' + rx.hash(`${rx.chatKey()}|${localName(name, s)}`).toString(36); }, localName,
     _cache: cache, _clearCache() { Object.keys(cache).forEach(k => delete cache[k]); Object.keys(fightSeen).forEach(k => delete fightSeen[k]); seen = null; }
   };
 
@@ -17472,6 +17501,10 @@ function attachFloorBridge() {
     }
 
      
+    const mine = sp.mid != null && normType !== '尸体' ? Object.values(R).find(r => r && r.sid && r.from === `${sp.mid}|${sp.idx || 0}`) : null;
+    if (mine) return { ok: true, spec: Object.assign({}, sp, { id: mine.sid, sid: mine.sid, title: mine.title || sp.title, lock: '' }), list };
+
+     
     if (sp.id && rx.loot && R[rx.loot.boxIdOf(sp.id)]) {
       return { ok: true, spec: Object.assign({}, sp, { id: sp.id, lock: '' }), list };
     }
@@ -17481,7 +17514,7 @@ function attachFloorBridge() {
 
      
     const opened = rx.loot ? Object.values(R).filter(r => r && r.seed && rx.loot.nodeRelated(s.FieldState?.所在节点, r.loc)) : [];
-    const openedId = r => String(r.seed).startsWith(rx.chatKey() + '|') ? String(r.seed).slice(rx.chatKey().length + 1) : '';
+    const openedId = r => r.sid ? r.sid : String(r.seed).startsWith(rx.chatKey() + '|') ? String(r.seed).slice(rx.chatKey().length + 1) : '';
     const reopen = r => ({ ok: true, spec: Object.assign({}, sp, { id: openedId(r), type: r.type || sp.type, title: r.title || sp.title, lock: '' }), list });
     const wanted = [sp.id, sp.title].map(normKey).filter(Boolean);
     const same = opened.find(r => openedId(r) && R[rx.loot.boxIdOf(openedId(r))] === r && wanted.some(w => w === normKey(openedId(r)) || w === normKey(r.title)));
@@ -17619,7 +17652,7 @@ function attachFloorBridge() {
     if (item.已搜 || item.searched) return true;
     const nm = String(item.名称 || item.name || '').replace(/[🔒🔓]/g, '').trim();
     if (!nm || !rx.loot || typeof rx.loot.boxIdOf !== 'function') return false;
-    const boxId = rx.loot.boxIdOf(nm);
+    const boxId = rx.loot.boxIdOf(nm, s);
     const rec = s && s.RuntimeOps && s.RuntimeOps.正则容器 && s.RuntimeOps.正则容器[boxId];
     return !!(rec && Array.isArray(rec.revealed) && rec.revealed.length > 0);
   }
@@ -28635,4 +28668,4 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
 
 }
 }
-export const bundle="fe2049_ui.js";export const bundleVer="aa4749e122";
+export const bundle="fe2049_ui.js";export const bundleVer="b96a87edea";

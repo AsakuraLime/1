@@ -7364,6 +7364,7 @@ __feDone["fe2049_core.js"]=__feRun;
       const cur = Number(np.cur);
       if (Number.isFinite(cur)) part.cur = Math.max(0, Math.min(Number(part.max) || cur, Math.round(cur)));
       if (LIMB_STATUS.includes(np.status)) part.status = np.status;
+      else if (np.status !== undefined && np.status !== part.status) audit.tell?.push(`部位伤情没有「${clip(np.status, 20)}」，只能写 ${LIMB_STATUS.join('、')}`);
     }
     if (!same(out, nl)) audit.notes.push('生命数值按上限修正');
     next.Player.生命与防护 = out;
@@ -7565,6 +7566,7 @@ __feDone["fe2049_core.js"]=__feRun;
       nf.现场条件 = out;
     }
     if (nf.行踪状态 !== pf.行踪状态 && !TRACKING.includes(nf.行踪状态)) {
+      audit.tell?.push(`行踪状态没有「${clip(nf.行踪状态, 20)}」这一项，只能写 ${TRACKING.join('、')}`);
       nf.行踪状态 = pf.行踪状态; audit.blocked.push('FieldState.行踪状态');
     }
     const sec = Number(nf.本回合耗时秒);
@@ -7640,10 +7642,9 @@ __feDone["fe2049_core.js"]=__feRun;
       if (Number.isInteger(v.人数) && v.人数 > 0) entry.人数 = v.人数;
       if (Number.isFinite(v.距离米) && v.距离米 >= 0) entry.距离米 = v.距离米;
       copyEnemyProfile(entry,v);
-      if (entry.类型 || entry.定位 || entry.掉落等级 || entry.dropTier) {
-        entry.类型 ||= entry.人数 > 1 ? '群体' : '单体';
-        out[name] = entry;
-      }
+      entry.类型 ||= entry.人数 > 1 ? '群体' : '单体';
+      entry.定位 ||= '杂兵';
+      out[name] = entry;
     }
     if (!same(out, ne) && Object.keys(ne).some(k => k in pe && !isInactiveEnemy(ne[k]) && !same(ne[k], pe[k]))) audit.blocked.push('FieldState.战斗信息');
     nf.战斗信息 = out;
@@ -8180,6 +8181,7 @@ __feDone["fe2049_core.js"]=__feRun;
       }
     }
     if (typeof raw.isRush === 'boolean') out.isRush = raw.isRush;
+    if (typeof raw.escort === 'boolean') out.escort = raw.escort;
     if (typeof raw.eventBoosted === 'boolean') out.eventBoosted = raw.eventBoosted;
     if (typeof raw.objectiveDone === 'boolean') out.objectiveDone = raw.objectiveDone;
     for (const k of ['goals', 'needs', 'requirements']) {
@@ -8636,7 +8638,7 @@ __feDone["fe2049_core.js"]=__feRun;
     const trustAi = (opts?.source || '') !== '按钮';
     const book=journal(s),fin=finance(s),inv=s.Inventory,now=s.World.绝对时间.累计分钟;
     const ok=msg=>({ok:true,msg});
-    if(s.FieldState.行踪状态==='交火中'&&!['开门','使用','使用物品'].includes(op))throw Error('交火尚未结束，暂不能办理');
+    if(s.FieldState.行踪状态==='交火中'&&!['开门','使用','使用物品','获赠','接单','推进'].includes(op))throw Error('交火尚未结束，暂不能办理');
      
     if(op==='预付'||op==='结款'){
       const same=[key,normalize(key)].filter(Boolean),hit=x=>x&&same.includes(x)||x&&same.includes(normalize(x));
@@ -8802,7 +8804,7 @@ __feDone["fe2049_core.js"]=__feRun;
     if(op==='收支'||op==='获赠'){
       const why=short(q.事由)||short(q.说明)||(op==='收支'?'剧情收支':'剧情所得');
       q={...q,事由:why};
-      const bill=key||'T'+turn+':'+why+':'+(q.金额??q.物品??'');
+      const bill=key?key+(op==='获赠'?':'+short(q.物品):''):'T'+turn+':'+why+':'+(q.金额??q.物品??'');
       if(book.账单.some(x=>x.key===bill))throw Error('该笔已经入账');
       if(op==='收支'){
         const amt=toInt(q.金额);
@@ -8812,11 +8814,34 @@ __feDone["fe2049_core.js"]=__feRun;
         book.账单.push({key:bill,now,事由:q.事由,金额:amt,物品:q.物品,数量:q.数量});
         return ok(q.事由+' 已登记，余额 '+fin.个人现金SDU+' SDU');
       }else{
-        const qty=toInt(q.数量);
+        const qty=q.数量==null||q.数量===''?1:toInt(q.数量);
+        if(!short(q.物品)||!Number.isInteger(qty)||qty<1||qty>100)throw Error('请写清得到的是什么、几件');
         if(!NS.itemDef(q.物品))q={...q,物品:NS.resolveVoucherIdAlias?.(q.物品)||q.物品};
-        if(!Number.isInteger(qty)||qty<1||qty>100||!NS.itemDef(q.物品)||!NS.addItem(s,q.物品,qty,'战术背包'))throw Error('物品或数量不符，或随身空间不足');
+        let where='';
+        const platform=String(q.物品).replace(/^WEAPON:/,''),arm=NS.CATALOG?.WEAPONS?.[platform];
+        if(arm){
+          for(let i=0;i<Math.min(qty,3);i++){
+            const gun=NS.addWeapon(s,platform,'战术背包')||NS.economy.deliverAsset(s,'WEAPON:'+platform,1).weapons?.[0];
+            if(!gun)throw Error('枪没有地方放');
+            where='，放在'+gun.位置;
+          }
+        }else{
+           
+          if(!NS.itemDef(q.物品)&&/^[A-Za-z0-9_:.\-]+$/.test(String(q.物品)))throw Error('没有编号 '+short(q.物品)+' 的物品，改写它的全名');
+          const hit=NS.itemDef(q.物品)?{id:q.物品}:NS.rx?.loot?.resolvePlot?.(short(q.物品),q.估价);
+          if(!hit?.id)throw Error('没有这种物品');
+          if(hit.dynamic)((s.RuntimeOps.剧情物品 ||= {})[hit.id] ||= {name:hit.name,at:now,...(Number(q.估价)>0?{price:Math.min(30000,Math.round(q.估价))}:{})});
+          q={...q,物品:hit.id};
+          if(!NS.addItem(s,hit.id,qty,'战术背包')){
+             
+            const name=NS.itemDef(hit.id)?.name||hit.id;
+            (s.Economy.pendingPickups ||= []).push({pickupId:'GIFT_'+now+'_'+(s.Economy.pendingPickups.length+1),id:hit.id,name,qty,kind:'item',source:'gift',createdAt:now});
+            book.账单.push({key:bill,now,事由:q.事由,物品:hit.id,数量:qty});
+            return ok(name+'×'+qty+' 身上放不下，先记在待领物资里');
+          }
+        }
         book.账单.push({key:bill,now,事由:q.事由,金额:q.金额,物品:q.物品,数量:qty});
-        return ok(q.事由+' 已登记，余额 '+fin.个人现金SDU+' SDU');
+        return ok('得到 '+(arm?arm.name||platform:NS.itemDef(q.物品)?.name||q.物品)+(qty>1?'×'+qty:'')+'（'+q.事由+'）'+where);
       }
     }
     throw Error('未知的办理事项');
@@ -8883,10 +8908,13 @@ __feDone["fe2049_core.js"]=__feRun;
       if(!order?.explicit&&s.RuntimeOps.办理记录?.some(row=>row.source==='按钮'&&row.ok&&row.turn>=turn-2&&row.key===q.编号&&row.op===q.操作))return false;
       return true;
     });
-    const seen=new Set();
+    const seen=new Set(), used=new Map();
     let failedBuy=false;
     for(const [i,q] of plan.concat(extra).entries()){
-      const sig=JSON.stringify([turn,q.操作,short(q.编号),q.操作==='推进'?q.当前阶段??q.当前目标:'']);
+       
+      const more=['获赠','收支','医疗服务'].includes(q.操作)?[short(q.物品),short(q.事由)||short(q.说明),q.金额??'',q.数量??'']:q.操作==='推进'?q.当前阶段??q.当前目标:'';
+      let sig=JSON.stringify([turn,q.操作,short(q.编号)||short(q.物品)||short(q.名称),more]);
+      if(['使用','使用物品'].includes(q.操作)){ const nth=used.get(sig)||0; used.set(sig,nth+1); if(nth)sig+='#'+nth; }
       if(seen.has(sig)||s.RuntimeOps.办理记录?.some(x=>x.sig===sig))continue;
       seen.add(sig);
       if(failedBuy&&q.操作==='换装终端')continue;
@@ -8902,7 +8930,7 @@ __feDone["fe2049_core.js"]=__feRun;
     const next = variables?.stat_data, prev = before?.stat_data;
     if(next&&prev?.Inventory&&!isObj(next.Inventory)) next.Inventory=clone(prev.Inventory);
     if (!next?.Player || !prev?.Player || !prev.Inventory) return null;
-    const audit = { id, blocked: [], notes: [], elapsedMin: 0, _cashSpent: 0 };
+    const audit = { id, blocked: [], notes: [], elapsedMin: 0, _cashSpent: 0, tell: [] };
     const wantCombatCmds = Array.isArray(next.FieldState?.战斗指令)
       ? clone(next.FieldState.战斗指令)
       : (isObj(next.FieldState?.战斗指令) ? [clone(next.FieldState.战斗指令)] : []);
@@ -9005,7 +9033,8 @@ __feDone["fe2049_core.js"]=__feRun;
     const writes = explicitPaths.get(variables) || new Set();
     settleField(next, prev, combat, audit, writes);
     if (next.FieldState.行踪状态==='交火中' && !Object.values(next.FieldState.战斗信息||{}).some(e=>e&&e.警觉!=='未察觉'&&e.人数!==0&&(e.生命?.当前??1)>0))next.FieldState.行踪状态=Object.keys(next.FieldState.战斗信息||{}).length?'隐蔽渗透':'安全日常';
-    if (!Array.isArray(next.Squad?.成员) || next.Squad.成员.some(m=>!m || /火花/.test(m.name||m.姓名||''))) next.Squad=clone(prev.Squad);
+    if (!Array.isArray(next.Squad?.成员)) next.Squad=clone(prev.Squad);
+    else next.Squad.成员=next.Squad.成员.filter(m=>isObj(m)&&(m.name||m.姓名)&&!/火花/.test(m.name||m.姓名));
      
      
     const CARRY_CONTAINERS = ['战术胸挂', '腰封腿包', '战术背包'];
@@ -9056,29 +9085,28 @@ __feDone["fe2049_core.js"]=__feRun;
           continue;
         }
       }
-      if(k==='Items' && !pc && !itemAction && Array.isArray(rows)){
-        const priorByUid=new Map(prior.filter(Boolean).map(x=>[x.uid,x]));
-        const seenUids=new Set();
-        valid=rows.every(it=>{
-          if(!it||!it.uid)return false;
-          const old=priorByUid.get(it.uid);
-          if(!old||it.id!==old.id||seenUids.has(it.uid))return false;
-          seenUids.add(it.uid);
-          const qty=Number(it.qty);
-          const durOk=it.dur===old.dur||(Number.isFinite(Number(it.dur))&&Number(it.dur)>=0&&Number(it.dur)<=Number(old.dur));
-          return same({...it,qty:old.qty,dur:old.dur},{...old,qty:old.qty,dur:old.dur})&&
-            Number.isInteger(qty)&&qty>=0&&qty<=old.qty&&durOk;
-        });
-        if(valid){
-          next.Inventory.Items=rows.filter(it=>it&&Number(it.qty)>0);
+       
+      if(k==='Items' && Array.isArray(rows)){
+        const spent=/^AMMO:/, engine=o=>itemAction&&!pc&&(spent.test(o.id)||/^(?:med_|stim$|repair_|throwable$)/.test(NS.itemDef?.(o.id)?.cat||''));
+        const byUid=new Map(rows.filter(x=>isObj(x)&&x.uid).map(x=>[x.uid,x])), out=[];
+        let odd=rows.some(x=>!isObj(x)||!x.uid||!prior.some(o=>o&&o.uid===x.uid));
+        for(const old of prior){
+          const it=old&&byUid.get(old.uid);
+          if(!old||engine(old)){ if(old)out.push(clone(old)); continue; }
+          if(!it)continue;
+          const e=clone(old), qty=Number(it.qty), had=Number(old.qty)||1, dur=Number(it.dur);
+          if(it.qty!=null&&Number.isInteger(qty)&&qty>=0&&qty<=had)e.qty=qty; else if(it.qty!=null&&qty!==had)odd=true;
+          if(it.dur!==old.dur){ if(Number.isFinite(dur)&&dur>=0&&dur<=Number(old.dur))e.dur=dur; else odd=true; }
+          if((e.qty??1)>0)out.push(e);
         }
-      }else{
-        valid=Array.isArray(rows)&&rows.length===prior.length&&rows.every((it,i)=>{
-          const old=prior[i];
-          if(!it||!old||it[ident]!==old[ident]||it.id!==old.id)return false;
-          return same(it,old);
-        });
+        next.Inventory.Items=out;
+        if(odd)audit.tell.push('背包里添东西或加数量不能直接改 Inventory.Items，得到物品写办理事项 {操作:"获赠",编号,事由,物品,数量}');
+        continue;
       }
+      valid=Array.isArray(rows)&&rows.length===prior.length&&rows.every((it,i)=>{
+        const old=prior[i];
+        return !!it&&!!old&&it[ident]===old[ident]&&it.id===old.id&&same(it,old);
+      });
       if(!valid){next.Inventory[k]=clone(prior);audit.blocked.push('Inventory.'+k)}
     }
     if(pendingWeaponReloads.length && Array.isArray(next.Inventory?.Items)){
@@ -9239,7 +9267,9 @@ __feDone["fe2049_core.js"]=__feRun;
         }
       }
     }
-    turnInfo.set(variables, { vitals: vitalsOf(prev), prevMin: Number(prev.World?.绝对时间?.累计分钟) || 0, id, order, origin: clone(prev.FieldState), pc: resolvedPc, lost: audit.lostWeapons, downs: audit.downs, refused: audit.refused });
+    turnInfo.set(variables, { vitals: vitalsOf(prev), prevMin: Number(prev.World?.绝对时间?.累计分钟) || 0, id, order, origin: clone(prev.FieldState), pc: resolvedPc, lost: audit.lostWeapons, downs: audit.downs, refused: audit.refused,
+      tell: audit.tell.concat((writes.dropped || []).slice(0, 4).map(x => '这条写法读不出来，没有生效：' + clip(x, 120))),
+      base: { life: clone(prev.Player.生命与防护), items: clone(prev.Inventory.Items || []), marks: (prev.Player.身体状况 || []).map(statusKey) } });
      
     const cashGap=Number.isSafeInteger(prevCash)&&Number.isFinite(wantCash)?Math.round(wantCash-prevCash):0;
     const paidByList=(next.FieldState.办理事项||[]).some(q=>q?.操作&&!NO_CASH_OPS.has(q.操作)&&!(q.操作==='接单'&&!toInt(q.定金)));
@@ -9266,18 +9296,46 @@ __feDone["fe2049_core.js"]=__feRun;
   }
 
    
+   
+  function mergeLife(base, now, pc) {
+    const out = clone(pc);
+    if (!isObj(base) || !isObj(now)) return out;
+    const pick = (b, n, p) => same(p, b) ? n : p;
+    for (const k of ['饱食度', '口渴度']) if (now[k] !== undefined) out[k] = pick(base[k], now[k], pc[k]);
+    if (out.HP && now.HP && base.HP) out.HP.当前 = pick(base.HP.当前, now.HP.当前, pc.HP.当前);
+    for (const [k, part] of Object.entries(out.部位健康 || {})) {
+      const b = base.部位健康?.[k], n = now.部位健康?.[k];
+      if (isObj(b) && isObj(n) && same(part, b)) out.部位健康[k] = clone(n);
+    }
+    return out;
+  }
+  function mergeItems(base, now, pc) {
+    if (!Array.isArray(base) || !Array.isArray(now)) return clone(pc);
+    const b = new Map(base.filter(Boolean).map(x => [x.uid, x])), n = new Map(now.filter(Boolean).map(x => [x.uid, x]));
+    return clone(pc).filter(x => {
+      const was = b.get(x.uid), cur = n.get(x.uid);
+      if (!was) return true;
+      if (!cur) return false;
+       
+      if ((Number(cur.qty) || 1) < (Number(x.qty) || 1)) x.qty = cur.qty;
+      if (x.dur != null && Number(cur.dur) < Number(x.dur)) x.dur = cur.dur;
+      return true;
+    });
+  }
   function applyCombat(s, pc, info) {
-    if (pc.playerLife) s.Player.生命与防护 = clone(pc.playerLife);
+    if (pc.playerLife) s.Player.生命与防护 = mergeLife(info?.base?.life, s.Player.生命与防护, pc.playerLife);
     if (pc.playerIncap !== undefined) s.Player.倒地裁定 = pc.playerIncap ? clone(pc.playerIncap) : null;
     if (Array.isArray(pc.playerStatuses)) {
       const commitIds = new Set(pc.playerStatuses.map(x => x && x.id).filter(Boolean));
       const commitNames = new Set(pc.playerStatuses.map(x => x && x.名称).filter(Boolean));
       const extraNarrative = (Array.isArray(s.Player.身体状况) ? s.Player.身体状况 : []).filter(x => x && !commitIds.has(x.id) && !commitNames.has(x.名称) && x.来源 !== '战斗引擎');
-      s.Player.身体状况 = clone(pc.playerStatuses).concat(extraNarrative);
+       
+      const healed = new Set((info?.base?.marks || []).filter(k => k && !(s.Player.身体状况 || []).some(x => statusKey(x) === k)));
+      s.Player.身体状况 = clone(pc.playerStatuses).filter(x => !healed.has(statusKey(x))).concat(extraNarrative);
     }
     if (Array.isArray(pc.playerTempMods)) s.Player.临时作战修正 = clone(pc.playerTempMods);
     if (Array.isArray(pc.weapons)) s.Inventory.Weapons = clone(pc.weapons);
-    if (Array.isArray(pc.items)) s.Inventory.Items = clone(pc.items);
+    if (Array.isArray(pc.items)) s.Inventory.Items = mergeItems(info?.base?.items, s.Inventory.Items, pc.items);
     if (pc.endedCombat) {
        
       const fresh = Object.entries(s.FieldState.战斗信息 || {}).filter(([k, e]) => isObj(e) && text(e.来路, 200) && !(pc.killedEnemies || []).includes(k) && !(k in (pc.combatInfo || {})));
@@ -9378,6 +9436,7 @@ __feDone["fe2049_core.js"]=__feRun;
         const n = d.n - byGun.filter(x => x.name === d.name).length;
         if (n > 0 && NS.downs.add(s, NS.downs.make(s, d.name, d.kind, d.e, n, `${info.id}|文`))) dirty = true;
       }
+      if (latest && info?.tell?.length) NS.rx?.note?.('变量', `上一层有几处没写进去：${[...new Set(info.tell)].slice(0, 5).join('；')}。`, s);
       if (latest && info?.refused?.length) NS.rx?.note?.('敌情', `${info.refused.join('、')}没有登记：${'要么早已倒下，要么是打到一半凭空冒出来的。真是新来的人，正文写清楚从哪来，登记时加上 来路。'}`, s);
     }
     const turnSec = Number(s.FieldState?.本回合耗时秒) || 0;
@@ -9805,7 +9864,8 @@ __feDone["fe2049_core.js"]=__feRun;
       return p[0] === root && p[1] === key && (p.length === 3 || (p.length === 2 && cmd.args.length > 1));
     }).length;
     const contactsRemoved = removals('Social', '通讯录'), weaponsRemoved = removals('Inventory', 'Weapons');
-    try { normalizeCommands(_variables.stat_data, list); } catch (err) { try { console.warn('[FE2049] 变量写入纠正失败', err); } catch (_) {} }
+    let dropped = [];
+    try { dropped = normalizeCommands(_variables.stat_data, list) || []; } catch (err) { try { console.warn('[FE2049] 变量写入纠正失败', err); } catch (_) {} }
     const paths = new Set();
     for (const cmd of list) {
       const path = cmd?.path ?? cmd?.args?.[0] ?? cmd?.params?.[0];
@@ -9820,6 +9880,7 @@ __feDone["fe2049_core.js"]=__feRun;
         if (typeof val?.当前在屋内 === 'boolean') paths.add(key+'.当前在屋内');
       }
     }
+    paths.dropped = dropped;
     paths.contactsRemoved = contactsRemoved;
     paths.weaponsRemoved = weaponsRemoved;
     explicitPaths.set(_variables,paths);
@@ -9916,4 +9977,4 @@ __feDone["fe2049_core.js"]=__feRun;
 
 }
 }
-export const bundle="fe2049_core.js";export const bundleVer="f79a1f9cdc";
+export const bundle="fe2049_core.js";export const bundleVer="57a4886382";
