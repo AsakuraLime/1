@@ -2210,7 +2210,7 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
 
   NS.gunsmith = {
     PARTS, PLATFORMS, SLOT_NAME, SLOT_ORDER, SLOT_META, LEGACY_ATT_ALIAS, CRAFT_RECIPES,
-    getPart, resolvePartId, canonicalAttId, partsFor, slotsFor, conflicts, sanitize, ensureBuild, defaultBuild, platformOf,
+    presetBuild, getPart, resolvePartId, canonicalAttId, partsFor, slotsFor, conflicts, sanitize, ensureBuild, defaultBuild, platformOf,
     getPlatformTier, listPlatformsByTier, getPartTier, getPartInfo, buildPresetWeapon, buildRandomWeapon,
     evaluateModGrade, isHighTierPart,
     calcFootprint, computeStats, calcWeaponStats, context, quote, sourceOf, plan, applyBuild,
@@ -7085,4 +7085,4 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
 
 }
 }
-export const bundle="fe2049_armory.js";export const bundleVer="8b7dc7f7f7";
+export const bundle="fe2049_armory.js";export const bundleVer="6f7bca6bec";

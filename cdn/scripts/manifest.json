@@ -1,30 +1,30 @@
 {
   "name": "断弦海峡",
-  "version": "1.6.1",
+  "version": "1.6.2",
   "epoch": 2,
-  "builtAt": "2026-12-24T00:01:21.558Z",
+  "builtAt": "2026-12-24T11:18:04.976Z",
   "repo": "AsakuraLime/1",
-  "ref": "d40e1ed623dc9c58eeba22c2a8bc9c101c54fe4a",
+  "ref": "v1.6.2",
   "path": "cdn/scripts",
   "notes": [
-    "武器箱不再有高档低档之分，全境同一张概率表：必出一把枪，等级从 T1 到 T4，配件单独抽，从裸枪到半改",
-    "组织周薪上调到大致等于同级风险的一单外勤，旧存档下次发薪自动按新薪级；房租按房东开的价钱和缴租周期自动扣，安全屋页面能看到租金和下次缴租日，钱不够先记欠租",
-    "远距离对话统一写成即时通讯卡，插在正文通话发生的位置；加密短波改名即时通讯并换成聊天气泡样式",
-    "取消撤离结算卡与出击记录",
-    "修复检定与正文对不上：场上有已登记敌人时，本回合结果先算好并跟在玩家输入之后送达，正文照结果写；此前送出的骰点是上一回合的",
-    "修复搜过的容器回来不能接着搜：同一地点换了写法也认得，底部清单会标出还剩几格、几件没拿",
-    "修复时间、增减益、技能写入反复弹黄条：常见写法会自动纠正成正确格式，旧存档里混进的错误类型也会理顺",
-    "委托报酬上调：低档 4000 至 8000、中档 11000 至 18000、高档 26000 至 42000、高危 52000 至 80000；交货类改按物资市价加跑腿费",
-    "增减益可以带持续时间，到点自动消失"
+    "没有敌人盯着时，走路、搬东西、爬梯子直接完成，背得再重也不会连摔；对峙时挪掩体不会招来一轮齐射",
+    "射击可以全自动；说了要把人解决掉就会接着打，一轮最多三次，每次各掷一次骰",
+    "敌人倒下、重伤、投降或逃走都会记下来，不会复活，也不会换个名字又冒出来；中途来的援军要写清从哪来",
+    "搜身一人一具，一张卡片能翻完这里所有人，同名的敌人不再串到一起；敌人的枪不会凭空消失",
+    "交货任务照委托单给功绩；要几件扣几件；剧情里接的活也能带声望和功绩，交出的东西照数扣",
+    "委托要带回的东西绑定委托，结款时收走；奖励枪械和收货种类大幅增加",
+    "护送押运路上会遇到事；组织军需每周换一批限量货、限期换购的枪和收货单",
+    "饱食和口渴按时间消耗；钥匙房隔三天重新上锁并补货；装备券在同级枪械和护具里随机",
+    "修复同一趟搜刮里，第一个箱子之后不再出金色和红色物品"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@d40e1ed623dc9c58eeba22c2a8bc9c101c54fe4a/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@d40e1ed623dc9c58eeba22c2a8bc9c101c54fe4a/cdn/scripts/",
-    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@d40e1ed623dc9c58eeba22c2a8bc9c101c54fe4a/cdn/scripts/",
-    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@d40e1ed623dc9c58eeba22c2a8bc9c101c54fe4a/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@d40e1ed623dc9c58eeba22c2a8bc9c101c54fe4a/cdn/scripts/",
-    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/d40e1ed623dc9c58eeba22c2a8bc9c101c54fe4a/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@d40e1ed623dc9c58eeba22c2a8bc9c101c54fe4a/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
+    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
+    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
+    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/v1.6.2/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.6.2/cdn/scripts/"
   ],
   "bundles": [
     {
@@ -34,9 +34,9 @@
         "01_game.js",
         "mvu_turn.js"
       ],
-      "bytes": 801761,
-      "sha256": "f9ad71066cc66651d57edc14bdd871effd4f6748f5ba2142af16540d7ffdf47a",
-      "ver": "932ff3772a"
+      "bytes": 810777,
+      "sha256": "c076f5db6d4d9d96216fd30bcf86f45da17e388a412098c56d4313133c42ca16",
+      "ver": "f79a1f9cdc"
     },
     {
       "name": "fe2049_armory.js",
@@ -44,9 +44,9 @@
         "07_gunsmith_cad_module.js",
         "08_weapon_svg_renderer.js"
       ],
-      "bytes": 474376,
-      "sha256": "88e4757621f46e4cef4122a54694bd2ecd2a37d94f693ffaa4745d2526672bf3",
-      "ver": "8b7dc7f7f7"
+      "bytes": 474389,
+      "sha256": "7a2f4c9898cc1559ab7f8bd674642c334fe5b0dcd2e8e4e1fae1cef679c96754",
+      "ver": "6f7bca6bec"
     },
     {
       "name": "fe2049_ui.js",
@@ -61,14 +61,14 @@
         "12_floor_mount_and_stream.js",
         "05_floating_terminal_widget.js"
       ],
-      "bytes": 2355831,
-      "sha256": "b9ea2af3592001f748e5aa7f1de0997747b48e8df5b32d5b25f29e81a1aba01f",
-      "ver": "aa26eda718"
+      "bytes": 2388687,
+      "sha256": "90967e8ab1af499e6cc8ddb6e14061183c392a6b128b9418a0257440258774dd",
+      "ver": "aa4749e122"
     }
   ],
   "worldbook": {
     "name": "断弦海峡 全境世界书",
-    "version": "1.6.1",
+    "version": "1.6.2",
     "epoch": 2,
     "path": "cdn/worldbook/fe2049_worldbook.json",
     "entriesCount": 981,
