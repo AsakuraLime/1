@@ -2,12 +2,13 @@
   "name": "断弦海峡",
   "version": "1.6.2",
   "epoch": 2,
-  "builtAt": "2026-12-24T13:03:42.706Z",
+  "builtAt": "2026-12-24T13:55:23.467Z",
   "repo": "AsakuraLime/1",
-  "ref": "b246656f3fbefa2c3a1c1896082814f56befd4ad",
+  "ref": "v1.6.2",
   "path": "cdn/scripts",
   "notes": [
-    "没有敌人盯着时，走路、搬东西、爬梯子直接完成，背得再重也不会连摔；对峙时挪掩体不会招来一轮齐射",
+    "只有战斗、交涉、工程医疗才会判定；没有敌人时走路、攀爬、潜行、查看都直接完成；对峙时挪掩体不会招来一轮齐射",
+    "开上锁的箱包不再掷骰，直接进开锁小游戏；交涉和工程医疗按六维逐点加减行动值，回执上能看到",
     "射击可以全自动；说了要把人解决掉就会接着打，一轮最多三次，每次各掷一次骰",
     "敌人倒下、重伤、投降或逃走都会记下来，不会复活，也不会换个名字又冒出来；中途来的援军要写清从哪来",
     "搜身一人一具，一张卡片能翻完这里所有人，同名的敌人不再串到一起；敌人的枪不会凭空消失",
@@ -21,13 +22,13 @@
     "敌人只写名字和武器也能登记，一次最多十个；两个地方的同名箱子各算各的，回到原处能接着翻"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@b246656f3fbefa2c3a1c1896082814f56befd4ad/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@b246656f3fbefa2c3a1c1896082814f56befd4ad/cdn/scripts/",
-    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@b246656f3fbefa2c3a1c1896082814f56befd4ad/cdn/scripts/",
-    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@b246656f3fbefa2c3a1c1896082814f56befd4ad/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@b246656f3fbefa2c3a1c1896082814f56befd4ad/cdn/scripts/",
-    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/b246656f3fbefa2c3a1c1896082814f56befd4ad/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@b246656f3fbefa2c3a1c1896082814f56befd4ad/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
+    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
+    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
+    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/v1.6.2/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.6.2/cdn/scripts/"
   ],
   "bundles": [
     {
@@ -64,9 +65,9 @@
         "12_floor_mount_and_stream.js",
         "05_floating_terminal_widget.js"
       ],
-      "bytes": 2392438,
-      "sha256": "3fd0656d78b7a54ed1f62fbd6397deef89b54c5a70b5d9d59dd66df3a33ff219",
-      "ver": "4a4a93bc40"
+      "bytes": 2396498,
+      "sha256": "810fd7d91de292c28d7f081521e6b1ba91441063904b7ef3ef9e9cb543e8f014",
+      "ver": "31ea0c2c42"
     }
   ],
   "worldbook": {
