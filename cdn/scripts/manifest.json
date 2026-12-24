@@ -4,7 +4,7 @@
   "epoch": 2,
   "builtAt": "2026-12-24T11:18:04.976Z",
   "repo": "AsakuraLime/1",
-  "ref": "v1.6.2",
+  "ref": "863afeba70681d828cbe5afc5cefa8f6cae1ce6e",
   "path": "cdn/scripts",
   "notes": [
     "没有敌人盯着时，走路、搬东西、爬梯子直接完成，背得再重也不会连摔；对峙时挪掩体不会招来一轮齐射",
@@ -18,13 +18,13 @@
     "修复同一趟搜刮里，第一个箱子之后不再出金色和红色物品"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
-    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
-    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
-    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/v1.6.2/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.6.2/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@863afeba70681d828cbe5afc5cefa8f6cae1ce6e/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@863afeba70681d828cbe5afc5cefa8f6cae1ce6e/cdn/scripts/",
+    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@863afeba70681d828cbe5afc5cefa8f6cae1ce6e/cdn/scripts/",
+    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@863afeba70681d828cbe5afc5cefa8f6cae1ce6e/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@863afeba70681d828cbe5afc5cefa8f6cae1ce6e/cdn/scripts/",
+    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/863afeba70681d828cbe5afc5cefa8f6cae1ce6e/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@863afeba70681d828cbe5afc5cefa8f6cae1ce6e/cdn/scripts/"
   ],
   "bundles": [
     {
