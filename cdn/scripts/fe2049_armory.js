@@ -1324,6 +1324,8 @@ __feDone["fe2049_armory.js"]=__feRun;
     return { ctx, changes, removed, blocked, cost, calibChanged };
   }
 
+   
+  function tellStory(s, msg) { NS.rx?.note?.('枪械', msg, s); }
   function applyBuild(wId, draft, calib) {
     const s0 = NS.getState();
     const s = NS.cloneState ? NS.cloneState(s0) : JSON.parse(JSON.stringify(s0));
@@ -1561,7 +1563,7 @@ __feDone["fe2049_armory.js"]=__feRun;
     const after = computeStats(w, w.attachments, w.calib);
     if (after && after.magMax) { w.magMax = after.magMax; w.magCur = Math.min(w.magCur || 0, w.magMax); }
     const msg = `已从 ${w.platformId} 拆下 ${removedIds.length} 件${mode === 'high_tier' ? '紫金' : ''}配件：${stored.concat(pending).slice(0, 4).join('、')}${removedIds.length > 4 ? '等' : ''}。`;
-    if (!resolved.passedState || opts.save) NS.saveState(s, msg);
+    if (!resolved.passedState || opts.save) { tellStory(s, msg); NS.saveState(s, msg); }
     return { ok: true, msg, removed: removedIds, stored, pending, state: s };
   }
 
@@ -1641,7 +1643,7 @@ __feDone["fe2049_armory.js"]=__feRun;
     if (stFrom && stFrom.magMax) { fromW.magMax = stFrom.magMax; fromW.magCur = Math.min(fromW.magCur || 0, fromW.magMax); }
     if (stTo && stTo.magMax) { toW.magMax = stTo.magMax; toW.magCur = Math.min(toW.magCur || 0, toW.magMax); }
     const msg = `已从 ${fromW.platformId} 向 ${toW.platformId} 转移 ${moved.length} 件配件：${moved.map(m => m.name).join('、')}${returned.length ? `；换下件入库：${returned.join('、')}` : ''}。`;
-    if (!passedState || opts.save) NS.saveState(s, msg);
+    if (!passedState || opts.save) { tellStory(s, msg); NS.saveState(s, msg); }
     return { ok: true, msg, moved, returned, skipped, state: s };
   }
 
@@ -1719,7 +1721,7 @@ __feDone["fe2049_armory.js"]=__feRun;
     const fin = s.Player.财务与保障;
     fin.个人现金SDU = Math.round((Number(fin.个人现金SDU) || 0) + q.totalValue);
     const msg = `已将旧枪壳 ${w.platformId}（T${q.tier}，工况 ${q.dur}/${q.durMax}）折价卖出，实得 ${q.totalValue.toLocaleString()} SDU${strippedParts.length ? `；已拆回配件 ${strippedParts.length} 件` : (opts.sellWithParts && q.paidPartCount ? `（含 ${q.paidPartCount} 件配件折价）` : '')}。`;
-    if (!resolved.passedState || opts.save) NS.saveState(s, msg);
+    if (!resolved.passedState || opts.save) { tellStory(s, msg); NS.saveState(s, msg); }
     return {
       ok: true, msg,
       shellValue: q.shellValue,
@@ -1838,7 +1840,7 @@ __feDone["fe2049_armory.js"]=__feRun;
     const useRes = _consumeMaintenanceCharge(s, kit, def);
     const after = { dur: w.dur, durMax: w.durMax };
     const msg = `使用「${def.name || kit.id}」维护 ${w.platformId}：工况 ${before.dur}/${before.durMax} → ${after.dur}/${after.durMax}（${detail}）。`;
-    if (!passedState || opts.save) NS.saveState(s, msg);
+    if (!passedState || opts.save) { tellStory(s, msg); NS.saveState(s, msg); }
     return {
       ok: true, msg, kind,
       before, after, repaired, maxLoss, unlockedLockout,
@@ -1914,7 +1916,7 @@ __feDone["fe2049_armory.js"]=__feRun;
     w.durMax = q.after.durMax;
     w.dur = q.after.dur;
     const msg = `在${q.ctxLabel || '据点军械台'}完成 ${w.platformId} 付费大修（花费 ${q.cost.toLocaleString()} SDU）：工况 ${q.before.dur}/${q.before.durMax} → ${q.after.dur}/${q.after.durMax}（永久降上限 ${Math.round(q.lossRate * 100)}%，-${q.maxLoss}${q.wasLocked ? '，已修复结构锁死' : ''}）。`;
-    if (!resolved.passedState || opts.save) NS.saveState(s, msg);
+    if (!resolved.passedState || opts.save) { tellStory(s, msg); NS.saveState(s, msg); }
     return {
       ok: true, msg,
       cost: q.cost,
@@ -7083,4 +7085,4 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
 
 }
 }
-export const bundle="fe2049_armory.js";export const bundleVer="de9ae617a9";
+export const bundle="fe2049_armory.js";export const bundleVer="8b7dc7f7f7";

@@ -3384,24 +3384,19 @@ __feDone["fe2049_ui.js"]=__feRun;
       if (off) NS._unsubs_04.push(() => off(name, fn));
     };
     if (on && ev) {
-      let pendingConsume = false;
+      let pendingConsume = false, sentNotes = new Set();
+       
+      const storyNotes = st => ['改装记录', '交易记录', '搜寻记录', '事件回执'].flatMap(name => (Array.isArray(st?.RuntimeOps?.[name]) ? st.RuntimeOps[name] : [])
+        .filter(r => r && typeof r === 'object' && !r.已注入 && !r.injected)
+        .map(r => [name + JSON.stringify({ ...r, 已注入: undefined, injected: undefined }), r]));
       const consumeInjectedReceipts = () => {
         if (!pendingConsume) return;
         pendingConsume = false;
         try {
           const st = NS.getState();
-          const modList = (st && st.RuntimeOps && Array.isArray(st.RuntimeOps.改装记录)) ? st.RuntimeOps.改装记录 : [];
           let dirty = false;
-          modList.forEach(r => { if (r && !r.已注入) { r.已注入 = true; dirty = true; } });
-          if (typeof NS.pendingTradeNote === 'function' && NS.pendingTradeNote(st) && typeof NS.markTradesInjected === 'function') {
-            NS.markTradesInjected(st);
-            dirty = true;
-          }
-          if (NS.lootBox && typeof NS.lootBox.pendingLootNote === 'function' && NS.lootBox.pendingLootNote(st) && typeof NS.lootBox.markLootInjected === 'function') {
-            NS.lootBox.markLootInjected(st);
-            dirty = true;
-          }
-          if (NS.rx && typeof NS.rx.markNotesInjected === 'function' && NS.rx.markNotesInjected(st)) dirty = true;
+           
+          for (const [k, r] of storyNotes(st)) if (sentNotes.has(k)) { r.已注入 = true; r.injected = true; dirty = true; }
           if (dirty) NS.saveState(st);
         } catch (_) {}
       };
@@ -3522,6 +3517,7 @@ __feDone["fe2049_ui.js"]=__feRun;
             if (phase === 'after' && !pendingTxt) waiting = judgeThenInject(userMsg, turnOpts).catch(err => { NS._lastBriefError = String(err?.message || err); });
           } catch (err) { NS._lastBriefError=String(err?.message||err); return; }
           NS._lastBriefError=null;
+          try { sentNotes = new Set(storyNotes(NS.getState()).map(x => x[0])); } catch (_) { sentNotes = new Set(); }
           if (ev.GENERATION_ENDED) pendingConsume = true;
           else { pendingConsume = true; consumeInjectedReceipts(); }
         }
@@ -13750,6 +13746,7 @@ actions 每项的字段，用不上的省略：
     const fin = s.Player && s.Player.财务与保障, home = fin && fin.安全屋;
     if (!home || !home.档位 || home.档位 === '无') return;
     const say = msg => {
+      NS.rx?.note?.('账单', msg, s);
       const q = s.RuntimeOps && s.RuntimeOps.最近回执队列;
       if (!Array.isArray(q)) return;
       q.unshift(msg);
@@ -13903,6 +13900,7 @@ actions 每项的字段，用不上的省略：
         const todayYmd = `${wTime.年}-${String(wTime.月).padStart(2, '0')}-${String(wTime.日).padStart(2, '0')}`;
         if (todayYmd > pol.到期日) {
           pol.生效中 = false;
+          NS.rx?.note?.('账单', `白十字保单「${pol.档位 || ''}」已于 ${pol.到期日} 到期失效。`, s);
           eventsLog.push({ at: t, type: 'insurance_expired', expiredAt: pol.到期日 });
           if (s.RuntimeOps && Array.isArray(s.RuntimeOps.最近回执队列)) {
             s.RuntimeOps.最近回执队列.unshift(`白十字保单「${pol.档位 || ''}」已于 ${pol.到期日} 到期失效，请及时续保。`);
@@ -13927,6 +13925,7 @@ actions 每项的字段，用不上的省略：
         lastPay += 7 * 1440;
         s.Player.财务与保障.个人现金SDU += sal;
         s.Career.编内档案.上次发薪分钟 = lastPay;
+        NS.rx?.note?.('账单', `组织周薪 ${sal} SDU 已到账。`, s);
         eventsLog.push({ at: lastPay, type: 'org_weekly_salary', amount: sal });
       }
     }
@@ -28261,4 +28260,4 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
 
 }
 }
-export const bundle="fe2049_ui.js";export const bundleVer="fb6719b43f";
+export const bundle="fe2049_ui.js";export const bundleVer="aa26eda718";
