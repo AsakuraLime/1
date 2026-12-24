@@ -4,7 +4,7 @@
   "epoch": 2,
   "builtAt": "2026-12-24T15:22:08.610Z",
   "repo": "AsakuraLime/1",
-  "ref": "v1.6.2",
+  "ref": "a45a880e120cff5d3462e74c5be86bc0feff5b39",
   "path": "cdn/scripts",
   "notes": [
     "只有战斗、交涉、工程医疗才会判定；没有敌人时走路、攀爬、潜行、查看都直接完成；对峙时挪掩体不会招来一轮齐射",
@@ -25,13 +25,13 @@
     "修复正文漏写变量时，那一轮的扣弹和伤害偶尔丢失"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
-    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
-    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.6.2/cdn/scripts/",
-    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/v1.6.2/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.6.2/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@a45a880e120cff5d3462e74c5be86bc0feff5b39/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@a45a880e120cff5d3462e74c5be86bc0feff5b39/cdn/scripts/",
+    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@a45a880e120cff5d3462e74c5be86bc0feff5b39/cdn/scripts/",
+    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@a45a880e120cff5d3462e74c5be86bc0feff5b39/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@a45a880e120cff5d3462e74c5be86bc0feff5b39/cdn/scripts/",
+    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/a45a880e120cff5d3462e74c5be86bc0feff5b39/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@a45a880e120cff5d3462e74c5be86bc0feff5b39/cdn/scripts/"
   ],
   "bundles": [
     {
