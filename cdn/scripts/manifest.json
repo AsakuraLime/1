@@ -2,9 +2,9 @@
   "name": "断弦海峡",
   "version": "1.6.3",
   "epoch": 2,
-  "builtAt": "2026-12-26T18:34:46.087Z",
+  "builtAt": "2026-12-26T18:56:35.781Z",
   "repo": "AsakuraLime/1",
-  "ref": "19d6672fd860c80e6da73e97bc3440ee55e80ac1",
+  "ref": "v1.6.3",
   "path": "cdn/scripts",
   "notes": [
     "只有战斗、交涉、工程医疗才会判定；没有敌人时走路、攀爬、潜行、查看都直接完成；对峙时挪掩体不会招来一轮齐射",
@@ -30,18 +30,18 @@
     "钥匙房里的办公桌和储物柜也能出红色物品，保险柜几率最高",
     "携行页可以直接卖出和丢弃选中的物品，剧情得来的小物件也能卖",
     "MCX、ASM Val、SIG-49 升到最高档；冲锋枪和短步枪在屋里更好用，长枪和机枪在屋里转不开",
-    "新子弹和配件涨价，卖价不变；委托给枪的变少，高风险收货单只收紫色和金色物品",
+    "子弹和配件涨价，买卖同价，可以低买高卖；委托给枪的变少，高风险收货单只收紫色和金色物品",
     "没打起来时，消音枪声听着不像枪响：附近的敌人只会起疑过来看看，找不到就算了；贴得很近，或者一直连着打，还是会被听出来",
     "潜行普通失败只会让敌人更警觉一层，大失败才当场暴露；无声干掉一伙人里的一个，其余的先起疑，看见尸体才知道出事"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@19d6672fd860c80e6da73e97bc3440ee55e80ac1/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@19d6672fd860c80e6da73e97bc3440ee55e80ac1/cdn/scripts/",
-    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@19d6672fd860c80e6da73e97bc3440ee55e80ac1/cdn/scripts/",
-    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@19d6672fd860c80e6da73e97bc3440ee55e80ac1/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@19d6672fd860c80e6da73e97bc3440ee55e80ac1/cdn/scripts/",
-    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/19d6672fd860c80e6da73e97bc3440ee55e80ac1/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@19d6672fd860c80e6da73e97bc3440ee55e80ac1/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.6.3/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.6.3/cdn/scripts/",
+    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@v1.6.3/cdn/scripts/",
+    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@v1.6.3/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.6.3/cdn/scripts/",
+    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/v1.6.3/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.6.3/cdn/scripts/"
   ],
   "bundles": [
     {
@@ -61,9 +61,9 @@
         "07_gunsmith_cad_module.js",
         "08_weapon_svg_renderer.js"
       ],
-      "bytes": 474389,
-      "sha256": "8256ae5a96312b97e2aea9240c41071ce84700e49e1763c319a67c2145a9d4ad",
-      "ver": "d97b389628"
+      "bytes": 474917,
+      "sha256": "3eab769bbdfce2f493286d488c37d5fd4cb95834800cdf509503efc7dcfd4df3",
+      "ver": "2f293184fe"
     },
     {
       "name": "fe2049_ui.js",
@@ -78,9 +78,9 @@
         "12_floor_mount_and_stream.js",
         "05_floating_terminal_widget.js"
       ],
-      "bytes": 2419354,
-      "sha256": "850ae89e2379acf8e9b8a6eec1be2a6482fc51cd7e55c6d1bf874bb82134d59c",
-      "ver": "a0f275dee0"
+      "bytes": 2420265,
+      "sha256": "af57feff0e464b1bacfda70a08b4db7dc8298fbe48524ac0a91b97e2d0ec5e40",
+      "ver": "4950c2408d"
     }
   ],
   "worldbook": {

@@ -965,6 +965,14 @@ __feDone["fe2049_armory.js"]=__feRun;
     }
     return assembleWeapon(platformId, cfg);
   }
+   
+  const stockParts = {};
+  function missingStockValue(w) {
+    if (!w || !PLATFORMS[w.platformId]) return 0;
+    const std = stockParts[w.platformId] ||= buildPresetWeapon(w.platformId, 'stock').attachments || {};
+    const cur = w.attachments || {}, worth = id => Number(PARTS[id]?.price) || 0;
+    return Object.keys(std).reduce((n, sl) => n + Math.max(0, worth(std[sl]) - worth(cur[sl])), 0);
+  }
   function assembleWeapon(platformId, cfg) {
     const pl = PLATFORMS[platformId];
     const lv = presetGrades[evaluateModGrade({platformId}, cfg).tierIndex];
@@ -1664,9 +1672,10 @@ __feDone["fe2049_armory.js"]=__feRun;
     const durFactor = 0.25 + 0.75 * (Math.max(0, Math.min(100, w.dur)) / 100);
     const maxFactor = 0.40 + 0.60 * (Math.max(10, Math.min(100, w.durMax)) / 100);
     const sigMult = isSig ? 1.15 : 1.0;
-    const shellValue = Math.max(150, Math.round(basePrice * tierRate * durFactor * maxFactor * sigMult / 10) * 10);
+    const rawShell = basePrice * tierRate * durFactor * maxFactor * sigMult;
+    const shellValue = Math.max(150, Math.round((NS.economy?.gunSaleValue ? NS.economy.gunSaleValue(s, w, rawShell) : rawShell) / 10) * 10);
     const paidParts = Object.values(w.attachments || {}).map(pid => PARTS[pid]).filter(p => p && p.price > 0);
-    const partsValue = paidParts.reduce((sum, p) => sum + Math.round((Number(p.price) || 0) * 0.45), 0);
+    const partsValue = paidParts.reduce((sum, p) => sum + Math.round((Number(p.price) || 0) * 0.9), 0);
     const sellWithParts = !!o.sellWithParts;
     return {
       ok: true,
@@ -2209,6 +2218,7 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
   }
 
   NS.gunsmith = {
+    missingStockValue,
     PARTS, PLATFORMS, SLOT_NAME, SLOT_ORDER, SLOT_META, LEGACY_ATT_ALIAS, CRAFT_RECIPES,
     presetBuild, getPart, resolvePartId, canonicalAttId, partsFor, slotsFor, conflicts, sanitize, ensureBuild, defaultBuild, platformOf,
     getPlatformTier, listPlatformsByTier, getPartTier, getPartInfo, buildPresetWeapon, buildRandomWeapon,
@@ -7085,4 +7095,4 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
 
 }
 }
-export const bundle="fe2049_armory.js";export const bundleVer="d97b389628";
+export const bundle="fe2049_armory.js";export const bundleVer="2f293184fe";

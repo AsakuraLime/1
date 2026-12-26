@@ -11257,7 +11257,8 @@ actions 每项的字段，用不上的省略：
     if (w.family === 'MELEE') return { ok: false, msg: '近战武器不可出售。' };
     const sku = w.sigCode ? 'SIG:' + w.sigCode : 'WEAPON:' + w.platformId;
     const ch = norm === 'black' ? 'black_sell' : 'mercury_sell';
-    const price = Math.max(1, livePriceOf(s, sku, ch).unitPrice);
+    const live = livePriceOf(s, sku, ch).unitPrice;
+    const price = NS.economy?.gunSaleValue ? NS.economy.gunSaleValue(s, w, live) : Math.max(1, live);
     NS.removeWeapon(s, wId);
     s.Player.财务与保障.个人现金SDU += price;
     const msg = `${VENUE[norm]}收购武器：${w.name || w.platformId}，入账 ${price.toLocaleString()} SDU。`;
@@ -11737,9 +11738,15 @@ actions 每项的字段，用不上的省略：
   }
 
    
-  const RETAIL_AMMO = { 白: 1.3, 绿: 1.3, 蓝: 1.6, 紫: 2, 金: 2.2, 红: 2.4 };
-  const retailMult = meta => meta.perRound ? RETAIL_AMMO[meta.quality] || 1.6 : meta.cat === 'attachment' ? 2 : 1;
-  const BUY_CHANNELS = ['mercury', 'black_buy', 'org_direct', 'wholesale'];
+  const AMMO_MARKET = { 白: 1.3, 绿: 1.3, 蓝: 1.6, 紫: 2, 金: 2.2, 红: 2.4 };
+  const PART_MARKET = 2;
+  const marketGoods = meta => !!meta && (!!meta.perRound || meta.cat === 'attachment');
+  const marketMult = meta => meta.perRound ? AMMO_MARKET[meta.quality] || 1.6 : meta.cat === 'attachment' ? PART_MARKET : 1;
+   
+  function gunSaleValue(s, w, unitPrice) {
+    const gap = NS.gunsmith?.missingStockValue?.(w) || 0;
+    return Math.max(1, Math.round(Math.max(unitPrice * 0.1, unitPrice - gap * PART_MARKET)));
+  }
 
   function getLivePrice(s, itemId, channel, opts) {
     const state = s || NS.getState();
@@ -11755,7 +11762,8 @@ actions 每项的字段，用不上的省略：
       };
     }
 
-    const basePrice = Math.max(1, Number(meta.price) || 1);
+    const basePrice = Math.max(1, Math.round((Number(meta.price) || 1) * marketMult(meta)));
+    const flat = marketGoods(meta);
     const dayKey = getDateKey(state);
     const t = nowMin(state);
     const effTags = itemEffectTags(meta);
@@ -11847,10 +11855,10 @@ actions 每项的字段，用不上的省略：
     } else if (ch === 'mercury_sell') {
        
       const baseComm = 0.15 - Math.min(0.07, (credit / 100) * 0.07);
-      commissionPct = +Math.max(0.06, baseComm - (intelLv >= 1 ? 0.02 : 0)).toFixed(4);
+      commissionPct = flat ? 0 : +Math.max(0.06, baseComm - (intelLv >= 1 ? 0.02 : 0)).toFixed(4);
       unitPrice = Math.max(1, Math.round(mercuryBuy * (1 - commissionPct)));
     } else if (ch === 'black_buy') {
-      const bmBuyMult = meta.dirty ? 1.08 : 0.92;
+      const bmBuyMult = meta.dirty ? 1.08 : flat ? 1 : 0.92;
       unitPrice = Math.max(1, Math.round(mercuryBuy * bmBuyMult));
     } else if (ch === 'black_sell') {
       const isDirty = !!(o.dirty || meta.dirty);
@@ -11860,7 +11868,7 @@ actions 每项的字段，用不上的省略：
         const launderSave = intelLv >= 3 ? 1.04 : 1.0;
         unitPrice = Math.max(1, Math.round(mercuryBuy * dirtyBonus * launderSave));
       } else {
-        const baseBm = clamp(Number(meta.blackMarketMult) || 0.68, 0.62, 0.88);
+        const baseBm = flat ? 1 : clamp(Number(meta.blackMarketMult) || 0.68, 0.62, 0.88);
         unitPrice = Math.max(1, Math.round(mercuryBuy * baseBm));
       }
     } else if (ch === 'org_sell') {
@@ -11868,18 +11876,17 @@ actions 每项的字段，用不上的省略：
       const baseOrgSell = clamp(Number(meta.blackMarketMult) || 0.72, 0.68, 0.78);
       const rankLv = (state.Career && state.Career.当前态 === '编内干员') ? (Number(state.Career.编内档案.权限等级) || 1) : (state.PMC && state.PMC.已注册 ? 3 : 1);
       const rankBonus = Math.min(0.06, Math.max(0, (rankLv - 1) * 0.02));
-      unitPrice = Math.max(1, Math.round(mercuryBuy * (baseOrgSell + rankBonus)));
+      unitPrice = Math.max(1, Math.round(mercuryBuy * (flat ? 1 : baseOrgSell + rankBonus)));
     } else if (ch === 'org_direct') {
        
       const disc = clamp((Number(o.discount) || 0.12) + (Number(o.extraDiscount) || 0), 0.05, 0.40);
       unitPrice = Math.max(1, Math.round(mercuryBuy * (1 - disc)));
     } else if (ch === 'wholesale') {
        
-      const wsMult = clamp(0.84 - bayLv * 0.02, 0.78, 0.85);
+       
+      const wsMult = flat ? clamp(0.94 - bayLv * 0.01, 0.9, 0.94) : clamp(0.84 - bayLv * 0.02, 0.78, 0.85);
       unitPrice = Math.max(1, Math.round(mercuryBuy * wsMult));
     }
-
-    if (BUY_CHANNELS.includes(ch) && overrideAbsPrice == null) unitPrice = Math.max(1, Math.round(unitPrice * retailMult(meta)));
 
     const deltaPct = +(((mercuryBuy - basePrice) / basePrice) * 100).toFixed(1);
     const trend = deltaPct >= 5 ? `+${deltaPct}%` : deltaPct <= -5 ? `${deltaPct}%` : '平稳';
@@ -12819,7 +12826,7 @@ actions 每项的字段，用不上的省略：
     }
     const sku = w.sigCode ? 'SIG:' + w.sigCode : 'WEAPON:' + w.platformId;
     const quote = getLivePrice(s, sku, channel);
-    const revenue = Math.max(1, quote.unitPrice);
+    const revenue = gunSaleValue(s, w, quote.unitPrice);
     NS.removeWeapon(s, w.wId);
     s.Player.财务与保障.个人现金SDU += revenue;
     const chLabel = channel === 'org_sell' ? '组织就地回收' : channel === 'black_sell' ? '黑市' : '水星交易所';
@@ -14716,6 +14723,7 @@ actions 每项的字段，用不上的省略：
     isBlackSiteUnlocked,
     getEffectiveFacilityLevel,
     getOrgStatus,
+    gunSaleValue, marketGoods: id => marketGoods(getItemMeta(id)),
     getAvailableContracts, contractStock, contractReadiness, normalizeBoardContract, normalizeContractRewardItems, priceContract, CONTRACT_BANDS,
     getContractBoard,
     setContractBoard,
@@ -15029,7 +15037,6 @@ function attachFloorBridge() {
     try {
       if (NS.economy && typeof NS.economy.getLivePrice === 'function') {
         const v = NS.economy.getLivePrice(NS.getState(), id, 'mercury');
-         
         const n = typeof v === 'object' && v ? (v.mercuryPrice || v.unitPrice || v.price) : v;
         if (n > 0) return Math.round(n);
       }
@@ -18345,12 +18352,12 @@ function attachFloorBridge() {
   function stateOr(s) { return s || rx.clone(NS.getState()); }
 
    
-  function refPrice(s, id, retail) {
+  function refPrice(s, id) {
     try {
       const eco = NS.economy;
       if (eco && typeof eco.getLivePrice === 'function') {
         const q = eco.getLivePrice(s, id, 'mercury');
-        if (q && q.unitPrice > 0) return (!retail && q.mercuryPrice) || q.unitPrice;
+        if (q && q.unitPrice > 0) return q.unitPrice;
       }
     } catch (_) {}
     if (String(id).startsWith('WEAPON:')) { const w = WP()[String(id).slice(7)]; return (w && w.price) || 0; }
@@ -18358,14 +18365,17 @@ function attachFloorBridge() {
   }
   function buyPrice(s, I, id) {
     const def = DB()[id];
-    const base = refPrice(s, id, true);
-    const mk = I.def.black && def && def.dirty ? I.def.dirtyMarkup : I.markup;
+    const base = refPrice(s, id);
+    const mk = isMarket(def) && !def.dirty ? 1 : I.def.black && def && def.dirty ? I.def.dirtyMarkup : I.markup;
     return Math.max(1, Math.round(base * mk));
   }
   function gunBuyPrice(s, I, pid) { return Math.max(1, Math.round(refPrice(s, 'WEAPON:' + pid) * I.markup)); }
 
    
+  function isMarket(def) { return !!def && (isAmmo(def) || def.cat === 'attachment'); }
+   
   function sellRate(s, I, def, idForHash) {
+    if (isMarket(def) && !def.dirty) return 1;
     if (I.def.black) {
       if (def && def.dirty) {
         const h = rx.hash(`DIRTY_BM|${dayKey(s)}|${idForHash}`);
@@ -18523,8 +18533,8 @@ function attachFloorBridge() {
   }
   function gunSellPrice(s, I, w) {
     const ref = refPrice(s, 'WEAPON:' + w.platformId);
-    const rate = I.def.black ? 0.72 : I.rate;
-    return Math.max(1, Math.round(ref * rate));
+    const rate = I.def.black ? 0.72 : I.rate, v = ref * rate;
+    return NS.economy?.gunSaleValue ? NS.economy.gunSaleValue(s, w, v) : Math.max(1, Math.round(v));
   }
   function sellList(vendorKey, st) {
     const s = stateOr(st);
@@ -23940,13 +23950,14 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
       w && !w.reservedBy && w.family !== 'MELEE' && (w.位置 === '持握' || w.位置 === '组织或公司库' || NS.containerAccessible(s, w.位置))
     );
     const ch = siteId === 'black' ? 'black_sell' : siteId === 'org' ? 'org_sell' : 'mercury_sell';
-    const sampleQuote = eco && rows[0] ? eco.getLivePrice(s, rows[0].it.id, ch) : null;
+    const sample = eco && rows.find(r => !eco.marketGoods?.(r.it.id));
+    const sampleQuote = sample ? eco.getLivePrice(s, sample.it.id, ch) : null;
     const commNote = siteId === 'exchange' && sampleQuote
-      ? `<div class="mk-note">水星联合交易所结算佣金：<b>${Math.round((sampleQuote.commissionPct || 0.12) * 100)}%</b>（随商业信用与情报中心等级递减）</div>`
+      ? `<div class="mk-note">水星联合交易所结算佣金：<b>${Math.round((sampleQuote.commissionPct || 0.12) * 100)}%</b>（随商业信用与情报中心等级递减）。子弹和配件买卖同价，不收佣金</div>`
       : siteId === 'org'
-        ? `<div class="mk-note">编内/PMC 就地回收通道：<b>零佣金、免跑图</b>，按近黑市基准叠加职级加成即时结款。</div>`
+        ? `<div class="mk-note">编内/PMC 就地回收通道：<b>零佣金、免跑图</b>，按近黑市基准叠加职级加成即时结款。子弹和配件按市场价收。</div>`
         : siteId === 'black'
-          ? `<div class="mk-note">灰港脏货销赃通道：未洗码违禁件与红品享 <b>1.4×–3.0×</b> 地下封口价，现金直结不留清算记录。</div>`
+          ? `<div class="mk-note">灰港脏货销赃通道：未洗码违禁件与红品享 <b>1.4×–3.0×</b> 地下封口价，现金直结不留清算记录。没有标记的子弹和配件按市场价收。</div>`
           : '';
 
     const itemHtml = rows.map(({ it }) => {
@@ -23968,7 +23979,8 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
 
     const wpHtml = weapons.map(w => {
       const sku = w.sigCode ? 'SIG:' + w.sigCode : 'WEAPON:' + w.platformId;
-      const q = eco ? eco.getLivePrice(s, sku, ch) : { unitPrice: 5000 };
+      const q = eco ? { ...eco.getLivePrice(s, sku, ch) } : { unitPrice: 5000 };
+      if (eco?.gunSaleValue) q.unitPrice = eco.gunSaleValue(s, w, q.unitPrice);
       const loc = w.位置 === '持握' ? w.槽位 : contDisplayName(s, w.位置);
       return `<div class="ex-sell-row" style="--q:${w.sigCode ? '#E05252' : '#D99B38'}">
         <span class="ic">${w.sigCode && w.img ? imgTag(w.img, w.name) : itemThumbHtml('WEAPON:' + w.platformId)}</span>
@@ -29004,4 +29016,4 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
 
 }
 }
-export const bundle="fe2049_ui.js";export const bundleVer="a0f275dee0";
+export const bundle="fe2049_ui.js";export const bundleVer="4950c2408d";
