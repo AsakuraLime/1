@@ -4,7 +4,7 @@
   "epoch": 2,
   "builtAt": "2026-12-26T18:34:46.087Z",
   "repo": "AsakuraLime/1",
-  "ref": "v1.6.3",
+  "ref": "19d6672fd860c80e6da73e97bc3440ee55e80ac1",
   "path": "cdn/scripts",
   "notes": [
     "只有战斗、交涉、工程医疗才会判定；没有敌人时走路、攀爬、潜行、查看都直接完成；对峙时挪掩体不会招来一轮齐射",
@@ -35,13 +35,13 @@
     "潜行普通失败只会让敌人更警觉一层，大失败才当场暴露；无声干掉一伙人里的一个，其余的先起疑，看见尸体才知道出事"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.6.3/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.6.3/cdn/scripts/",
-    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@v1.6.3/cdn/scripts/",
-    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@v1.6.3/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.6.3/cdn/scripts/",
-    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/v1.6.3/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.6.3/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@19d6672fd860c80e6da73e97bc3440ee55e80ac1/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@19d6672fd860c80e6da73e97bc3440ee55e80ac1/cdn/scripts/",
+    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@19d6672fd860c80e6da73e97bc3440ee55e80ac1/cdn/scripts/",
+    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@19d6672fd860c80e6da73e97bc3440ee55e80ac1/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@19d6672fd860c80e6da73e97bc3440ee55e80ac1/cdn/scripts/",
+    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/19d6672fd860c80e6da73e97bc3440ee55e80ac1/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@19d6672fd860c80e6da73e97bc3440ee55e80ac1/cdn/scripts/"
   ],
   "bundles": [
     {
