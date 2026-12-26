@@ -7685,7 +7685,7 @@ __feDone["fe2049_core.js"]=__feRun;
           out[name].警觉 = '警觉'; out[name].知情 = v.知情 || '动静';
           audit.tell?.push(`${name}还没看见主角，没有登记成交火。真被发现了，在他那一项写 怎么发现的`);
         } else if (['未察觉', '警觉', '交火'].includes(nv.警觉)) out[name].警觉 = nv.警觉;
-        if (['方位', '动静'].includes(nv.知情)) out[name].知情 = nv.知情;
+        if (['方位', '动静', '起疑'].includes(nv.知情)) out[name].知情 = nv.知情;
         if (out[name].警觉 !== '警觉') delete out[name].知情;
         if (Number.isFinite(nv.距离米) && nv.距离米 >= 0) out[name].距离米 = nv.距离米;
         if (typeof nv.掩体 === 'boolean') out[name].掩体 = nv.掩体;
@@ -7705,7 +7705,7 @@ __feDone["fe2049_core.js"]=__feRun;
       if (!text(v.来路, 200) && (midFight || NS.downs?.find(prev, name))) { refused.push(name); continue; }
       const entry = {};
       for (const k of ['类型', '定位', '警觉', '位置', '来路']) if (text(v[k], 64)) entry[k] = v[k];
-      if (entry.警觉 === '警觉' && ['方位', '动静'].includes(v.知情)) entry.知情 = v.知情;
+      if (entry.警觉 === '警觉' && ['方位', '动静', '起疑'].includes(v.知情)) entry.知情 = v.知情;
       if (typeof v.掩体 === 'boolean') entry.掩体 = v.掩体;
       if (Number.isInteger(v.人数) && v.人数 > 0) entry.人数 = v.人数;
       if (Number.isFinite(v.距离米) && v.距离米 >= 0) entry.距离米 = v.距离米;
@@ -9101,7 +9101,7 @@ __feDone["fe2049_core.js"]=__feRun;
     settleClock(next, prev, audit);
     const writes = explicitPaths.get(variables) || new Set();
     settleField(next, prev, combat, audit, writes);
-    if (next.FieldState.行踪状态==='交火中' && !Object.values(next.FieldState.战斗信息||{}).some(e=>e&&e.警觉!=='未察觉'&&e.人数!==0&&(e.生命?.当前??1)>0))next.FieldState.行踪状态=Object.keys(next.FieldState.战斗信息||{}).length?'隐蔽渗透':'安全日常';
+    if (next.FieldState.行踪状态==='交火中' && !Object.values(next.FieldState.战斗信息||{}).some(e=>e&&e.警觉!=='未察觉'&&!(e.警觉==='警觉'&&e.知情==='起疑')&&e.人数!==0&&(e.生命?.当前??1)>0))next.FieldState.行踪状态=Object.keys(next.FieldState.战斗信息||{}).length?'隐蔽渗透':'安全日常';
     if (!Array.isArray(next.Squad?.成员)) next.Squad=clone(prev.Squad);
     else next.Squad.成员=next.Squad.成员.filter(m=>isObj(m)&&(m.name||m.姓名)&&!/火花/.test(m.name||m.姓名));
      
@@ -9526,6 +9526,7 @@ __feDone["fe2049_core.js"]=__feRun;
       const E = NS._pendingSeen;
       if (E && !pc && E.chat === currentChatKey() && Number(E.msgId) + 1 === info?.id && NS.echo.roll(s, E.key, { seen: E.seen })) dirty = true;
       if (info && NS.echo.settle(s, info.prevMin)) dirty = true;
+      if (NS.echo.calm(s)) dirty = true;
     }
     const turnSec = Number(s.FieldState?.本回合耗时秒) || 0;
     const deltaMin = info ? Math.max(0, (Number(s.World?.绝对时间?.累计分钟) || 0) - info.prevMin) : 0;
@@ -10085,4 +10086,4 @@ __feDone["fe2049_core.js"]=__feRun;
 
 }
 }
-export const bundle="fe2049_core.js";export const bundleVer="10170729da";
+export const bundle="fe2049_core.js";export const bundleVer="6581fb9505";
