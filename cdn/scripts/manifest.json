@@ -1,10 +1,10 @@
 {
   "name": "断弦海峡",
-  "version": "1.6.2",
+  "version": "1.6.3",
   "epoch": 2,
-  "builtAt": "2026-12-24T17:07:38.966Z",
+  "builtAt": "2026-12-26T17:06:47.421Z",
   "repo": "AsakuraLime/1",
-  "ref": "44bc2551b4e26e7f2acd62110ac5e391e8dde3ef",
+  "ref": "v1.6.3",
   "path": "cdn/scripts",
   "notes": [
     "只有战斗、交涉、工程医疗才会判定；没有敌人时走路、攀爬、潜行、查看都直接完成；对峙时挪掩体不会招来一轮齐射",
@@ -23,16 +23,23 @@
     "别人给的东西，交火中、背包满了、图鉴里没有的都能收下，放不下的记待领；同一轮几笔收支和用药逐笔结算",
     "敌人只写名字和武器也能登记，一次最多十个；两个地方的同名箱子各算各的，回到原处能接着翻",
     "枪声按噪声算传播距离，消音器能明显减少惊动的人和引来的人；敌人听见动静要先找到你才会开火；狙击打中一个，其余人会慌乱、找掩体，不再瞬间锁定枪手",
-    "修复正文漏写变量时，那一轮的扣弹和伤害偶尔丢失"
+    "修复正文漏写变量、装了别的变量插件或润色插件时，那一轮的扣弹和伤害丢失；判定断线会自动再问一次",
+    "负重上限提高 12 公斤，背得多只会走得慢，不再影响任何检定",
+    "手雷按本身的威力算伤害，会炸到旁边的人，一伙人会减员",
+    "敌人带着手枪时，搜身一定摸得到",
+    "钥匙房里的办公桌和储物柜也能出红色物品，保险柜几率最高",
+    "携行页可以直接卖出和丢弃选中的物品，剧情得来的小物件也能卖",
+    "MCX、ASM Val、SIG-49 升到最高档；冲锋枪和短步枪在屋里更好用，长枪和机枪在屋里转不开",
+    "新子弹和配件涨价，卖价不变；委托给枪的变少，高风险收货单只收紫色和金色物品"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@44bc2551b4e26e7f2acd62110ac5e391e8dde3ef/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@44bc2551b4e26e7f2acd62110ac5e391e8dde3ef/cdn/scripts/",
-    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@44bc2551b4e26e7f2acd62110ac5e391e8dde3ef/cdn/scripts/",
-    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@44bc2551b4e26e7f2acd62110ac5e391e8dde3ef/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@44bc2551b4e26e7f2acd62110ac5e391e8dde3ef/cdn/scripts/",
-    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/44bc2551b4e26e7f2acd62110ac5e391e8dde3ef/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@44bc2551b4e26e7f2acd62110ac5e391e8dde3ef/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.6.3/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.6.3/cdn/scripts/",
+    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@v1.6.3/cdn/scripts/",
+    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@v1.6.3/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.6.3/cdn/scripts/",
+    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/v1.6.3/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.6.3/cdn/scripts/"
   ],
   "bundles": [
     {
@@ -42,9 +49,9 @@
         "01_game.js",
         "mvu_turn.js"
       ],
-      "bytes": 818998,
-      "sha256": "9addfb678994a203cc4bb6bc731c8c2e2d2d6f7b3ff7eb38d2682120e28fb0cb",
-      "ver": "aa2fd8ec3f"
+      "bytes": 820614,
+      "sha256": "b7f8a85583861d08c6c69f9e2445407770684a6a9e895b6ed104188fe05d3496",
+      "ver": "10170729da"
     },
     {
       "name": "fe2049_armory.js",
@@ -53,8 +60,8 @@
         "08_weapon_svg_renderer.js"
       ],
       "bytes": 474389,
-      "sha256": "7a2f4c9898cc1559ab7f8bd674642c334fe5b0dcd2e8e4e1fae1cef679c96754",
-      "ver": "6f7bca6bec"
+      "sha256": "8256ae5a96312b97e2aea9240c41071ce84700e49e1763c319a67c2145a9d4ad",
+      "ver": "d97b389628"
     },
     {
       "name": "fe2049_ui.js",
@@ -69,9 +76,9 @@
         "12_floor_mount_and_stream.js",
         "05_floating_terminal_widget.js"
       ],
-      "bytes": 2409791,
-      "sha256": "5cfa3ccf412bad9e3c06b7466809808748596ad00100007afe812ada7a2dc1ba",
-      "ver": "7fd512b120"
+      "bytes": 2415225,
+      "sha256": "409579fc02c3da56b6ee726020c61858017d5ccf9753815c835987f54f380dce",
+      "ver": "91286889d2"
     }
   ],
   "worldbook": {

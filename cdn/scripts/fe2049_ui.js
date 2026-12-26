@@ -388,6 +388,8 @@ __feDone["fe2049_ui.js"]=__feRun;
       legSev: worst(sev('leftLeg'), sev('rightLeg')),
       armSev: worst(sev('leftArm'), sev('rightArm')),
       burden: proj.burden || '标准作战',
+       
+      speed: (buff.ignoreWeight || active.some(x => x.无视负重)) ? 1 : num(proj.speed) || 1,
       hpRatio: hp.最大 ? hp.当前 / hp.最大 : 1,
       gear,
       buff,
@@ -435,11 +437,7 @@ __feDone["fe2049_ui.js"]=__feRun;
       } else if (env.legSev === 'yellow' && !env.pain) {
         if (!tryWaiveMild()) out.push({ label: '腿部轻伤', n: 1 });
       }
-      if (!env.noBurden) {
-        if (env.burden === '超载驼骡') out.push({ label: '超载滞缓', n: 2 });
-        else if (env.burden === '重负涉险') out.push({ label: '负重滞缓', n: 1 });
-      }
-    } else if (env.burden === '超载驼骡' && !env.noBurden) out.push({ label: '超载滞缓', n: 1 });
+    }
     if (env.od) out.push({ label: '药物过载', n: 1 });
     if (env.hpRatio < 0.3) out.push({ label: '失血发虚', n: 1 });
 
@@ -1129,7 +1127,13 @@ __feDone["fe2049_ui.js"]=__feRun;
       if (d > 15 && d <= 80 && wp.stab < 42) p.unfav.push('据枪不稳');
       if (intent.fullAuto && wp.isAutoCapable && d > 50) p.unfav.push('远距扫射散布大');
       if (intent.leg && d > 40 && d <= 55) p.unfav.push('腿部受弹面窄');
-      if (d < 5 && wp.isLong) p.fixed.push({ label: '长枪贴脸顶墙', n: 1 });
+       
+      const indoor = s.FieldState?.现场条件?.室内 === true;
+      const bulky = wp.isLong || ['lmg', 'sniper'].includes(w.archetype);
+      if (bulky && (d < 5 || (indoor && d < 15))) p.fixed.push({ label: d < 5 ? '长枪贴脸顶墙' : '长枪在屋里转不开', n: 1 });
+       
+      const compact = w.archetype === 'smg' || (['ar', 'ak', 'qbz'].includes(w.archetype) && num(NS.CATALOG?.WEAPONS?.[w.platformId]?.range_m) <= 350 && num(NS.CATALOG?.WEAPONS?.[w.platformId]?.range_m) > 0 && wp.cells <= 4);
+      if (!bulky && compact && (d < 10 || (indoor && d <= 25))) p.fixed.push({ label: '短枪转得快', n: -1 });
       if (intent.leg && d < 5) p.fixed.push({ label: '贴脸压不下枪口', n: 1 });
       if (intent.leg && d > 55) p.fixed.push({ label: '修脚散布过大', n: 2 });
       if (takeMod(ctx, '压制追击', tName)) p.ups.push('压制');
@@ -1259,7 +1263,7 @@ __feDone["fe2049_ui.js"]=__feRun;
       damageToPlayer: 0
     };
     if (intent.maneuver) {
-      const light = ['轻装猎豹', '标准作战'].includes(ctx.env.burden) && ctx.env.legSev === 'green';
+      const light = ctx.env.speed >= 1 && ctx.env.legSev === 'green';
       if (T.idx >= 3 && light) ctx.defFav.push('跳拉打乱预瞄');
       else if (T.idx <= 1) ctx.defUnfav.push('落地硬直');
     }
@@ -1504,6 +1508,7 @@ __feDone["fe2049_ui.js"]=__feRun;
       const ax = enemyAxis(e, 'shoot');
       p.attr = attrShift(v - ax.v); p.attrText = `枪械掌控${v} 对 ${ax.label}${ax.v}`;
       if (e.警觉 === '未察觉') p.fav.push('目标未察觉');
+      else if (intent.grenade === 'frag' && e.类型 === '群体' && (+e.人数 || 0) >= 3) p.fav.push('目标扎堆');
     }
     if (hasTrait(P, 'tr_demo', /爆破专家/)) p.fixed.push({ label: '爆破专家', n: -1 });
     p.fixed.push(...difficultyFixedMod(s), ...fixedPenalties(ctx.env, { aim: true }, P, ctx.traits));
@@ -1513,12 +1518,18 @@ __feDone["fe2049_ui.js"]=__feRun;
     if (intent.grenade === 'frag') {
       ctx.traits.push('爆轰：无视掩体情境');
       if (e && T.idx >= 2) {
-        const base = [0, 0, 22, 45, 60][T.idx] * ((+e.护甲等级 || 0) >= 4 ? 0.7 : 1);
-        const line = applyEnemyDamage(ctx, tName, e, base);
-        if (reg[tName]) reg[tName].掩体 = false;
-        ctx.dealt.push(line);
-        ctx.settle.push(`破片在${tName}附近炸开，${describeEnemyLine(line)}`);
-        ctx.summary.push(`手雷炸中${tName}，${line.killed ? '目标失去战斗力' : `生命${line.before}→${line.after}`}${line.groupNote ? '，' + line.groupNote : ''}`);
+         
+        const full = num(NS.itemDef?.(item.id)?.dmg) || 145, at = +e.距离米 || 0, near = Math.min(6, num(NS.itemDef?.(item.id)?.blastRadiusM) || 5);
+        const hurt = (x, k) => full * [0, 0, 0.55, 0.9, 1.15][T.idx] * k * ((+x.护甲等级 || 0) >= 4 ? 0.75 : 1) * (x.类型 === '群体' ? Math.min(+x.人数 || 1, [0, 0, 2, 3, 4][T.idx]) * 0.8 : 1);
+        const boom = [[tName, e, 1]].concat(activeEnemies(reg).filter(n => n !== tName && Math.abs((+reg[n].距离米 || 0) - at) <= near).slice(0, 3).map(n => [n, reg[n], 0.5]));
+        for (const [n, x, k] of boom) {
+          const line = applyEnemyDamage(ctx, n, x, hurt(x, k));
+          if (reg[n]) reg[n].掩体 = false;
+          ctx.dealt.push(line);
+          ctx.settle.push(`破片在${n}${k < 1 ? '旁边' : '附近'}炸开，${describeEnemyLine(line)}`);
+          ctx.summary.push(`手雷${k < 1 ? '波及' : '炸中'}${n}，${line.killed ? '目标失去战斗力' : `生命${line.before}→${line.after}`}${line.groupNote ? '，' + line.groupNote : ''}`);
+        }
+        shockWitness(ctx, tName, at);
       } else { ctx.settle.push('手雷落点偏离，没有波及目标'); ctx.summary.push('手雷落点偏离'); }
       if (T.idx <= 1 && tName && ctx.awareAtStart.has(tName)) ctx.forced[tName] = T.idx;
       raiseAlert(ctx, tName, makeNoise(ctx, 95));
@@ -1596,9 +1607,10 @@ __feDone["fe2049_ui.js"]=__feRun;
     if (T.idx === 4) { ctx.endCombat = '脱离接触'; ctx.settle.push('借地形完全甩开追击，脱离接触'); ctx.summary.push('成功脱离交火'); return; }
     if (T.idx === 3) {
       ctx.defFav.push('后撤拉开');
-      names.forEach(n => { const x = reg[n]; x.距离米 = (+x.距离米 || 0) + 40; if (x.距离米 > 80 || hasSt(x, '烟幕遮蔽')) { if (!hasSt(x, '失去目标')) x.状态.push('失去目标'); } });
-      if (activeEnemies(reg).every(n => hasSt(reg[n], '失去目标'))) { ctx.endCombat = '脱离接触'; ctx.settle.push('拉开 40 米并脱出所有敌人视线，脱离接触'); ctx.summary.push('成功脱离交火'); }
-      else { ctx.settle.push('后撤拉开 40 米，仍有敌人咬住枪线'); ctx.summary.push('后撤拉开距离，仍被咬住'); }
+      const far = r0(40 * (ctx.env.speed || 1));
+      names.forEach(n => { const x = reg[n]; x.距离米 = (+x.距离米 || 0) + far; if (x.距离米 > 80 || hasSt(x, '烟幕遮蔽')) { if (!hasSt(x, '失去目标')) x.状态.push('失去目标'); } });
+      if (activeEnemies(reg).every(n => hasSt(reg[n], '失去目标'))) { ctx.endCombat = '脱离接触'; ctx.settle.push('拉开距离并脱出所有敌人视线，脱离接触'); ctx.summary.push('成功脱离交火'); }
+      else { ctx.settle.push(`后撤拉开 ${far} 米，仍有敌人咬住枪线`); ctx.summary.push('后撤拉开距离，仍被咬住'); }
       return;
     }
     if (T.idx === 2) { names.forEach(n => { reg[n].距离米 = (+reg[n].距离米 || 0) + 15; }); ctx.settle.push('边打边退拉开 15 米'); ctx.summary.push('边打边退拉开 15 米'); return; }
@@ -2002,7 +2014,6 @@ __feDone["fe2049_ui.js"]=__feRun;
     const limbs = ctx.L.部位健康 || {};
     const hurt = Object.keys(limbs).filter(k => limbs[k] && limbs[k].status && limbs[k].status !== '正常').map(k => `${limbs[k].name}${limbs[k].status}`);
     if (hurt.length) out.push(hurt.join('、'));
-    if (ctx.env.burden && ctx.env.burden !== '标准作战' && ctx.env.burden !== '轻装猎豹') out.push(`负重${ctx.env.burden}`);
     const st = ctx.env.names.filter(n => /镇痛|止痛|肾上腺|过载/.test(n));
     if (st.length) out.push(st.join('、'));
     if (ctx.intent.inCombat) out.push(ctx.inCover ? '依托掩体' : '暴露位置');
@@ -2192,7 +2203,9 @@ __feDone["fe2049_ui.js"]=__feRun;
 
     const sNow = s;
      
-    const actionSec = Math.max(estimateActionSeconds(intent, ctx), Math.round(Number(opts.stepSec) || 0));
+     
+    const pace = ctx.moving && ctx.env?.speed ? ctx.env.speed : 1;
+    const actionSec = Math.max(Math.ceil(estimateActionSeconds(intent, ctx) / pace), Math.round(Number(opts.stepSec) || 0));
     const slow = inCombatBeat && actionSec < 60;
      
     const timed = slow || Number(opts.stepSec) > 0;
@@ -2250,7 +2263,7 @@ __feDone["fe2049_ui.js"]=__feRun;
       intent.kind === 'fire' && activeEnemies(reg).length ? '- 敌人还没倒，主角没有停手的意思：正文停在仍在交火的当口，不替主角收枪、撤退、劝降或改主意。' : '',
       blindLine(reg),
       ctx.narrow ? '- 没成的只有上面这一件事，坏结果到此为止。不许另外安排摔倒、车辆或装备故障、受伤、有人闯进来之类的意外，也不影响主角同时在做的别的事。' : '',
-      ctx.moving && act.idx <= 1 && act.idx != null ? '- 这一步没走好，原因从眼前的人、地形、光线、负重和时机里找，不要又写成脚滑、踩空或踩到东西。' : '',
+      ctx.moving && act.idx <= 1 && act.idx != null ? '- 这一步没走好，原因从眼前的人、地形、光线和时机里找，不要又写成脚滑、踩空或踩到东西。' : '',
       standoff && activeEnemies(reg).length ? '- 双方仍在对峙，这一步没有引来枪火。要是正文写到有人先开枪，就停在开枪那一刻，并把他的警觉改成交火。' : '',
       !slow ? paceNote(actionSec) : `- 微观战斗节奏要求：放慢眼前交锋的时间跨度，贴着主角当下视角用连贯小说镜头写清眼前所见所感（主角完整动作与手感、视野内敌方同步反制、弹道与护甲伤情落点、掩体烟尘与光影细节）；严禁在正文里使用“第一秒、第二秒、0.5秒后、第X秒”等秒表报时或分条流水账（本轮耗时 ${actionSec} 秒仅作后台冷却计时，不写入正文报时）；若叙事额外跨越战斗秒数，在 FieldState.本回合耗时秒 填本轮总秒数，包含已结算的 ${actionSec} 秒；没有额外耗时则省略。`,
       '- 正文结束后原样附上下面的 FateCheck 区块。',
@@ -3499,7 +3512,7 @@ __feDone["fe2049_ui.js"]=__feRun;
       `[生涯与终端] ${s.Career.当前态} | 终端=${P.信息终端.状态}(${hw}) | 现金=${P.财务与保障.个人现金SDU} SDU | 信用=${P.财务与保障.商业信用} 恶名=${P.财务与保障.街头恶名} | 保单=${P.财务与保障.白十字保单.档位}${P.财务与保障.白十字保单.生效中 ? `(有效${P.财务与保障.白十字保单.到期日 ? '至' + P.财务与保障.白十字保单.到期日 : ''})` : '(失效)'}`,
       ...(termHintLine ? [termHintLine] : []),
       ...(assetHintLine ? [assetHintLine] : []),
-      `[身体与负荷] HP=${L.HP.当前}/${L.HP.最大} | 头盔${L.头盔.等级}级(${L.头盔.耐久}/${L.头盔.上限}) 胸甲${L.护甲.等级}级(${L.护甲.耐久}/${L.护甲.上限}) | 伤情=${injuries} | 状况=${statuses} | 负重=${pj.totalKg}/${pj.maxKg}kg(${pj.burden})`,
+      `[身体与负荷] HP=${L.HP.当前}/${L.HP.最大} | 头盔${L.头盔.等级}级(${L.头盔.耐久}/${L.头盔.上限}) 胸甲${L.护甲.等级}级(${L.护甲.耐久}/${L.护甲.上限}) | 伤情=${injuries} | 状况=${statuses} | 负重=${pj.totalKg}/${pj.maxKg}kg，移动速度${pj.speed < 1 ? `慢${Math.round((1 - pj.speed) * 100)}%。只是赶路慢一些，不要因为背得多写摔倒、脱力、失手或做不到` : '正常'}`,
       ...(gearLine ? [gearLine] : []),
       ...(buffLine ? [buffLine] : []),
       vitalsLine,
@@ -3794,11 +3807,12 @@ __feDone["fe2049_ui.js"]=__feRun;
           try { preview = NS.combat.previewTurn(baseState, userMsg.messageId, userMsg.text, judged, { messageId: userMsg.messageId, lockedRoll: turnDice.roll }); }
           catch (err) { NS._lastBriefError = String(err?.message || err); }
         }
-        if (isCurrent) NS._turnOpen = { chat: NS.currentChatKey?.(), msgId: String(userMsg.messageId) };
-        NS._pendingCombatCommit = preview ? preview.commit : null;
-        NS._pendingSeen = !preview && isCurrent && judged?.seen ? { chat: NS.currentChatKey?.(), msgId: String(userMsg.messageId), seen: judged.seen, key: NS.combat.keyForMessage(userMsg.messageId, userMsg.text) } : null;
          
-        NS._turnSpan = isCurrent && judged?.span > 0 ? { chat: NS.currentChatKey?.(), msgId: String(userMsg.messageId), sec: preview ? judged.span : Math.min(1800, judged.span) } : null;
+        if (isCurrent) NS._turnOpen = { chat: NS.currentChatKey?.(), msgId: String(userMsg.messageId) };
+        if (isCurrent) { NS._pendingCombatCommit = preview ? preview.commit : null; NS._doneCombatCommit = null; if (judged) NS._judgeMissed = null; }
+        if (isCurrent) NS._pendingSeen = !preview && judged?.seen ? { chat: NS.currentChatKey?.(), msgId: String(userMsg.messageId), seen: judged.seen, key: NS.combat.keyForMessage(userMsg.messageId, userMsg.text) } : null;
+         
+        if (isCurrent) NS._turnSpan = judged?.span > 0 ? { chat: NS.currentChatKey?.(), msgId: String(userMsg.messageId), sec: preview ? judged.span : Math.min(1800, judged.span) } : null;
         NS._lastCombatDiag = {
           phase: o.phase, type: o.type, mode: preview ? 'presettled' : judged ? 'no-action' : 'ai-semantic-preroll', ok: !!turnDice,
           roll: turnDice ? turnDice.roll : null, tier: turnDice ? turnDice.baseTier : null, error: null
@@ -3819,7 +3833,9 @@ __feDone["fe2049_ui.js"]=__feRun;
         if (!userMsg?.text || typeof NS.judgeTurn !== 'function' || NS.judgedTurn(userMsg.messageId, userMsg.text)) return;
         const baseState = (o.rollback && typeof NS.getStateBeforeLatest === 'function') ? NS.getStateBeforeLatest() : NS.getState();
         const chatKey = NS.currentChatKey?.();
+        NS._lastJudgeError = '';
         const data = await NS.judgeTurn(baseState, userMsg.messageId, userMsg.text, NS.judgeHistory(userMsg.messageId));
+        NS._judgeMissed = !data && NS._lastJudgeError ? String(userMsg.messageId) : null;
         if (!data || NS.currentChatKey?.() !== chatKey) return;
         const un = host('uninjectPrompts'), inj = host('injectPrompts');
         if (!inj) return;
@@ -3847,7 +3863,7 @@ __feDone["fe2049_ui.js"]=__feRun;
         const isRollbackGen = type === 'regenerate' || type === 'swipe';
         if (typeof NS.clearCombatInjection === 'function') { try { NS.clearCombatInjection(); } catch (_) {} }
         if (un) { try { un([BRIEF_ID, CHECK_ID, 'fe2049_combat']); } catch (_) {} }
-        if (!isRollbackGen) { try { NS.settleMissedTurn?.(); } catch (e) { console.warn('[FE2049] 补结算失败', e); } }
+        if (!isRollbackGen && String(hostWin.document?.querySelector?.('#send_textarea')?.value || '').trim()) { try { NS.settleMissedTurn?.(); } catch (e) { console.warn('[FE2049] 补结算失败', e); } }
         if (inj) {
           try {
             const chat = hostWin.SillyTavern?.getContext?.()?.chat;
@@ -3936,7 +3952,7 @@ __feDone["fe2049_ui.js"]=__feRun;
         pendingConsume = false;
         NS._combatBundledInBrief = false;
         NS._lastFreshRollbackKey = null;
-        NS._pendingCombatCommit = null;
+        NS.dropPendingTurn?.();
         NS._cachedUserTurn = null;
       });
       bindEv(ev.CHAT_CHANGED, function () {
@@ -4047,6 +4063,7 @@ __feDone["fe2049_ui.js"]=__feRun;
 3. 工程医疗：要用到专业知识、做错了会有后果的活。拆弹、抢修设备、给人动手术或处理重伤、破坏或改装机械。照说明用一支药、换个零件这类顺手的事不算。
 - 亲热、做爱、调情、吃喝、洗澡、睡觉、抽烟这些私事，任何时候都不列，也不判好坏。开车、骑车、上路也不列，除非正被人追着打。
 - 没有敌人在场时，走路、跑步、爬楼爬梯、翻墙、上下车、搬东西、开门、四处看看、躲着走，都不列。有敌人在场，走几步、站起来、转身、拿东西也不列，真的在跟他抢位置才列。
+- 身上背了多少东西，本身不是判定的理由，也不写进 有利 或 不利，不抬高难度。只看它带来的结果：走得慢，耗时就长一些；因为慢而真的被追上、被看见，才按那件事来判。
 - 开锁一律不判定。上锁的箱、包、柜由搜寻卡片自己处理，写进 开箱；门锁花点时间就开，把时间算进耗时秒。
 - 搜东西、赶路、购物、发动特殊技能或强化装具，都不列。
 - 装弹、用药、修甲不掷骰，但要列出来，脚本要扣库存。
@@ -4120,6 +4137,7 @@ actions 每项的字段，用不上的省略：
       line('身上状态', (P.身体状况 || []).map(x => x?.名称).filter(Boolean)),
       line('能力', Object.entries(P.六维能力 || {}).filter(([, v]) => typeof v === 'number').map(([k, v]) => k + v)),
       line('技能与装具', [skill(B.特殊技能), skill(B.强化装具)].filter(Boolean)),
+      line('移动速度', (() => { const v = NS.project?.(state)?.speed; return v < 1 ? `比平时慢${Math.round((1 - v) * 100)}%，赶路的耗时按这个多算` : ''; })()),
       line('同伴', (state.Squad?.成员 || []).map(x => x?.name && `${x.name}（${x.status || '待命'}）`).filter(Boolean)),
       line('场上敌人', R.enemies), line('已经倒下的', R.downs), line('手上武器', R.weapons), line('备弹', R.ammo), line('投掷物', R.throwables), line('药品与修补', R.meds), line('随身工具与物件', R.tools),
       line('这里的容器', (NS.rx?.sight?.regionMemory?.getRegion?.(state)?.containers || []).filter(c => c.类型 !== '尸体').map(c => `${c.名称}（${c.锁 || '没锁'}，${c.已搜 ? '翻过' : '没翻过'}）`)), '',
@@ -4180,13 +4198,21 @@ actions 每项的字段，用不上的省略：
     const job = { key, id: 'fe2049_judge_' + Date.now(), abort: typeof AbortController === 'function' ? new AbortController() : null };
     const stopped = new Promise(res => { job.stop = () => res(null); });
     const tip = toast('info', '正在判断这一步行动', { timeOut: 0, extendedTimeOut: 0, tapToDismiss: false });
-    const ask = NS.askModel(JUDGE_RULE, judgePrompt(state, text, history), {
+    const askedAt = Date.now();
+    const once = () => NS.askModel(JUDGE_RULE, judgePrompt(state, text, history), {
       timeoutMs: JUDGE_TIMEOUT, temperature: 0.2, maxTokens: 8192, silent: true, generationId: job.id, signal: job.abort?.signal
     }).then(raw => {
       const data = parseJudge(raw);
       if (!data) throw new Error('接口没有按格式回答');
       return data;
     });
+     
+    const ask = Promise.resolve().then(once).catch(err => {
+       
+      if (running !== job || Date.now() - askedAt > 25000) throw err;
+      job.id += '_2';
+      return once();
+    }).then(data => { NS._lastJudgeError = ''; return data; });
     job.promise = Promise.race([ask, stopped]).then(data => {
       if (data) {
         judgeMemo.set(key, data);
@@ -10249,7 +10275,7 @@ actions 每项的字段，用不上的省略：
     const known = new Set(DELIVERY_POOL.map(x => x.id)), out = [];
     Object.entries(db).forEach(([id, d]) => {
       const price = Number(d?.price) || 0;
-      if (!d?.name || known.has(id) || !DELIVERY_CATS.includes(d.cat) || price < 120 || price > 9000 || d.quality === '红') return;
+      if (!d?.name || known.has(id) || !DELIVERY_CATS.includes(d.cat) || price < 120 || price > 16000 || d.quality === '红') return;
       const tier = price >= 2200 ? 2 : 1;
       const qty = Math.max(1, Math.min(tier === 1 ? 6 : 3, Math.round((tier === 1 ? 2600 : 4600) / price)));
       out.push({ id, qty, label: d.name, baseReward: Math.round(price * qty * 1.25), tier, loot: true });
@@ -10294,7 +10320,7 @@ actions 每项的字段，用不上的省略：
         else if (price >= 350) attachments[2].push(row);
         return;
       }
-      if (!['med', 'stim', 'ammo', 'repair', 'repair_weapon'].includes(cat)) return;
+      if (!['stim', 'ammo'].includes(cat) && !/^(med|repair)/.test(cat)) return;
       if (price <= 0) return;
       const isAmmo = cat === 'ammo' || !!def.perRound;
       const qty = isAmmo ? 30 : 1;
@@ -10479,9 +10505,10 @@ actions 每项的字段，用不上的省略：
     const pool = (validDeliv.length ? validDeliv : DELIVERY_POOL).concat(lootDeliveries(db));
 
     const picked = new Set();
-    const pickDeliv = preferTier => {
+    const gradeOf = x => (db[x.id] || {}).quality;
+    const pickDeliv = (preferTier, grades) => {
        
-      const wantLoot=R()<0.55, tiered=pool.filter(x=>x.tier===preferTier&&!picked.has(x.id)), half=tiered.filter(x=>!!x.loot===wantLoot);
+      const wantLoot=R()<0.55, tiered=pool.filter(x=>(grades.includes('金')||x.tier===preferTier)&&grades.includes(gradeOf(x))&&!picked.has(x.id)), half=tiered.filter(x=>!!x.loot===wantLoot);
       const suitable=half.length?half:tiered;
       const fresh=suitable.filter(x=>!avoidTitles.has(normCtrTitle(preferTier===1?'常规补给：向'+nodeLabel+'送达'+x.label:'大宗定向收购：'+(x.qty*2)+'件'+x.label)));
       const sub=fresh.length?fresh:suitable;
@@ -10502,7 +10529,7 @@ actions 每项的字段，用不上的省略：
     const evTag = evBoost ? activeEvs[0].title : '';
 
      
-    const d1 = pickDeliv(1);
+    const d1 = pickDeliv(1, ['白', '绿', '蓝']);
     const is1 = pick(issuers);
     items.push({
       id: `CTR_L_${nowT.toString(36)}_${_ctrGenSeq}_1`,
@@ -10567,7 +10594,7 @@ actions 每项的字段，用不上的省略：
       { t: `排查${regName}旧排水渠走私暗哨与诡雷`, s: `沿渠口排查约两公里盲区，标记或拆除绊发装置并交回航迹图由委托方验收。`, h: 18 }
     ];
     const mf = pickFresh(midFieldPool);
-    const midReward = (R() < 0.2 ? pickGun(2, 13500) : R() < 0.55 ? pickExactRw(rewardPools.attachments[2]) : pickExactRw(rewardPools.supplies[2])) || pickExactRw(rewardPools.supplies[2]);
+    const midReward = (R() < 0.07 ? pickGun(2, 13500) : R() < 0.55 ? pickExactRw(rewardPools.attachments[2]) : pickExactRw(rewardPools.supplies[2])) || pickExactRw(rewardPools.supplies[2]);
     items.push({
       id: `CTR_L_${nowT.toString(36)}_${_ctrGenSeq}_3`,
       title: mf.t,
@@ -10622,7 +10649,7 @@ actions 每项的字段，用不上的省略：
     });
 
      
-    const d3 = pickDeliv(2);
+    const d3 = pickDeliv(2, ['紫', '金']);
     const highDelivRw = pickExactRw(rewardPools.attachments[3]) || pickExactRw(rewardPools.supplies[3]);
     items.push({
       id: `CTR_L_${nowT.toString(36)}_${_ctrGenSeq}_5`,
@@ -10656,7 +10683,7 @@ actions 每项的字段，用不上的省略：
       { t: `突袭扣押${regName}旧厂区盗抢物资转运点`, s: `查封团伙临时堆栈并夺回商队被劫货运单据，确认现场失能后由接应人验收。`, h: 24 }
     ];
     const hf = pickFresh(highFieldPool);
-    const highRw = (R() < 0.5 ? pickGun(R() < 0.3 ? 2 : 3, 36000) : pickExactRw(rewardPools.attachments[3])) || pickExactRw(rewardPools.supplies[3]);
+    const highRw = (R() < 0.2 ? pickGun(R() < 0.3 ? 2 : 3, 36000) : pickExactRw(rewardPools.attachments[3])) || pickExactRw(rewardPools.supplies[3]);
     items.push({
       id: `CTR_L_${nowT.toString(36)}_${_ctrGenSeq}_6`,
       title: hf.t,
@@ -10820,7 +10847,8 @@ actions 每项的字段，用不上的省略：
     const chatKey = getChatKey();
     const floorCount = getFloorCount();
     const itemDb = (NS.CATALOG && NS.CATALOG.ITEM_DB) || {};
-    const validDeliveryIds = shuffled(DELIVERY_POOL.filter(x => itemDb[x.id])).slice(0, 7).concat(shuffled(lootDeliveries(itemDb)).slice(0, 11)).map(x => `${x.id}(${x.label})`).join('、');
+    const delivAll = shuffled(DELIVERY_POOL.filter(x => itemDb[x.id]).concat(lootDeliveries(itemDb))), fine = x => ['紫', '金'].includes(itemDb[x.id].quality);
+    const validDeliveryIds = delivAll.filter(x => !fine(x)).slice(0, 9).concat(delivAll.filter(fine).slice(0, 10)).map(x => `${x.id}(${x.label}，${itemDb[x.id].quality})`).join('、');
     const rwPools = buildContractRewardPools();
     const sampleSupplies = [...shuffled(rwPools.supplies[1]).slice(0, 3), ...shuffled(rwPools.supplies[2]).slice(0, 3), ...shuffled(rwPools.supplies[3]).slice(0, 2)].map(x => `${x.id}(${x.label}×${x.qty})`).join('、');
     const sampleAtts = [...shuffled(rwPools.attachments[2]).slice(0, 3), ...shuffled(rwPools.attachments[3]).slice(0, 3), ...shuffled(rwPools.attachments[4]).slice(0, 2)].map(x => `${x.id}(${x.label})`).join('、');
@@ -10834,7 +10862,7 @@ actions 每项的字段，用不上的省略：
         '禁止输出 HTML、Markdown、代码块或解释文字，只返回一个合法的简体中文 JSON 对象：{"contracts":[...]}。',
         '要求生成 7 到 8 条混合委托，必须完整覆盖 4 个风险档位：低(tier:1,riskLevel:"低")、中(tier:2,riskLevel:"中")、高(tier:3,riskLevel:"高")、高危(tier:4,riskLevel:"高危")，每档 1 到 2 条；类型混搭 delivery（物资交付）、field（外勤行动）、intel（情报侦查）、pmc（PMC合同）。',
         '默认所有上板委托均已由委托方提前缴足托管款，不要提及「当日预算不足」。',
-        '奖励配置原则：低档 4000-8000 SDU（纯现金或加1件基础物资）；中档 11000-18000 SDU（搭1件中阶物资或实用配件）；高档 26000-42000 SDU（搭进阶配件或主力枪械/高阶物资）；高危档 52000-80000 SDU（搭高阶枪械，或顶级配件+高阶补给）。delivery 类按所需物资的市价加跑腿费报价：低档加约1800，中档约4500，高档约10000，高危约18000。',
+        '奖励配置原则：低档 4000-8000 SDU（纯现金或加1件基础物资）；中档 11000-18000 SDU（搭1件中阶物资或实用配件）；高档 26000-42000 SDU（搭进阶配件或高阶物资）；高危档 52000-80000 SDU（搭高阶枪械，或顶级配件+高阶补给）。delivery 类按所需物资的市价加跑腿费报价：低档加约1800，中档约4500，高档约10000，高危约18000。低档只收绿色和蓝色的货，高档和高危只收紫色和金色的货。枪械奖励很少见：一批委托里最多一条给枪，优先放在高危档；其他委托给配件、物资或只给现金。',
         '反 AI 八股，语言平实克制，主谓宾完整，符合 2049 阿斯帕拉港岛写实设定；本土联系人与发包人以格鲁吉亚/高加索、东斯拉夫与南欧裔译名为主，避免满屏中式姓名，不泄露隐藏主线秘密。',
         '每条字段：title（18字内）、issuer、factionId（从 M01/M02/M03/M04/M05/W06/C_CORP 中选取）、kind("delivery"|"field"|"intel"|"pmc")、tier(1|2|3|4)、riskLevel("低"|"中"|"高"|"高危")、summary(35-80字)、needs(仅delivery填写数组[{id,qty,label}]，id取自参考清单)、rewardSdu(整数)、rewardItems(可选数组，0-2项，每项{"id":"真实ID","qty":整数,"label":"名称"}，id必须严格取自下方参考物资/配件/枪械清单，不要自造ID)、rewardNotes、meritDelta(整数)、repGain(整数)、repLoss(整数)、dueHours(整数6-36)、source("大厅"|"内网"|"组织"|"暗线")、goal(要从现场带回某样东西时写它的全名，4到12字，其余不写)、escort(护送人员、押运车辆或货物走一段路的写 true，其余不写)。'
       ].join('\n');
@@ -10863,6 +10891,8 @@ actions 每项的字段，用不上的省略：
           const rawList = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.contracts) ? parsed.contracts : []);
           const nowT = Number(T.累计分钟) || 0;
           const clean = rawList.map((r, i) => sanitizeContractItem(r, i, nowT, o.source || '内网')).filter(Boolean).map(x=>NS.economy.priceContract(s,x)).filter(Boolean).slice(0, 8);
+           
+          clean.filter(x => x.rewardItems.some(q => /^WEAPON:/.test(q.id))).sort((a, b) => b.tier - a.tier).slice(1).forEach(x => { x.rewardItems = x.rewardItems.filter(q => !/^WEAPON:/.test(q.id)); x.rewardNotes = x.rewardItems.length ? '现金与所列实物一并结算' : '现金结算'; });
           if (!clean.length) {
             return useFallback('模型返回委托数量不足，已切换本地动态生成');
           }
@@ -11662,6 +11692,11 @@ actions 每项的字段，用不上的省略：
     return { ownLevel: ownLv, borrowLevel: borrowLv, effectiveLevel: Math.max(ownLv, borrowLv) };
   }
 
+   
+  const RETAIL_AMMO = { 白: 1.3, 绿: 1.3, 蓝: 1.6, 紫: 2, 金: 2.2, 红: 2.4 };
+  const retailMult = meta => meta.perRound ? RETAIL_AMMO[meta.quality] || 1.6 : meta.cat === 'attachment' ? 2 : 1;
+  const BUY_CHANNELS = ['mercury', 'black_buy', 'org_direct', 'wholesale'];
+
   function getLivePrice(s, itemId, channel, opts) {
     const state = s || NS.getState();
     ensureEcoStructures(state);
@@ -11799,6 +11834,8 @@ actions 每项的字段，用不上的省略：
       const wsMult = clamp(0.84 - bayLv * 0.02, 0.78, 0.85);
       unitPrice = Math.max(1, Math.round(mercuryBuy * wsMult));
     }
+
+    if (BUY_CHANNELS.includes(ch) && overrideAbsPrice == null) unitPrice = Math.max(1, Math.round(unitPrice * retailMult(meta)));
 
     const deltaPct = +(((mercuryBuy - basePrice) / basePrice) * 100).toFixed(1);
     const trend = deltaPct >= 5 ? `+${deltaPct}%` : deltaPct <= -5 ? `${deltaPct}%` : '平稳';
@@ -13414,6 +13451,9 @@ actions 每项的字段，用不上的省略：
       const meta=getItemMeta(q.id);
       return v+Math.round(getLivePrice(s,q.id,ch).unitPrice*q.qty/(meta.perRound?30:1));
     },0);
+     
+    const rank=q=>['白','绿','蓝','紫','金','红'].indexOf(getItemMeta(q.id).quality);
+    if(delivery && (c.tier>=3 ? c.needs.some(q=>rank(q)<3) : c.tier===1 && c.needs.some(q=>rank(q)>2)))return null;
     const cost=value(c.needs,'mercury');
     if(!delivery && c.rewardSdu>limit*1.2)return null;
     if(local && delivery && c.tier===3 && cost>15000){
@@ -14945,7 +14985,8 @@ function attachFloorBridge() {
     try {
       if (NS.economy && typeof NS.economy.getLivePrice === 'function') {
         const v = NS.economy.getLivePrice(NS.getState(), id, 'mercury');
-        const n = typeof v === 'object' && v ? (v.unitPrice || v.price) : v;
+         
+        const n = typeof v === 'object' && v ? (v.mercuryPrice || v.unitPrice || v.price) : v;
         if (n > 0) return Math.round(n);
       }
     } catch (_) {}
@@ -15165,7 +15206,7 @@ function attachFloorBridge() {
   const RO = s => (s.RuntimeOps = s.RuntimeOps || {});
   const plotId = name => 'PLOT_' + rx.hash('plot:' + name).toString(36).toUpperCase();
   function plotDef(name, price) {
-    return { name: String(name), quality: '金', w: 1, h: 1, kg: 0.1, price: plotPrice(price), cat: 'plot', storageClass: 'grid', gridless: false, plot: true };
+    return { name: String(name), quality: '金', w: 1, h: 1, kg: 0.1, price: plotPrice(price) || 80, cat: 'plot', storageClass: 'grid', gridless: false, plot: true };
   }
    
   const plotPrice = v => Math.max(0, Math.min(30000, Math.round(Number(v) || 0)));
@@ -15281,13 +15322,15 @@ function attachFloorBridge() {
     if (p.hot) { w[3] *= 1.5; w[4] *= 1.5; }
      
     const isHighTierSpecial = p.type === '保险柜' || p.type === '空投箱' || !!p.inVault || !!p.room;
-    if (T.noRed || (p.tier === 1 && !isHighTierSpecial)) w[4] = 0;
+    if ((T.noRed && !p.room) || (p.tier === 1 && !isHighTierSpecial)) w[4] = 0;
+     
+    if (p.room) w[4] *= T.noRed || T.maxQ != null ? 0.45 : p.type === '保险柜' ? 1.7 : 1;
      
     if (p.depleted) { w[3] = 0; w[4] = 0; }
      
     const white = w[0] * (p.tier === 1 ? 0.3 : 0.12);
     const out = [white, w[0] - white, w[1], w[2], w[3], w[4]];
-    if (T.maxQ != null) {
+    if (T.maxQ != null && !p.room) {
       for (let i = T.maxQ + 1; i < out.length; i++) out[i] = 0;
     }
     return out;
@@ -15876,7 +15919,9 @@ function attachFloorBridge() {
     let secondary = null;
     const secChance = isBoss ? Math.max(T.secChance, 0.85) : T.secChance;
     const onlyExplicitPistol = !!(explicitPrimaryId && SIDEARM_IDS.has(explicitPrimaryId) && !explicitSidearmId);
-    if (!onlyExplicitPistol && (explicitSidearmId || (!rawSidearmSpec && (!rawPrimarySpec || explicitPrimaryId) && rng() < secChance))) {
+     
+    const vagueSidearm = !!rawSidearmSpec && !explicitSidearmId && !NO_GUN.test(rawSidearmSpec);
+    if (!onlyExplicitPistol && (explicitSidearmId || vagueSidearm || (!rawSidearmSpec && (!rawPrimarySpec || explicitPrimaryId) && rng() < secChance))) {
       const secPreset = detectPresetHint(rawSidearmSpec) || (dropKey === 'L4' ? (rng() < 0.5 ? 'full' : 'semi') : (dropKey === 'L3' ? (rng() < 0.5 ? 'semi' : 'stock') : 'stock'));
       if (explicitSidearmId) {
         secondary = gs && gs.buildPresetWeapon ? gs.buildPresetWeapon(explicitSidearmId, secPreset) : null;
@@ -16119,15 +16164,17 @@ function attachFloorBridge() {
       picks.push({ kind: 'weapon', id: 'WEAP:' + rolledW.platformId, weapon: rolledW, qty: 1, forcedWeapon: true });
     }
     const k = (p.tier === 1 ? 0.85 : p.tier === 3 ? 1.2 : 1) * (p.cond === '翻动过' ? 0.55 : p.cond === '破损' ? 0.8 : 1);
-    const n = Math.max(1, Math.round(ri(rng, T.n[0], T.n[1]) * k));
+    const n = Math.max(1, Math.round(ri(rng, T.n[0], T.n[1]) * k)) + (p.room ? 1 : 0);
     const fixedBox = p.wv === 2 && p.type === '武器箱';
      
     const dist = fixedBox ? [8, 44, 32, 13, 3, 0] : qualityDist(p);
     const avoid = new Set();
     const isHighTierSpecial = p.type === '保险柜' || p.type === '空投箱' || !!p.inVault || !!p.room;
-    const itemOpts = { noRed: !!(T.noRed || (p.tier === 1 && !isHighTierSpecial)), maxQ: T.maxQ };
+    const itemOpts = { noRed: !!((T.noRed && !p.room) || (p.tier === 1 && !isHighTierSpecial)), maxQ: p.room ? undefined : T.maxQ };
+     
+    const pool = p.room ? Object.assign({ collectible: 0, keycard: 0, electronics: 0 }, T.pool, { collectible: Math.max(T.pool.collectible || 0, 16), keycard: Math.max(T.pool.keycard || 0, 5), electronics: Math.max(T.pool.electronics || 0, 8) }) : T.pool;
     for (let i = 0; i < n; i++) {
-      const id = pickItem(rng, T.pool, Math.max(T.minQ || 0, rollIdx(rng, dist)), p.region, avoid, itemOpts);
+      const id = pickItem(rng, pool, Math.max(T.minQ || 0, rollIdx(rng, dist)), p.region, avoid, itemOpts);
       if (!id) continue;
       avoid.add(id);
       const d = DB[id];
@@ -18254,12 +18301,12 @@ function attachFloorBridge() {
   function stateOr(s) { return s || rx.clone(NS.getState()); }
 
    
-  function refPrice(s, id) {
+  function refPrice(s, id, retail) {
     try {
       const eco = NS.economy;
       if (eco && typeof eco.getLivePrice === 'function') {
         const q = eco.getLivePrice(s, id, 'mercury');
-        if (q && q.unitPrice > 0) return q.unitPrice;
+        if (q && q.unitPrice > 0) return (!retail && q.mercuryPrice) || q.unitPrice;
       }
     } catch (_) {}
     if (String(id).startsWith('WEAPON:')) { const w = WP()[String(id).slice(7)]; return (w && w.price) || 0; }
@@ -18267,7 +18314,7 @@ function attachFloorBridge() {
   }
   function buyPrice(s, I, id) {
     const def = DB()[id];
-    const base = refPrice(s, id);
+    const base = refPrice(s, id, true);
     const mk = I.def.black && def && def.dirty ? I.def.dirtyMarkup : I.markup;
     return Math.max(1, Math.round(base * mk));
   }
@@ -18695,9 +18742,9 @@ function attachFloorBridge() {
       effects.push({ name, kind, left, source, note, impacts: (det && det.impacts) || [note] });
     };
     if (pj && /超载|超重|过载/.test(String(pj.burden || ''))) {
-      pushExtraEf(String(pj.burden), 'debuff', '减负后解除', '随身负重超限', '当前负重超过上限，机动/撤离/潜行检定固定 -2 档，其余行动 -1 档。');
+      pushExtraEf(String(pj.burden), 'debuff', '减负后解除', '随身负重超限', '背得太多，移动慢两成以上，不影响检定。');
     } else if (pj && /重负/.test(String(pj.burden || ''))) {
-      pushExtraEf(String(pj.burden), 'debuff', '减负后解除', '随身负重超过75%', '当前负重偏高，机动/撤离/潜行检定固定 -1 档。');
+      pushExtraEf(String(pj.burden), 'debuff', '减负后解除', '随身负重超过75%', '背得有点多，移动慢一成，不影响检定。');
     }
     const hungerNum = typeof L.饱食度 === 'number' ? Math.max(0, Math.min(100, Math.round(L.饱食度))) : 100;
     const thirstNum = typeof L.口渴度 === 'number' ? Math.max(0, Math.min(100, Math.round(L.口渴度))) : 100;
@@ -22189,9 +22236,9 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
       chipArr.push(pushChip(x, remLabel));
     });
     if (/超载|超重/.test(String(pj.burden || ''))) {
-      chipArr.push(pushChip({ 名称: String(pj.burden), 性质: '减益', 来源: '随身负重超限', 说明: '当前负重超过上限' }, '减负解除', '减益'));
+      chipArr.push(pushChip({ 名称: String(pj.burden), 性质: '减益', 来源: '随身负重超限', 说明: '背得太多，移动慢两成以上，不影响检定' }, '减负解除', '减益'));
     } else if (/重负/.test(String(pj.burden || ''))) {
-      chipArr.push(pushChip({ 名称: String(pj.burden), 性质: '减益', 来源: '随身负重超过75%', 说明: '当前负重偏高' }, '减负解除', '减益'));
+      chipArr.push(pushChip({ 名称: String(pj.burden), 性质: '减益', 来源: '随身负重超过75%', 说明: '背得有点多，移动慢一成，不影响检定' }, '减负解除', '减益'));
     }
     const hVal = typeof L.饱食度 === 'number' ? Math.round(L.饱食度) : 100;
     const tVal = typeof L.口渴度 === 'number' ? Math.round(L.口渴度) : 100;
@@ -22924,6 +22971,15 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
     </div>`;
   }
 
+   
+  function quickSellHtml(it) {
+    const def = NS.itemDef(it.id) || {}, armed = ui.discardArm === it.uid;
+    if (def.cat === 'voucher' || def.cat === 'service_voucher') return '';
+    const price = NS.sellQuote ? NS.sellQuote('mercury', it) : 0;
+    return (price > 0 ? `<button class="fe-btn sm" data-act="quicksell">卖出 ${fmtMoney(price)}</button>` : '')
+      + `<button class="fe-btn sm${armed ? ' danger' : ''}" data-act="discard">${armed ? '再点一次就丢掉' : '丢弃'}</button>`;
+  }
+
   function renderLoadout(s, pj) {
     const P = s.Player, L = P.生命与防护, limbs = L.部位健康;
     const W = slot => s.Inventory.Weapons.find(w => w.槽位 === slot && w.位置 === '持握');
@@ -23098,6 +23154,7 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
             : wearable ? `<button class="fe-btn sm ${wearable === '终端' && sel.broken ? '' : 'primary'}" data-act="equip">${wearable === '终端' && sel.broken ? '装入（损坏）' : '装备'}</button>`
             : usable ? `<button class="fe-btn sm primary" data-act="use">${useLabel}</button>`
             : ''}
+            ${sel && !sel.reservedBy ? quickSellHtml(sel) : ''}
             ${sel ? `<button class="fe-btn sm" data-item-uses="${esc(sel.id)}">查用途</button>` : ''}
             ${ui.selGear ? '<button class="fe-btn sm" data-act="unequip">卸下</button>' : ''}
             ${selWp ? '' : `<button class="fe-btn sm" data-act="rotate" ${sel && sel.w !== sel.h ? '' : 'disabled'}>旋转</button>`}
@@ -26459,7 +26516,8 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
       const remoteWbVersion = String((remote.worldbook && remote.worldbook.version) || remote.version);
       const remoteWbEpoch = Number((remote.worldbook && remote.worldbook.epoch) || remoteEpoch) || 1;
       const wbRelCmp = compareRelease(remoteWbVersion, remoteWbEpoch, cur.wbVersion, cur.wbEpoch);
-      if (wbRelCmp < 0) {
+       
+      if (wbRelCmp < 0 && !(remoteWbVer && remoteWbVer === String(cur.wbVer || ''))) {
         updState.hasUpdate = false;
         updState.msg = `远端镜像缓存尚未同步（仅获取到 ${fmtVer(remoteWbVersion)}，低于当前 ${fmtVer(cur.wbVersion)}），请稍后再试`;
         updState.msgKind = 'err';
@@ -27236,6 +27294,22 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
     act('unequip', () => {
       if (!ui.selGear) return;
       applyGearAction(() => { const r = NS.unequipGear(ui.selGear); ui.selGear = null; return r; }, false);
+    });
+    act('quicksell', () => {
+      if (!ui.selected) return;
+      const r = NS.tradeSell('mercury', ui.selected);
+      report(r);
+      if (r && r.ok) ui.selected = null;
+      render();
+    });
+    act('discard', () => {
+      if (!ui.selected) return;
+      if (ui.discardArm !== ui.selected) { ui.discardArm = ui.selected; render(); return; }
+      const r = NS.lootBox.dropCarryItem('', ui.selected, '');
+      ui.discardArm = null;
+      report(r);
+      if (r && r.ok) ui.selected = null;
+      render();
     });
     act('rotate', () => { if (ui.selected) { const r = NS.rotateItem(ui.selected); if (!r.ok && r.msg) NS.saveState(NS.getState(), r.msg); } });
     act('sort', e => { NS.autoSort(e.currentTarget.getAttribute('data-c')); });
@@ -28886,4 +28960,4 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
 
 }
 }
-export const bundle="fe2049_ui.js";export const bundleVer="7fd512b120";
+export const bundle="fe2049_ui.js";export const bundleVer="91286889d2";

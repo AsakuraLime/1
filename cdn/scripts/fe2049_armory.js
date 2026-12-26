@@ -91,10 +91,10 @@ __feDone["fe2049_armory.js"]=__feRun;
      
     'Vector-49':      { sys: 'VECTOR', th: '9mm', mg: 'vec', b: B(78, 66, 81, 64, 84, 95, 3, 30), kg: 2.7, noise: 70, tier: 3 },
     'HK-437':         { sys: 'AR', th: '556', mg: 'stanag', b: B(72, 73, 73, 72, 66, 390, 4, 30), kg: 3.1, noise: 80, tier: 3 },
-    'MCX Spear-LT':   { sys: 'AR', th: '556', mg: 'stanag', b: B(74, 72, 78, 70, 74, 350, 4, 30), kg: 2.9, noise: 79, tier: 3 },
+    'MCX Spear-LT':   { sys: 'AR', th: '556', mg: 'stanag', b: B(74, 72, 78, 70, 74, 350, 4, 30), kg: 2.9, noise: 79, tier: 4 },
     'Mk47 Resolute':  { sys: 'AR', th: '762R', mg: 'ak', b: B(62, 64, 68, 68, 62, 410, 5, 30), kg: 3.3, noise: 83, tier: 3 },
-    'SIG-49 Spear-C': { sys: 'AR', th: '65', mg: 'm65', b: B(62, 64, 66, 70, 60, 480, 4, 30), kg: 3.4, noise: 84, tier: 3 },
-    'ASM Val':        { sys: 'VAL', th: null, mg: 'val', b: B(76, 74, 74, 68, 74, 200, 4, 20), kg: 2.5, noise: 36, tier: 3 },
+    'SIG-49 Spear-C': { sys: 'AR', th: '65', mg: 'm65', b: B(62, 64, 66, 70, 60, 480, 4, 30), kg: 3.4, noise: 84, tier: 4 },
+    'ASM Val':        { sys: 'VAL', th: null, mg: 'val', b: B(76, 74, 74, 68, 74, 200, 4, 20), kg: 2.5, noise: 36, tier: 4 },
     'SCAR-H Mk22':    { sys: 'SCAR', th: '762N', mg: 'scar', b: B(54, 60, 60, 72, 54, 560, 5, 20), kg: 3.6, noise: 86, tier: 3 },
     'Mk46 Mod 2':     { sys: 'LMG', th: '556', mg: 'belt556', b: B(66, 62, 46, 74, 54, 560, 6, 100), kg: 5.8, noise: 87, tier: 3 },
      
@@ -7085,4 +7085,4 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
 
 }
 }
-export const bundle="fe2049_armory.js";export const bundleVer="6f7bca6bec";
+export const bundle="fe2049_armory.js";export const bundleVer="d97b389628";

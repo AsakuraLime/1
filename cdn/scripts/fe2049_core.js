@@ -389,6 +389,23 @@ __feDone["fe2049_core.js"]=__feRun;
    
 
    
+  const TOP_RIFLES = {
+    'MCX Spear-LT': { price: 39500, dmgMult: 1.16 },
+    'ASM Val': { price: 41000, dmgMult: 1.16 },
+    'SIG-49 Spear-C': { price: 46500, dmgMult: 1.18 }
+  };
+  Object.keys(TOP_RIFLES).forEach(k => {
+    const w = (RUNTIME_CATALOG.weapons || {})[k];
+    if (w) Object.assign(w, { tier: 4, penBonus: 3, armorShredBonus: 0.25 }, TOP_RIFLES[k]);
+  });
+   
+  Object.values(RUNTIME_CATALOG.signature_weapons || {}).forEach(x => {
+    if (!x || !TOP_RIFLES[x.platformId] || !(Number(x.tier) < 4)) return;
+    const w = RUNTIME_CATALOG.weapons[x.platformId];
+    Object.assign(x, { tier: 4, dmgMult: +(w.dmgMult + 0.04).toFixed(2), penBonus: w.penBonus, armorShredBonus: w.armorShredBonus });
+  });
+
+   
   const RIGS = {};
   Object.keys(RUNTIME_CATALOG.rigs || {}).forEach(k => {
     const r = RUNTIME_CATALOG.rigs[k];
@@ -450,8 +467,8 @@ __feDone["fe2049_core.js"]=__feRun;
   const VOUCHERS = {
     VOUCHER_G: { pool: ['AK-29M', 'AK-74M3', 'PP-19-01M', 'VPO-135M', 'OP-SKS', 'MP-155 Ultima'], gun: 'AK-29M', grade: '轻改', build: { barrel: 'ak_barrel_16', handguard: 'ak_hg_poly', stock: 'ak_stock_fold', muzzle: 'mz_762R_comp' }, meds: ['MED_HP_G', 'MED_BLEED_G1', 'MED_PAIN_G'], repair: null, mags: 3 },
     VOUCHER_B: { pool: ['M4A4-49', 'MK18-49', 'K16A3', 'AK-12M2', 'QBZ-241', 'AUG A4', 'MP7A5', 'MPX-SD'], gun: 'M4A4-49', grade: '轻改', build: { barrel: 'ar_barrel_145', gas: 'ar_gas_low', handguard: 'ar_hg_ris', underbarrel: 'ub_vfg', optic: 'op_holo', stock: 'st_sopmod' }, meds: ['MED_HP_B', 'MED_SURG_B', 'MED_BLEED_G2', 'MED_PAIN_B'], repair: 'B', mags: 4 },
-    VOUCHER_P: { pool: ['HK-437', 'MCX Spear-LT', 'Mk47 Resolute', 'Vector-49', 'ASM Val', 'SA58 OSW', 'VSSM Vintorez'], gun: 'HK-437', grade: '半改', build: { barrel: 'ar_barrel_145', gas: 'ar_gas_adj', handguard: 'ar_hg_mlok', underbarrel: 'ub_vfg', side: 'ar_dev_peq', optic: 'op_acog', grip: 'gp_k2', stock: 'st_sopmod', muzzle: 'mz_556_supp' }, meds: ['MED_HP_P', 'MED_SURG_P', 'MED_BLEED_B1', 'MED_PAIN_P'], repair: 'P', mags: 4 },
-    VOUCHER_Y: { pool: ['SIG-49 Spear-C', 'SCAR-H Mk22', 'Mk46 Mod 2', 'SR-25M4', 'SVCh-49', 'Mk14 Mod 1 EBR'], gun: 'SIG-49 Spear-C', grade: '半改', build: { barrel: 'ar_barrel_16fl', gas: 'ar_gas_adj', handguard: 'ar_hg_mlok', underbarrel: 'ub_se5', side: 'ar_dev_peq', optic: 'op_lpvo16', stock: 'st_sopmod', muzzle: 'mz_65_supp', mag: 'mg_65_30' }, meds: ['MED_HP_Y', 'MED_SURG_P', 'MED_BLEED_B2', 'MED_PAIN_P'], repair: 'Y', mags: 4, stim: 'STIM_ADREN_P' }
+    VOUCHER_P: { pool: ['HK-437', 'Mk47 Resolute', 'Vector-49', 'SA58 OSW', 'VSSM Vintorez', 'QBU-241'], gun: 'HK-437', grade: '半改', build: { barrel: 'ar_barrel_145', gas: 'ar_gas_adj', handguard: 'ar_hg_mlok', underbarrel: 'ub_vfg', side: 'ar_dev_peq', optic: 'op_acog', grip: 'gp_k2', stock: 'st_sopmod', muzzle: 'mz_556_supp' }, meds: ['MED_HP_P', 'MED_SURG_P', 'MED_BLEED_B1', 'MED_PAIN_P'], repair: 'P', mags: 4 },
+    VOUCHER_Y: { pool: ['SIG-49 Spear-C', 'MCX Spear-LT', 'ASM Val', 'SCAR-H Mk22', 'Mk46 Mod 2', 'SR-25M4', 'SVCh-49', 'Mk14 Mod 1 EBR'], gun: 'SIG-49 Spear-C', grade: '半改', build: { barrel: 'ar_barrel_16fl', gas: 'ar_gas_adj', handguard: 'ar_hg_mlok', underbarrel: 'ub_se5', side: 'ar_dev_peq', optic: 'op_lpvo16', stock: 'st_sopmod', muzzle: 'mz_65_supp', mag: 'mg_65_30' }, meds: ['MED_HP_Y', 'MED_SURG_P', 'MED_BLEED_B2', 'MED_PAIN_P'], repair: 'Y', mags: 4, stim: 'STIM_ADREN_P' }
   };
 
    
@@ -2771,7 +2788,7 @@ __feDone["fe2049_core.js"]=__feRun;
     const diffKey = normalizeDifficulty(W.难度 || p.difficulty);
     const diffCfg = OPENING_CONFIG.DIFFICULTIES[diffKey];
     const lo = p.loadout || {};
-    const pj = typeof NS.project === 'function' ? NS.project(s) : { maxKg: 42 };
+    const pj = typeof NS.project === 'function' ? NS.project(s) : { maxKg: 54 };
 
     const weapons = (s && s.Inventory && Array.isArray(s.Inventory.Weapons)) ? s.Inventory.Weapons : [];
     const pickW = slot => {
@@ -2916,7 +2933,7 @@ __feDone["fe2049_core.js"]=__feRun;
         bag: cleanOpeningText(bagName),
         terminal: cleanOpeningText(termDesc),
         vehicle: cleanOpeningText(vehDesc),
-        carry_capacity_kg: Number(pj.maxKg) || 42
+        carry_capacity_kg: Number(pj.maxKg) || 54
       },
       starting_relationships: existingRels,
       opening_scene: {
@@ -6285,9 +6302,11 @@ __feDone["fe2049_core.js"]=__feRun;
     const bonus = st.reduce((a, x) => a + (+x.负重加成 || 0), 0) + buildCarryBonus;
     const total = +(itemKg + gunKg + gearKg).toFixed(1);
     const agi = (P.六维能力 && Number(P.六维能力.战术机动)) || 10;
-    const max = +(30 + agi * 0.8 + bonus).toFixed(1);
+    const max = +(42 + agi * 0.8 + bonus).toFixed(1);
     const ratio = max > 0 ? total / max : 0;
     const burden = ratio > 1 ? '超载驼骡' : ratio > 0.75 ? '重负涉险' : ratio > 0.45 ? '标准作战' : '轻装猎豹';
+     
+    const speed = ratio > 1.3 ? 0.65 : ratio > 1 ? 0.8 : ratio > 0.75 ? 0.9 : 1;
 
     const priceOf = i => {
       const d = ITEM_DB[i.id] || {};
@@ -6325,7 +6344,7 @@ __feDone["fe2049_core.js"]=__feRun;
     const gearMods = computeGearModifiers(s);
 
     return {
-      totalKg: total, maxKg: max, burden, burdenRatio: ratio, carryBonus: bonus,
+      totalKg: total, maxKg: max, burden, speed, burdenRatio: ratio, carryBonus: bonus,
       rigUsed: used('战术胸挂'), rigTotal: rig ? rig.total : 0,
       pocketUsed: used('腰封腿包'), pocketTotal: POCKETS.total,
       bagUsed: used('战术背包'), bagTotal: bag ? bag.total : 0,
@@ -6595,15 +6614,15 @@ __feDone["fe2049_core.js"]=__feRun;
     if (ef.immuneFlash) impacts.push('免疫闪光弹致盲');
     if (ef.immuneConcussion) impacts.push('免疫爆炸震荡与耳鸣');
     if (ef.painkiller || entry.忽略骨折) impacts.push('屏蔽手臂/腿部轻伤、重伤与骨折导致的检定下调');
-    if (ef.ignoreWeight || entry.无视负重) impacts.push('解除重负/超载带来的机动滞缓惩罚');
+    if (ef.ignoreWeight || entry.无视负重) impacts.push('背得再多也不拖慢移动');
     if (ef.ignoreArmorMove) impacts.push('无视重甲带来的移速与机动惩罚');
     if (entry.负重加成) impacts.push(`随身负重上限 +${entry.负重加成} kg`);
     if (entry.每拍回复) impacts.push(`每轮交锋自动回复 ${entry.每拍回复} 点生命`);
     if (entry.保底生命) impacts.push(`非爆头伤害不会使生命低于 ${entry.保底生命} 点`);
     if (entry.承伤倍率 && entry.承伤倍率 > 1) impacts.push(`受到伤害提高 ${Math.round((entry.承伤倍率 - 1) * 100)}%`);
     if (ef.allPenalty || (NS.isEngineStatus(entry) && /过载/.test(nm))) impacts.push('所有检定固定下调 1 档');
-    if (/超载驼骡/.test(nm)) impacts.push('机动/撤离/潜行检定固定 -2 档，其余行动固定 -1 档（卸下或减负后解除）');
-    else if (/重负涉险/.test(nm)) impacts.push('机动/撤离/潜行检定固定 -1 档（减负至 75% 负重以下解除）');
+    if (/超载驼骡/.test(nm)) impacts.push('移动慢两成以上，不影响检定（卸下些东西就恢复）');
+    else if (/重负涉险/.test(nm)) impacts.push('移动慢一成，不影响检定（减到 75% 以下就恢复）');
     if (/严重饥饿/.test(nm)) impacts.push('饱食度低于 15%：体能、机动与射击检定固定 -2 档（进食后解除）');
     else if (/饥饿/.test(nm)) impacts.push('饱食度低于 30%：体能与机动检定固定 -1 档（进食后解除）');
     if (/严重脱水/.test(nm)) impacts.push('口渴度低于 15%：射击专注、侦察与机动检定固定 -2 档（补水后解除）');
@@ -9419,7 +9438,7 @@ __feDone["fe2049_core.js"]=__feRun;
   }
 
   function matchingCommit(id, assistant) {
-    const pc = NS._pendingCombatCommit;
+    const pc = NS._pendingCombatCommit || NS._doneCombatCommit;
     if (!pc || !pc.key || pc.lock?.key !== pc.key || (pc.chat && pc.chat !== currentChatKey())) return null;
     if (!Number.isInteger(id)) return null;
     const src = Number(pc.msgId);
@@ -9428,7 +9447,8 @@ __feDone["fe2049_core.js"]=__feRun;
     if (get && NS.combat?.keyForMessage) {
       const list = get(src);
       const m = Array.isArray(list) ? list[0] : list;
-      if (!m || (m.role !== 'user' && !m.is_user) || NS.combat.keyForMessage(src, m.message ?? m.mes) !== pc.key) return null;
+       
+      if (!m || (m.role !== 'user' && !m.is_user)) return null;
     }
     return pc;
   }
@@ -9455,7 +9475,7 @@ __feDone["fe2049_core.js"]=__feRun;
   function drainVitals(s, sec, before) {
     const L = s.Player?.生命与防护, R = s.RuntimeOps = s.RuntimeOps || {};
     if (!L || !before) return false;
-    const burden = NS.project?.(s)?.burden, rate = burden === '超载驼骡' ? 1.6 : burden === '重负涉险' ? 1.3 : 1;
+    const rate = 1;
     const left = R.体能零头 = R.体能零头 && typeof R.体能零头 === 'object' ? R.体能零头 : {};
     for (const [k, perHour] of [['饱食度', 4], ['口渴度', 6]]) {
       const cur = Number.isFinite(Number(L[k])) ? Number(L[k]) : 100, was = Number.isFinite(Number(before[k])) ? Number(before[k]) : 100;
@@ -9480,6 +9500,15 @@ __feDone["fe2049_core.js"]=__feRun;
     const pace = s.FieldState?.战斗进度;
     if (latest && pace && (Number(pace.轮次) || 0) > 0 && !Object.keys(s.FieldState.战斗信息 || {}).length) {
       s.FieldState.战斗进度 = { ...pace, 场次: (Number(pace.场次) || 1) + 1, 拍: 0, 轮次: 0 }; dirty = true;
+    }
+     
+    if (latest && !pc && info && NS._judgeMissed != null && Number(NS._judgeMissed) + 1 === info.id) {
+      const said = String(NS.rx?.sight?.msgText?.(info.id) || '').includes('<FateCheck>');
+      if (said) {
+        NS._judgeMissed = null;
+        try { hostWin.toastr?.warning?.('行动判定没连上，正文也没登记动作，这一轮没有扣弹和伤害。重新生成一次会再判。', '', { timeOut: 9000 }); } catch (_) {}
+        NS.rx?.note?.('变量', '上一层写了判定，却没有写 FieldState.战斗指令，扣弹和伤害没有入账。这一层把上一层已经发生的动作按 战斗指令 补写。', s); dirty = true;
+      }
     }
      
     if (NS.downs) {
@@ -9536,12 +9565,20 @@ __feDone["fe2049_core.js"]=__feRun;
   let _syncingClock = false, _syncEpoch = 0;
   function refreshFromHost(opts) {
     if (opts.clearCache) NS.resetChatCache();
-    if (opts.resetPending) { _syncEpoch++; NS.invalidateWrites(); consumeTurn(); }
+    if (opts.resetPending) { _syncEpoch++; NS.invalidateWrites(); NS._pendingCombatCommit = null; NS._doneCombatCommit = null; }
     NS.publish(NS.readFloor('latest'));
   }
   function consumeTurn() {
+     
+    if (NS._pendingCombatCommit) NS._doneCombatCommit = NS._pendingCombatCommit;
     NS._pendingCombatCommit = null;
   }
+   
+  NS.dropPendingTurn = () => {
+    const pc = NS._pendingCombatCommit;
+    if (pc && isAssistantMessage(Number(pc.msgId) + 1)) return;
+    NS._pendingCombatCommit = null;
+  };
 
   const processed = new WeakMap();
   const beforeHandled = new WeakSet();
@@ -10018,7 +10055,7 @@ __feDone["fe2049_core.js"]=__feRun;
           refreshFromHost({ clearCache: true, resetPending: true });
         });
         bindEv(te.GENERATION_STOPPED, () => {
-          NS._pendingCombatCommit = null;
+          NS.dropPendingTurn();
           NS._cachedUserTurn = null;
         });
         bindEv(te.MESSAGE_SWIPED, () => { NS.maybeSeedFloor0Mvu?.(); refreshFromHost({ resetPending: true }); });
@@ -10048,4 +10085,4 @@ __feDone["fe2049_core.js"]=__feRun;
 
 }
 }
-export const bundle="fe2049_core.js";export const bundleVer="aa2fd8ec3f";
+export const bundle="fe2049_core.js";export const bundleVer="10170729da";
