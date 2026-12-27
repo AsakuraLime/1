@@ -2,9 +2,9 @@
   "name": "断弦海峡",
   "version": "1.6.3",
   "epoch": 2,
-  "builtAt": "2026-12-27T03:25:31.446Z",
+  "builtAt": "2026-12-27T03:33:50.329Z",
   "repo": "AsakuraLime/1",
-  "ref": "990e5550697b427f9d441209f64d0ba6187af2e0",
+  "ref": "efb9b6218562ef2064fa70d8210587aa01823b82",
   "path": "cdn/scripts",
   "notes": [
     "只有战斗、交涉、工程医疗才会判定；没有敌人时走路、攀爬、潜行、查看都直接完成；对峙时挪掩体不会招来一轮齐射",
@@ -35,16 +35,17 @@
     "潜行普通失败只会让敌人更警觉一层，大失败才当场暴露；无声干掉一伙人里的一个，其余的先起疑，看见尸体才知道出事",
     "搜过的箱柜和遗体不会再复原：技能、时间倒流、换名字、拨钟都不行；同一处一天里翻得太多就没东西了",
     "修复换了地方，同名的箱柜被当成已经搜过；旧存档里标错的会自己改回来",
-    "行动判定一轮只判一次，更新变量时不再重复触发"
+    "行动判定一轮只判一次，更新变量时不再重复触发",
+    "清理 101 条世界书中的上帝视角瞬间归罪与夸张全境追杀描写，改为按目击、监控、线索核查后在合理辖区内追责，并修复错别重字"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@990e5550697b427f9d441209f64d0ba6187af2e0/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@990e5550697b427f9d441209f64d0ba6187af2e0/cdn/scripts/",
-    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@990e5550697b427f9d441209f64d0ba6187af2e0/cdn/scripts/",
-    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@990e5550697b427f9d441209f64d0ba6187af2e0/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@990e5550697b427f9d441209f64d0ba6187af2e0/cdn/scripts/",
-    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/990e5550697b427f9d441209f64d0ba6187af2e0/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@990e5550697b427f9d441209f64d0ba6187af2e0/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@efb9b6218562ef2064fa70d8210587aa01823b82/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@efb9b6218562ef2064fa70d8210587aa01823b82/cdn/scripts/",
+    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@efb9b6218562ef2064fa70d8210587aa01823b82/cdn/scripts/",
+    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@efb9b6218562ef2064fa70d8210587aa01823b82/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@efb9b6218562ef2064fa70d8210587aa01823b82/cdn/scripts/",
+    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/efb9b6218562ef2064fa70d8210587aa01823b82/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@efb9b6218562ef2064fa70d8210587aa01823b82/cdn/scripts/"
   ],
   "bundles": [
     {
@@ -88,12 +89,12 @@
   ],
   "worldbook": {
     "name": "断弦海峡 全境世界书",
-    "version": "1.6.2",
+    "version": "1.6.3",
     "epoch": 2,
     "path": "cdn/worldbook/fe2049_worldbook.json",
     "entriesCount": 981,
-    "bytes": 3372253,
-    "sha256": "e85ed8e5b6e95a7a4d405e162b3a5fbefa4fd30bdb59e7c19cf9cf6f2c244454",
-    "ver": "dc88d0e47b"
+    "bytes": 3378641,
+    "sha256": "8efc7c460cd00a752ea0149c75ba2d270a0ffffbf0d21d2b547f59f33b64f9fa",
+    "ver": "d24ce7ce9a"
   }
 }
