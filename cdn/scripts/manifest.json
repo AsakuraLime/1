@@ -4,7 +4,7 @@
   "epoch": 2,
   "builtAt": "2026-12-27T17:15:20.988Z",
   "repo": "AsakuraLime/1",
-  "ref": "v1.6.4",
+  "ref": "5e1d0211f285e048d6d0bc99831bd46151e543ac",
   "path": "cdn/scripts",
   "notes": [
     "钻管道、爬墙、泅水不再要求卸枪脱甲，剧情也不会凭空让枪丢失、进水或损坏；要寄存武器的场所先问过你再收",
@@ -14,13 +14,13 @@
     "打折买来的配件再转手，会先扣回当初省下的钱"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
-    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
-    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
-    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/v1.6.4/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@5e1d0211f285e048d6d0bc99831bd46151e543ac/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@5e1d0211f285e048d6d0bc99831bd46151e543ac/cdn/scripts/",
+    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@5e1d0211f285e048d6d0bc99831bd46151e543ac/cdn/scripts/",
+    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@5e1d0211f285e048d6d0bc99831bd46151e543ac/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@5e1d0211f285e048d6d0bc99831bd46151e543ac/cdn/scripts/",
+    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/5e1d0211f285e048d6d0bc99831bd46151e543ac/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@5e1d0211f285e048d6d0bc99831bd46151e543ac/cdn/scripts/"
   ],
   "bundles": [
     {
