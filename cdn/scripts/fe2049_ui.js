@@ -16289,36 +16289,63 @@ function attachFloorBridge() {
   const cache = {};  
   const stripNode = n => String(n || '').replace(/^\s*[A-Z]{1,3}\d{1,3}\s*/, '').trim();
   const nodeCode = v => (String(v || '').trim().match(/^([A-Z]{1,3}\d{1,3})(?!\d)/) || [])[1] || '';
+  const normPlace = v => stripNode(v).replace(/[\s的，。、“”‘’"'()（）\[\]·•\-_—:：\/>|]/g, '');
+  const likeness = (a, b) => {
+    const cut = v => new Set(Array.from({ length: Math.max(0, v.length - 1) }, (_, i) => v.slice(i, i + 2))), x = cut(a), y = cut(b);
+    return x.size && y.size ? 2 * [...x].filter(k => y.has(k)).length / (x.size + y.size) : 0;
+  };
+   
+  let placing = null;
    
   function elsewhere(s, rec, name) {
     const F = (s && s.FieldState) || {}, node = F.所在节点, a = nodeCode(node), b = rec.code || '';
-    if (a && b) return a !== b;
-    if (nodeRelated(node, rec.loc)) return false;
-    if (rec.area && F.所在大区 && rec.area !== F.所在大区) return true;
+    if (a && b && a !== b) return true;
+    if (!(a && b) && rec.area && F.所在大区 && rec.area !== F.所在大区) return true;
+    const x = normPlace(node), y = normPlace(rec.loc);
+    if (!x || !y || x === y) return false;
     const map = Object.values((s && s.World && s.World.地区搜索记忆) || {}).filter(v => v && Array.isArray(v.容器));
-    const names = v => v.容器.map(c => String((c && c.名称) || '')), here = map.find(v => nodeRelated(v.节点, node)), there = map.find(v => nodeRelated(v.节点, rec.loc) && names(v).includes(name));
-    if (!here || !there || here === there) return false;
-    const x = names(here), y = names(there);
-    return x.length >= 2 && y.length >= 2 && x.filter(n => y.includes(n)).length < 2;
+    const at = n => (map.find(v => normPlace(v.节点) === n) || {}).容器 || [];
+    const nameOf = c => String((c && (c.名称 || c.name)) || '').replace(/[🔒🔓]/g, '').trim(), dirOf = c => String((c && (c.方位 || c.dir)) || '').trim();
+    const now = at(x).length ? at(x) : (placing || []), was = at(y);
+    const here = now.map(nameOf), there = was.map(nameOf), shared = here.filter(n => there.includes(n)).length, plenty = here.length >= 2 && there.length >= 2;
+     
+    const exact = normPlace(name).length >= 7;
+    if (Math.min(x.length, y.length) >= 2 && (x.includes(y) || y.includes(x))) {
+      if (exact) return false;
+       
+      if (!was.length && typeof rec.seed !== 'string') return true;
+      if (plenty) return shared < 2;
+      const d1 = dirOf(now.find(c => nameOf(c) === name)), d2 = dirOf(was.find(c => nameOf(c) === name));
+      return !!(d1 && d2 && d1 !== d2);
+    }
+    if (exact && likeness(x, y) >= 0.2) return false;
+    return !(likeness(x, y) >= 0.5 && plenty && shared >= Math.min(here.length, there.length));
   }
+  const spentAt = (s, boxId) => { const v = s?.RuntimeOps?.翻空旧箱?.[boxId]; if (typeof v !== 'string') return null; const [code, area, loc, room] = v.split('|'); return { code, area, loc, room }; };
    
   function localName(name, sOpt) {
     const nm = String(name || '');
     if (!nm || nm.includes('＠') || nm.startsWith('遗体#')) return nm;
     const s = sOpt || (NS.getState && NS.getState()), R = (s && s.RuntimeOps && s.RuntimeOps.正则容器) || {};
-    const base = R['B' + rx.hash(`${rx.chatKey()}|${nm}`).toString(36)], node = s && s.FieldState && s.FieldState.所在节点;
+    const node = s && s.FieldState && s.FieldState.所在节点, x = normPlace(node);
+     
+    const kept = Object.values((s && s.World && s.World.地区搜索记忆) || {}).find(v => v && Array.isArray(v.容器) && normPlace(v.节点) === x && !(nodeCode(v.节点) && nodeCode(node) && nodeCode(v.节点) !== nodeCode(node)))?.容器.find(c => c && c.名称 === nm && typeof c.箱名 === 'string' && c.箱名.startsWith(nm));
+    if (kept) return kept.箱名;
+    const id = 'B' + rx.hash(`${rx.chatKey()}|${nm}`).toString(36), base = R[id] || spentAt(s, id);
     if (!base || !base.loc || !elsewhere(s, base, nm)) return nm;
-    const twin = Object.values(R).find(r => r && r.sid && r.sid.startsWith(nm + '＠') && !elsewhere(s, r, nm));
+    const twins = Object.values(R).filter(r => r && r.sid && r.sid.startsWith(nm + '＠'));
+    const twin = twins.find(r => normPlace(r.loc) === x) || twins.find(r => !elsewhere(s, r, nm));
     return twin ? twin.sid : `${nm}＠${stripNode(node)}`;
   }
    
-  const spentBox = (s, boxId) => !!(boxId && s?.RuntimeOps?.翻空旧箱?.[boxId]);
+  const spentBox = (s, boxId) => !!spentAt(s, boxId);
    
-  const HERE_THIN = 10, HERE_BARE = 16;
-  function openedHere(s, skipId) {
-    const F = s.FieldState || {}, now = Number(s.World?.绝对时间?.累计分钟) || 0, code = nodeCode(F.所在节点);
-    return Object.entries(s.RuntimeOps?.正则容器 || {}).filter(([id, r]) => id !== skipId && r && r.type !== '尸体' && Math.abs(now - (Number(r.at) || 0)) < 1440 &&
-      (code && r.code ? code === r.code : r.loc && nodeRelated(F.所在节点, r.loc))).length;
+  const HERE_THIN = 10, HERE_BARE = 16, AREA_THIN = 30, AREA_BARE = 45;
+  function openedHere(s) {
+    const F = s.FieldState || {}, now = Number(s.World?.绝对时间?.累计分钟) || 0, code = nodeCode(F.所在节点), x = normPlace(F.所在节点);
+    const day = Object.values(s.RuntimeOps?.正则容器 || {}).filter(r => r && r.type !== '尸体' && Math.abs(now - (Number(r.at) || 0)) < 1440);
+    const spot = day.filter(r => normPlace(r.loc) === x && !(code && r.code && code !== r.code)).length, wide = code ? day.filter(r => r.code === code).length : 0;
+    return { thin: spot >= HERE_THIN || wide >= AREA_THIN, bare: spot >= HERE_BARE || wide >= AREA_BARE };
   }
   const refillOf = (s, boxId) => (boxId && s && s.RuntimeOps && s.RuntimeOps.补货 && Number(s.RuntimeOps.补货[boxId])) || 0;
   function boxKey(spec) {
@@ -16346,9 +16373,9 @@ function attachFloorBridge() {
     const worn = trip && Math.abs(nowMin - trip.last) <= 180 ? !!trip.worn
       : !!(lastLootMin !== null && (nowMin - lastLootMin) < 1440);
      
-    const here = type === '尸体' ? 0 : openedHere(s);
-    const room = type === '尸体' || type === '武器箱' || here >= HERE_THIN ? '' : roomFor(s, [spec.title, spec.id]);
-    const depleted = (worn || here >= HERE_THIN) && !room;
+    const here = type === '尸体' ? {} : openedHere(s);
+    const room = type === '尸体' || type === '武器箱' || here.thin ? '' : roomFor(s, [spec.title, spec.id]);
+    const depleted = (worn || here.thin) && !room;
     const hot = ((s.World && s.World.热点事件) || []).some(h => h && h.区域 === region && (!T || !h.过期累计分钟 || h.过期累计分钟 > T.累计分钟));
     const p = {
       type, tier: normTier(spec.tier), cond: normCond(spec.state), region, nodeKey, depleted, worn,
@@ -16357,7 +16384,7 @@ function attachFloorBridge() {
       plot: [], plotNames: []
     };
     if (room) p.room = room;
-    if (here >= HERE_BARE || (type === '武器箱' && here >= HERE_THIN)) p.bare = true;
+    if (here.bare || (type === '武器箱' && here.thin)) p.bare = true;
     if (type === '武器箱' || type === '武器配件箱') p.wv = 2;
     if (type === '武器箱') Object.assign(p, { tier: 1, hot: false, inVault: false });
     String(spec.plot || '').split(/[,，、;；]/).map(x => x.trim()).filter(Boolean).forEach(raw => {
@@ -16436,9 +16463,9 @@ function attachFloorBridge() {
       const old = R.正则容器[k];
       if (old && old.sid && old.type !== '尸体') {
         R.翻空旧箱 = R.翻空旧箱 && typeof R.翻空旧箱 === 'object' ? R.翻空旧箱 : {};
-        R.翻空旧箱[k] = old.room || 1;
+        R.翻空旧箱[k] = [old.code, old.area, old.loc, old.room].map(v => String(v || '').replace(/\|/g, '／')).join('|');
         const gone = Object.keys(R.翻空旧箱);
-        gone.slice(0, Math.max(0, gone.length - 1200)).forEach(x => delete R.翻空旧箱[x]);
+        gone.slice(0, Math.max(0, gone.length - 300)).forEach(x => delete R.翻空旧箱[x]);
       }
       delete R.正则容器[k]; delete cache[k];
     });
@@ -16485,7 +16512,7 @@ function attachFloorBridge() {
       }
     }
     if (due) for (const [id, room] of Object.entries(R.翻空旧箱 || {})) {
-      if (room !== key) continue;
+      if (String(room).split('|')[3] !== key) continue;
       R.补货[id] = (Number(R.补货[id]) || 0) + 1; delete R.翻空旧箱[id]; delete cache[id];
       for (const area of Object.values((s.World && s.World.地区搜索记忆) || {})) for (const c of (area && area.容器) || []) if (c && rx.loot.boxIdOf(String(c.名称 || ''), s) === id) { c.已搜 = false; delete c.searched; filled.push(c.名称); }
     }
@@ -17408,7 +17435,7 @@ function attachFloorBridge() {
     bodies, bodySpec, keyUsed, ROOM_REFILL_MIN, normType, qualityDist, registerPlots, resolvePlot, shortName, cardShortName, strW, cutChance,
     findEnemy,
     nodeRelated,
-    spentBox, nodeCode, openedHere,
+    spentBox, nodeCode, openedHere, elsewhere, normPlace, placingWith(list, fn) { const old = placing; placing = list; try { return fn(); } finally { placing = old; } },
     boxIdOf(name, s) { return 'B' + rx.hash(`${rx.chatKey()}|${localName(name, s)}`).toString(36); }, localName,
     _cache: cache, _clearCache() { Object.keys(cache).forEach(k => delete cache[k]); Object.keys(fightSeen).forEach(k => delete fightSeen[k]); seen = null; }
   };
@@ -17834,7 +17861,7 @@ function attachFloorBridge() {
    
   function sealedHere(s) {
     const F = s?.FieldState || {}, now = Number(s?.World?.绝对时间?.累计分钟) || 0, L = rx.loot, code = L?.nodeCode?.(F.所在节点);
-    return (Array.isArray(s?.RuntimeOps?.箱柜封存) ? s.RuntimeOps.箱柜封存 : []).find(x => x && Math.abs(now - x.at) < 1440 && (code && x.code ? code === x.code : L?.nodeRelated?.(F.所在节点, x.loc))) || null;
+    return (Array.isArray(s?.RuntimeOps?.箱柜封存) ? s.RuntimeOps.箱柜封存 : []).find(x => x && Math.abs(now - x.at) < 1440 && !(code && x.code && code !== x.code) && L?.normPlace?.(F.所在节点) === L?.normPlace?.(x.loc)) || null;
   }
   function sealHere(s) {
     if (sealedHere(s)) return false;
@@ -17878,7 +17905,7 @@ function attachFloorBridge() {
     }
 
      
-    const opened = rx.loot ? Object.values(R).filter(r => r && r.seed && rx.loot.nodeRelated(s.FieldState?.所在节点, r.loc)) : [];
+    const opened = rx.loot ? Object.values(R).filter(r => r && r.seed && rx.loot.nodeRelated(s.FieldState?.所在节点, r.loc) && !rx.loot.elsewhere(s, r, String(r.sid || r.title || '').split('＠')[0])) : [];
     const openedId = r => r.sid ? r.sid : String(r.seed).startsWith(rx.chatKey() + '|') ? String(r.seed).slice(rx.chatKey().length + 1) : '';
     const reopen = r => ({ ok: true, spec: Object.assign({}, sp, { id: openedId(r), type: r.type || sp.type, title: r.title || sp.title, lock: '' }), list });
     const wanted = [sp.id, sp.title].map(normKey).filter(Boolean);
@@ -17943,7 +17970,7 @@ function attachFloorBridge() {
       const hitLk = hit.lock && hit.lock.kind ? hit.lock : null;
       let effLk = spLk || hitLk || null;
       if (!effLk && sp.mid != null) {
-        const curList = parse(msgText(sp.mid));
+        const curList = parse(msgText(sp.mid)) || [];
         const curHit = (sp.id && matchInList(curList, sp.id, normType)) || (sp.title && matchInList(curList, sp.title, normType));
         if (curHit && curHit.lock && curHit.lock.kind) effLk = curHit.lock;
       }
@@ -18019,11 +18046,12 @@ function attachFloorBridge() {
   }
   function isContainerOpened(s, item) {
     if (!item) return false;
-    if (item.已搜 || item.searched) return true;
-    const nm = String(item.名称 || item.name || '').replace(/[🔒🔓]/g, '').trim();
-    if (!nm || !rx.loot || typeof rx.loot.boxIdOf !== 'function') return false;
-    const boxId = rx.loot.boxIdOf(nm, s);
+    const nm = String(item.名称 || item.name || '').replace(/[🔒🔓]/g, '').trim(), flag = !!(item.已搜 || item.searched);
+    if (!nm || !rx.loot || typeof rx.loot.boxIdOf !== 'function') return flag;
+    const boxId = rx.loot.boxIdOf(item.箱名 || nm, s);
     const rec = s && s.RuntimeOps && s.RuntimeOps.正则容器 && s.RuntimeOps.正则容器[boxId];
+     
+    if (flag) return !!rec || (item.箱名 || rx.loot.localName(nm, s)) === nm || !!rx.loot.spentBox?.(s, boxId);
     return !!(rec && Array.isArray(rec.revealed) && rec.revealed.length > 0) || !!(rx.loot.spentBox && rx.loot.spentBox(s, boxId));
   }
   function normMemItem(s, raw) {
@@ -18039,7 +18067,8 @@ function attachFloorBridge() {
       类型: type,
       方位: String(raw.方位 || raw.dir || '').trim(),
       锁: type === '尸体' ? '' : lockTextOf(raw.锁 != null ? raw.锁 : raw.lock),
-      已搜: isContainerOpened(s, raw)
+      已搜: isContainerOpened(s, raw),
+      ...(typeof raw.箱名 === 'string' && raw.箱名.startsWith(name + '＠') ? { 箱名: raw.箱名 } : {})
     };
   }
   function pruneRegions(map) {
@@ -18077,7 +18106,9 @@ function attachFloorBridge() {
     }
     const map = st.World.地区搜索记忆;
     const seal = sealedHere(st);
-    const incoming = (Array.isArray(parsedList) ? parsedList : []).map(x => normMemItem(st, x)).filter(x => x && (!seal || x.类型 === '尸体' || knownWhenSealed(seal, x.名称)));
+     
+    const pin = x => { if (x && x.类型 !== '尸体' && !x.箱名) { const nm = rx.loot.localName(x.名称, st); if (nm !== x.名称) x.箱名 = nm; } return x; };
+    const incoming = rx.loot.placingWith(Array.isArray(parsedList) ? parsedList : [], () => (Array.isArray(parsedList) ? parsedList : []).map(x => pin(normMemItem(st, x)))).filter(x => x && (!seal || x.类型 === '尸体' || knownWhenSealed(seal, x.名称)));
     const nowMin = Number(st.World?.绝对时间?.累计分钟) || 0;
     const hit = findRegionEntry(map, st, o.node);
     let changed = false;
@@ -18170,10 +18201,10 @@ function attachFloorBridge() {
     const reg = getRegion(st);
     const parseLk = rx.lock && typeof rx.lock.parseLockText === 'function' ? rx.lock.parseLockText : null;
     if (!reg || !reg.containers.length) {
-      const list = incoming.map(c => Object.assign({}, c, {
+      const list = rx.loot.placingWith(incoming, () => incoming.map(c => Object.assign({}, c, {
         inView: true,
         searched: !!(c.searched || c.opened || isContainerOpened(st, c))
-      }));
+      })));
       const searched = list.filter(c => c.searched).length;
       return { list, searched, total: list.length, key: regionKeyOf(st), hasMemory: false };
     }
@@ -29082,4 +29113,4 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
 
 }
 }
-export const bundle="fe2049_ui.js";export const bundleVer="30893603e9";
+export const bundle="fe2049_ui.js";export const bundleVer="1f7308ccff";

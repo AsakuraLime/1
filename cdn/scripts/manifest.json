@@ -2,9 +2,9 @@
   "name": "断弦海峡",
   "version": "1.6.3",
   "epoch": 2,
-  "builtAt": "2026-12-27T02:58:21.419Z",
+  "builtAt": "2026-12-27T03:25:31.446Z",
   "repo": "AsakuraLime/1",
-  "ref": "365c58ebafdce1942091f61288cec7ee1f7549df",
+  "ref": "v1.6.3",
   "path": "cdn/scripts",
   "notes": [
     "只有战斗、交涉、工程医疗才会判定；没有敌人时走路、攀爬、潜行、查看都直接完成；对峙时挪掩体不会招来一轮齐射",
@@ -34,16 +34,17 @@
     "没打起来时，消音枪声听着不像枪响：附近的敌人只会起疑过来看看，找不到就算了；贴得很近，或者一直连着打，还是会被听出来",
     "潜行普通失败只会让敌人更警觉一层，大失败才当场暴露；无声干掉一伙人里的一个，其余的先起疑，看见尸体才知道出事",
     "搜过的箱柜和遗体不会再复原：技能、时间倒流、换名字、拨钟都不行；同一处一天里翻得太多就没东西了",
+    "修复换了地方，同名的箱柜被当成已经搜过；旧存档里标错的会自己改回来",
     "行动判定一轮只判一次，更新变量时不再重复触发"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@365c58ebafdce1942091f61288cec7ee1f7549df/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@365c58ebafdce1942091f61288cec7ee1f7549df/cdn/scripts/",
-    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@365c58ebafdce1942091f61288cec7ee1f7549df/cdn/scripts/",
-    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@365c58ebafdce1942091f61288cec7ee1f7549df/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@365c58ebafdce1942091f61288cec7ee1f7549df/cdn/scripts/",
-    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/365c58ebafdce1942091f61288cec7ee1f7549df/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@365c58ebafdce1942091f61288cec7ee1f7549df/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.6.3/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.6.3/cdn/scripts/",
+    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@v1.6.3/cdn/scripts/",
+    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@v1.6.3/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.6.3/cdn/scripts/",
+    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/v1.6.3/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.6.3/cdn/scripts/"
   ],
   "bundles": [
     {
@@ -80,9 +81,9 @@
         "12_floor_mount_and_stream.js",
         "05_floating_terminal_widget.js"
       ],
-      "bytes": 2426099,
-      "sha256": "0224cf9be26502c828f408bd0e3bb8d42c3c9133d60595ecf29db3b0df9bde81",
-      "ver": "30893603e9"
+      "bytes": 2428963,
+      "sha256": "0a362034661fb88dfee657829c0795afb1d764a2691882e984e7201d7d1468fc",
+      "ver": "1f7308ccff"
     }
   ],
   "worldbook": {
