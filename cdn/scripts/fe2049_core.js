@@ -9097,6 +9097,14 @@ __feDone["fe2049_core.js"]=__feRun;
     }
     for (const r of ['World', 'FieldState', 'Social']) if (!isObj(next[r]) && isObj(prev[r])) next[r] = clone(prev[r]);
     if (next.World && !isObj(next.World.地区搜索记忆)) next.World.地区搜索记忆 = clone(isObj(prev.World?.地区搜索记忆) ? prev.World.地区搜索记忆 : {});
+     
+    if (next.World && isObj(prev.World?.地区搜索记忆)) for (const [k, was] of Object.entries(prev.World.地区搜索记忆)) {
+      const done = (Array.isArray(was?.容器) ? was.容器 : []).filter(c => c && c.名称 && (c.已搜 || c.searched));
+      if (!done.length) continue;
+      const now = next.World.地区搜索记忆[k];
+      if (!isObj(now) || !Array.isArray(now.容器)) { next.World.地区搜索记忆[k] = clone(was); continue; }
+      for (const c of done) { const same = now.容器.find(x => x && (x.名称 || x.name) === c.名称); if (same) same.已搜 = true; else now.容器.push(clone(c)); }
+    }
     if (text(next.World?.天气, 32) === false && next.World) next.World.天气 = prev.World?.天气 ?? '';
     settleClock(next, prev, audit);
     const writes = explicitPaths.get(variables) || new Set();
@@ -9543,6 +9551,8 @@ __feDone["fe2049_core.js"]=__feRun;
     if (Number.isInteger(floor)) {
       try {
         const sight = NS.rx?.sight, seen = sight?.parse?.(sight.msgText(floor) || '');
+        const seal = NS._pendingSeal;
+        if (seal && seal.chat === currentChatKey() && Number(seal.msgId) + 1 === info?.id && sight?.regionMemory?.sealHere?.(s)) dirty = true;
         boxesBefore.set(s, (sight?.regionMemory?.getRegion?.(s)?.containers || []).map(c => c.名称));
         if (seen?.length && sight.regionMemory.syncFromSceneBar(s, seen).changed) dirty = true;
       } catch (e) { console.warn('[FE2049] 箱柜登记失败', e); }
@@ -10086,4 +10096,4 @@ __feDone["fe2049_core.js"]=__feRun;
 
 }
 }
-export const bundle="fe2049_core.js";export const bundleVer="6581fb9505";
+export const bundle="fe2049_core.js";export const bundleVer="ca709ee183";

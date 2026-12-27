@@ -3307,16 +3307,18 @@ __feDone["fe2049_ui.js"]=__feRun;
     const hit = all.filter(c => c.类型 !== '尸体' && judged.boxes.includes(c.名称));
     return hit.length ? `[开箱] 主角要开的是 ${hit.map(c => `「${c.名称}」（${c.类型}${c.锁 ? '，' + c.锁 : ''}）`).join('、')}。不检定，正文写到动手为止，不写开没开成、里面有什么，这一层就输出 ${hit.map(c => `<LootBox type="${c.类型}" id="${c.名称}"${c.锁 ? ` lock="${c.锁}"` : ''} .../>`).join(' ')}，其余属性照常补齐，开锁和翻找都在卡片里完成。` : '';
   };
+  const RESTOCK_RULE = '[箱柜不会复原] 玩家想让搜过的箱柜或遗体重新有东西，或者凭空变出新的，这办不到。技能照常发动，照它原本的效果写，但箱柜还是空的，不出现新的箱柜和物资；不输出 <LootBox/>，<SceneBar> 不加新箱柜，也不写 获赠。';
+  const restockLine = judged => judged?.restock ? RESTOCK_RULE : '';
    
   NS.buildTurnCheck = function buildTurnCheck(state, turnDice, preview, judged) {
     const missed = (preview?.skipped || []).map(x => `${x.name ? `「${x.name}」` : '有一步动作'}没有结算：${x.why}，正文不要写成已经生效。`);
     if (preview?.result?.injected) return [
       preview.result.injected, ...missed,
       preview.result.quiet ? '' : '[本轮判定] 上面是玩家这句话的结算结果，骰点 '+turnDice.roll+'，回复落楼后自动入账。正文、击倒与伤情照此写。',
-      preview.result.echo || '', outLine(judged), boxLine(state, judged), SELF_RULE,
+      preview.result.echo || '', outLine(judged), restockLine(judged) || boxLine(state, judged), SELF_RULE,
       'FieldState.战斗指令 不再提交，其余有变化的变量照常写进 <UpdateVariable>。'
     ].filter(Boolean).join('\n');
-    if (turnDice && judged && !judged.actions.length) return ['<TurnCheck>', diceLine(turnDice), NO_ACTION_RULE, judged.span >= 60 ? `[时间] 这句话前后大约要 ${Math.round(judged.span / 60)} 分钟，按正文实际经过更新 World.绝对时间 的时、分。` : '', outLine(judged), boxLine(state, judged), SELF_RULE, '敌对目标一出场就写进 FieldState.战斗信息，未开火也要登记。', '</TurnCheck>'].filter(Boolean).join('\n');
+    if (turnDice && judged && !judged.actions.length) return ['<TurnCheck>', diceLine(turnDice), NO_ACTION_RULE, judged.span >= 60 ? `[时间] 这句话前后大约要 ${Math.round(judged.span / 60)} 分钟，按正文实际经过更新 World.绝对时间 的时、分。` : '', outLine(judged), restockLine(judged) || boxLine(state, judged), SELF_RULE, '敌对目标一出场就写进 FieldState.战斗信息，未开火也要登记。', '</TurnCheck>'].filter(Boolean).join('\n');
     if (!turnDice) return '';
     return ['<TurnCheck>', diceLine(turnDice), DUTY_RULE, COMMAND_RULE, NS.combat?.shotHint?.(state, turnDice) || '',
       SELF_RULE, '敌对目标一出场就写进 FieldState.战斗信息，未开火也要登记，下一轮判定才能提前算好。', '</TurnCheck>'].filter(Boolean).join('\n');
@@ -3855,6 +3857,7 @@ __feDone["fe2049_ui.js"]=__feRun;
         if (isCurrent) NS._turnOpen = { chat: NS.currentChatKey?.(), msgId: String(userMsg.messageId) };
         if (isCurrent) { NS._pendingCombatCommit = preview ? preview.commit : null; NS._doneCombatCommit = null; if (judged) NS._judgeMissed = null; }
         if (isCurrent) NS._pendingSeen = !preview && judged?.seen ? { chat: NS.currentChatKey?.(), msgId: String(userMsg.messageId), seen: judged.seen, key: NS.combat.keyForMessage(userMsg.messageId, userMsg.text) } : null;
+        if (isCurrent) NS._pendingSeal = judged?.restock ? { chat: NS.currentChatKey?.(), msgId: String(userMsg.messageId) } : null;
          
         if (isCurrent) NS._turnSpan = judged?.span > 0 ? { chat: NS.currentChatKey?.(), msgId: String(userMsg.messageId), sec: preview ? judged.span : Math.min(1800, judged.span) } : null;
         NS._lastCombatDiag = {
@@ -3891,6 +3894,16 @@ __feDone["fe2049_ui.js"]=__feRun;
          
         if (phase === 'after' && NS.isInternalApiRunning?.() && !Object.hasOwn(_options || {}, 'automatic_trigger')) return;
         if (type === 'quiet' || type === 'impersonate' || type === 'continue') return;
+        const lastMsg = hostWin.SillyTavern?.getContext?.()?.chat?.at?.(-1);
+        const replied = !!lastMsg && !(lastMsg.is_user || lastMsg.role === 'user') && type !== 'regenerate' && type !== 'swipe';
+         
+        const aside = phase === 'after' && replied && !Object.hasOwn(_options || {}, 'automatic_trigger') && !String(hostWin.document?.querySelector?.('#send_textarea')?.value || '').trim();
+        if (aside) {
+          const un = host('uninjectPrompts'), inj = host('injectPrompts');
+          if (un) { try { un([BRIEF_ID, CHECK_ID, 'fe2049_combat']); } catch (_) {} }
+          if (inj) { try { inj([{ id: BRIEF_ID, position: 'in_chat', depth: 1, role: 'system', content: NS.buildFieldBrief(NS.getState(), {}) }]); } catch (err) { NS._lastBriefError = String(err?.message || err); } }
+          return;
+        }
         if (phase === 'after') {
           if (afterCmdHandled && type === 'normal') return;
           afterCmdHandled = true;
@@ -3921,7 +3934,7 @@ __feDone["fe2049_ui.js"]=__feRun;
             generationArmed = !isRollbackGen;
             NS._turnGenerating = true;
              
-            if (phase === 'after' && !pendingTxt) waiting = judgeThenInject(userMsg, turnOpts).catch(err => { NS._lastBriefError = String(err?.message || err); });
+            if (phase === 'after' && !pendingTxt && !replied) waiting = judgeThenInject(userMsg, turnOpts).catch(err => { NS._lastBriefError = String(err?.message || err); });
           } catch (err) { NS._lastBriefError=String(err?.message||err); return; }
           NS._lastBriefError=null;
           try { sentNotes = new Set(storyNotes(NS.getState()).map(x => x[0])); } catch (_) { sentNotes = new Set(); }
@@ -4119,7 +4132,7 @@ __feDone["fe2049_ui.js"]=__feRun;
 - 主角没有需要处理的动作时，actions 写空数组。
 
 输出格式
-{"耗时秒":数字,"现场":{"恶劣环境":false,"无救援":false,"对峙":false,"室内":false,"嘈杂":false},"暴露":"无","enemies":[...],"离场":[...],"开箱":[...],"actions":[...]}
+{"耗时秒":数字,"现场":{"恶劣环境":false,"无救援":false,"对峙":false,"室内":false,"嘈杂":false},"暴露":"无","enemies":[...],"离场":[...],"开箱":[...],"复原容器":false,"actions":[...]}
 
 耗时秒（必填）：玩家这句话里的事从头到尾实际要花多少秒，看事情本身，不看字数，也不因为要检定就缩短。开枪、扑倒这类几秒；一来一回的谈判、盘问、讨价还价通常几分钟；破解、包扎、搜屋、翻越按常理估；赶路、等待按距离和约定的时间估。
 
@@ -4130,6 +4143,8 @@ __feDone["fe2049_ui.js"]=__feRun;
 离场：清单里的敌人，正文已经写明 他死了、昏了、伤重到只能躺着等死、被制住、缴械投降或跑掉的，每人一项 {"名字":"照抄清单","去向":"死亡、失去战力、投降、逃走 四选一"}。只是挂了彩、还能动手的不算。没有就写空数组。
 
 开箱：玩家这句话里主角要打开、撬开或翻找的箱包柜子和遗体以外的容器，照抄【当前变量】里“这里的容器”的名字。没有就写空数组。
+
+复原容器：玩家这句话想让已经搜过的箱柜、遗体重新有东西，或者靠技能、异能、装具、时间倒流、自称改写现实之类的办法变出新的箱柜和物资，写 true。正常走到别处找没翻过的箱子、用钥匙开门、买卖补货都写 false。
 
 enemies：前情或这句话里已经在场、与主角敌对、清单里还没有的人。没有就写空数组，不要凭空添人。
 先对一遍清单和【已经倒下的】：同一个人换了叫法（吊车哨兵、塔吊上的枪手、那个狙击手）仍是同一个，沿用清单里的名字，不再写进来。打到一半才出现的新人，要前情真的写过他从哪里来，并把这句写进 来路；没写过就不添。每项：
@@ -4203,7 +4218,7 @@ actions 每项的字段，用不上的省略：
           try {
             const o = JSON.parse(t.slice(i, j + 1).replace(/,\s*([}\]])/g, '$1'));
             const flag = k => typeof o.现场?.[k] === 'boolean' ? { [k]: o.现场[k] } : {};
-            if (Array.isArray(o.actions)) return { scene: { ...flag('恶劣环境'), ...flag('无救援'), ...flag('对峙'), ...flag('室内'), ...flag('嘈杂') }, seen: ['目击', '监控', '无人机', '警报'].includes(o.暴露) ? o.暴露 : '', actions: o.actions.filter(x => x && typeof x === 'object').slice(0, 4), span: Math.min(86400, Math.max(0, Math.round(Number(o.耗时秒) || 0))), enemies: (Array.isArray(o.enemies) ? o.enemies : []).filter(x => x && typeof x === 'object').slice(0, 10),
+            if (Array.isArray(o.actions)) return { restock: o.复原容器 === true, scene: { ...flag('恶劣环境'), ...flag('无救援'), ...flag('对峙'), ...flag('室内'), ...flag('嘈杂') }, seen: ['目击', '监控', '无人机', '警报'].includes(o.暴露) ? o.暴露 : '', actions: o.actions.filter(x => x && typeof x === 'object').slice(0, 4), span: Math.min(86400, Math.max(0, Math.round(Number(o.耗时秒) || 0))), enemies: (Array.isArray(o.enemies) ? o.enemies : []).filter(x => x && typeof x === 'object').slice(0, 10),
               boxes: (Array.isArray(o.开箱) ? o.开箱 : []).filter(x => typeof x === 'string' && x.trim()).slice(0, 4).map(x => x.trim()),
               downs: (Array.isArray(o.离场) ? o.离场 : []).filter(x => x && typeof x === 'object' && x.名字 && NS.downs.kinds.includes(x.去向)).slice(0, 8).map(x => ({ name: String(x.名字).trim(), kind: x.去向 })) };
           } catch (_) {}
@@ -16296,6 +16311,15 @@ function attachFloorBridge() {
     const twin = Object.values(R).find(r => r && r.sid && r.sid.startsWith(nm + '＠') && !elsewhere(s, r, nm));
     return twin ? twin.sid : `${nm}＠${stripNode(node)}`;
   }
+   
+  const spentBox = (s, boxId) => !!(boxId && s?.RuntimeOps?.翻空旧箱?.[boxId]);
+   
+  const HERE_THIN = 10, HERE_BARE = 16;
+  function openedHere(s, skipId) {
+    const F = s.FieldState || {}, now = Number(s.World?.绝对时间?.累计分钟) || 0, code = nodeCode(F.所在节点);
+    return Object.entries(s.RuntimeOps?.正则容器 || {}).filter(([id, r]) => id !== skipId && r && r.type !== '尸体' && Math.abs(now - (Number(r.at) || 0)) < 1440 &&
+      (code && r.code ? code === r.code : r.loc && nodeRelated(F.所在节点, r.loc))).length;
+  }
   const refillOf = (s, boxId) => (boxId && s && s.RuntimeOps && s.RuntimeOps.补货 && Number(s.RuntimeOps.补货[boxId])) || 0;
   function boxKey(spec) {
     const ck = rx.chatKey();
@@ -16318,11 +16342,13 @@ function attachFloorBridge() {
     const lastLootMin = (nodeKey && Number.isFinite(+decayDict[nodeKey])) ? +decayDict[nodeKey] : null;
      
     const trip = nodeKey && s.RuntimeOps && s.RuntimeOps.搜刮趟次 && s.RuntimeOps.搜刮趟次[nodeKey];
-    const worn = trip && nowMin >= trip.last && nowMin - trip.last <= 180 ? !!trip.worn
-      : !!(lastLootMin !== null && nowMin >= lastLootMin && (nowMin - lastLootMin) < 1440);
      
-    const room = type === '尸体' || type === '武器箱' ? '' : roomFor(s, [spec.title, spec.id]);
-    const depleted = worn && !room;
+    const worn = trip && Math.abs(nowMin - trip.last) <= 180 ? !!trip.worn
+      : !!(lastLootMin !== null && (nowMin - lastLootMin) < 1440);
+     
+    const here = type === '尸体' ? 0 : openedHere(s);
+    const room = type === '尸体' || type === '武器箱' || here >= HERE_THIN ? '' : roomFor(s, [spec.title, spec.id]);
+    const depleted = (worn || here >= HERE_THIN) && !room;
     const hot = ((s.World && s.World.热点事件) || []).some(h => h && h.区域 === region && (!T || !h.过期累计分钟 || h.过期累计分钟 > T.累计分钟));
     const p = {
       type, tier: normTier(spec.tier), cond: normCond(spec.state), region, nodeKey, depleted, worn,
@@ -16331,6 +16357,7 @@ function attachFloorBridge() {
       plot: [], plotNames: []
     };
     if (room) p.room = room;
+    if (here >= HERE_BARE || (type === '武器箱' && here >= HERE_THIN)) p.bare = true;
     if (type === '武器箱' || type === '武器配件箱') p.wv = 2;
     if (type === '武器箱') Object.assign(p, { tier: 1, hot: false, inVault: false });
     String(spec.plot || '').split(/[,，、;；]/).map(x => x.trim()).filter(Boolean).forEach(raw => {
@@ -16369,6 +16396,7 @@ function attachFloorBridge() {
   function build(boxId, seed, p, title) {
     (p.plotNames || []).forEach(([id, nm, price]) => { if (!DB[id]) DB[id] = plotDef(nm, price); });
     const g = generate(p, seed);
+    if (p.bare) g.entries = [];
     cache[boxId] = { boxId, seed, params: p, title, cols: g.cols, rows: g.rows, entries: g.entries, corpseProfile: g.corpseProfile || null };
     return cache[boxId];
   }
@@ -16404,7 +16432,16 @@ function attachFloorBridge() {
     const room = box.params.room || (box.params.type === '武器箱' ? roomFor(s, [box.title]) : '');
     if (room) rec.room = room;
     const ks = Object.keys(R.正则容器);
-    ks.slice(0, Math.max(0, ks.length - MAX_BOXES)).forEach(k => delete R.正则容器[k]);
+    ks.slice(0, Math.max(0, ks.length - MAX_BOXES)).forEach(k => {
+      const old = R.正则容器[k];
+      if (old && old.sid && old.type !== '尸体') {
+        R.翻空旧箱 = R.翻空旧箱 && typeof R.翻空旧箱 === 'object' ? R.翻空旧箱 : {};
+        R.翻空旧箱[k] = old.room || 1;
+        const gone = Object.keys(R.翻空旧箱);
+        gone.slice(0, Math.max(0, gone.length - 1200)).forEach(x => delete R.翻空旧箱[x]);
+      }
+      delete R.正则容器[k]; delete cache[k];
+    });
     (box.params.plotNames || []).forEach(([id, nm, price]) => {
       R.剧情物品 = R.剧情物品 && typeof R.剧情物品 === 'object' ? R.剧情物品 : {};
       if (!R.剧情物品[id]) R.剧情物品[id] = { name: nm, at: T.累计分钟 || 0, ...(price ? { price } : {}) };
@@ -16447,6 +16484,13 @@ function attachFloorBridge() {
         for (const area of Object.values((s.World && s.World.地区搜索记忆) || {})) for (const c of (area && area.容器) || []) if (c && rx.loot.boxIdOf(String(c.名称 || ''), s) === id) { c.已搜 = false; delete c.searched; }
       }
     }
+    if (due) for (const [id, room] of Object.entries(R.翻空旧箱 || {})) {
+      if (room !== key) continue;
+      R.补货[id] = (Number(R.补货[id]) || 0) + 1; delete R.翻空旧箱[id]; delete cache[id];
+      for (const area of Object.values((s.World && s.World.地区搜索记忆) || {})) for (const c of (area && area.容器) || []) if (c && rx.loot.boxIdOf(String(c.名称 || ''), s) === id) { c.已搜 = false; delete c.searched; filled.push(c.名称); }
+    }
+     
+    if (Array.isArray(R.箱柜封存)) R.箱柜封存 = R.箱柜封存.filter(x => !(x && (x.code ? x.code === nodeCode(s.FieldState?.所在节点) : nodeRelated(s.FieldState?.所在节点, x.loc))));
     rooms[key] = { at: due || !old ? now : old.at, last: now, 大区: s.FieldState && s.FieldState.所在大区, loc: stripNode(s.FieldState && s.FieldState.所在节点), code: nodeCode(s.FieldState && s.FieldState.所在节点), 外面: outside };
     return filled;
   }
@@ -16708,7 +16752,7 @@ function attachFloorBridge() {
     const rec = recOf(s, boxId);
     if (!box) {
       if (rec && rec.params && rec.seed) box = build(boxId, rec.seed, rec.params, rec.title);
-      else { const p = freshParams(s, sp); box = build(boxId, seed, p, titleOf(sp, p)); }
+      else { const p = freshParams(s, sp); if (spentBox(s, boxId)) p.bare = true; box = build(boxId, seed, p, titleOf(sp, p)); }
     }
     if (sid) box.sid = sid;
     if (sp.mid != null) box.from = `${sp.mid}|${sp.idx || 0}`;
@@ -17364,6 +17408,7 @@ function attachFloorBridge() {
     bodies, bodySpec, keyUsed, ROOM_REFILL_MIN, normType, qualityDist, registerPlots, resolvePlot, shortName, cardShortName, strW, cutChance,
     findEnemy,
     nodeRelated,
+    spentBox, nodeCode, openedHere,
     boxIdOf(name, s) { return 'B' + rx.hash(`${rx.chatKey()}|${localName(name, s)}`).toString(36); }, localName,
     _cache: cache, _clearCache() { Object.keys(cache).forEach(k => delete cache[k]); Object.keys(fightSeen).forEach(k => delete fightSeen[k]); seen = null; }
   };
@@ -17719,6 +17764,7 @@ function attachFloorBridge() {
     const boxId = rx.loot.boxIdOf(nm);
     const rec = s && s.RuntimeOps && s.RuntimeOps.正则容器 && s.RuntimeOps.正则容器[boxId];
     const st = rx.loot.status ? rx.loot.status(boxId) : null;
+    if (!rec && rx.loot.spentBox?.(s, boxId)) return { text: '已搜空', opened: true, finished: true, left: 0, remain: 0, canResume: false, lockOpen: true };
     if (!rec || !st || !st.opened) return { text: '未搜', opened: false, finished: false, lockOpen };
     const left = Number(st.left) || 0, remain = Number(st.remain) || 0;
     const text = left > 0 ? `翻过，还剩${left}格没翻` : remain > 0 ? `翻完，还有${remain}件没拿` : '已搜空';
@@ -17784,6 +17830,19 @@ function attachFloorBridge() {
     const mem = (regionMemory.getRegion(s)?.containers || []).map(c => ({ name: c.名称, type: c.类型 }));
     return pairLists(mem, list).map((at, i) => at < 0 ? list[i] : Object.assign({}, list[i], { name: mem[at].name }));
   }
+
+   
+  function sealedHere(s) {
+    const F = s?.FieldState || {}, now = Number(s?.World?.绝对时间?.累计分钟) || 0, L = rx.loot, code = L?.nodeCode?.(F.所在节点);
+    return (Array.isArray(s?.RuntimeOps?.箱柜封存) ? s.RuntimeOps.箱柜封存 : []).find(x => x && Math.abs(now - x.at) < 1440 && (code && x.code ? code === x.code : L?.nodeRelated?.(F.所在节点, x.loc))) || null;
+  }
+  function sealHere(s) {
+    if (sealedHere(s)) return false;
+    const F = s.FieldState || {}, RO = s.RuntimeOps = s.RuntimeOps || {}, known = (regionMemory.getRegion(s)?.containers || []).map(c => c.名称);
+    RO.箱柜封存 = (Array.isArray(RO.箱柜封存) ? RO.箱柜封存 : []).concat([{ at: Number(s.World?.绝对时间?.累计分钟) || 0, loc: String(F.所在节点 || ''), code: rx.loot?.nodeCode?.(F.所在节点) || '', 已有: known.slice(0, 40) }]).slice(-12);
+    return true;
+  }
+  const knownWhenSealed = (seal, name) => seal.已有.some(n => normKey(n) === normKey(name));
 
   function check(spec) {
     const sp = Object.assign({}, spec || {});
@@ -17859,12 +17918,17 @@ function attachFloorBridge() {
           list
         };
       }
+       
+      const searched = sp.enemy && opened.findLast(r => r.type === '尸体' && r.from !== `${sp.mid}|${sp.idx || 0}` && normKey(r.params?.enemyName) === normKey(sp.enemy) && (Number(s.World?.绝对时间?.累计分钟) || 0) - (Number(r.at) || 0) <= 240 && openedId(r));
+      if (searched) return reopen(searched);
       const seenMatch = sp.enemy && rx.loot && rx.loot.findEnemy && rx.loot.findEnemy(s, sp.enemy);
       if (seenMatch) {
         return { ok: true, spec: Object.assign({}, sp, { type: '尸体', lock: '' }), list };
       }
     }
 
+    const seal = normType === '尸体' ? null : sealedHere(s);
+    if (seal && !wanted.some(w => seal.已有.some(n => normKey(n) === w))) return { ok: false, msg: '这里能翻的早就翻过了，没有别的箱柜。', list };
      
     const exactIn = l => l.find(x => wanted.includes(normKey(x.name)));
     const regMem = regionMemory.getRegion(s);
@@ -17960,7 +18024,7 @@ function attachFloorBridge() {
     if (!nm || !rx.loot || typeof rx.loot.boxIdOf !== 'function') return false;
     const boxId = rx.loot.boxIdOf(nm, s);
     const rec = s && s.RuntimeOps && s.RuntimeOps.正则容器 && s.RuntimeOps.正则容器[boxId];
-    return !!(rec && Array.isArray(rec.revealed) && rec.revealed.length > 0);
+    return !!(rec && Array.isArray(rec.revealed) && rec.revealed.length > 0) || !!(rx.loot.spentBox && rx.loot.spentBox(s, boxId));
   }
   function normMemItem(s, raw) {
     if (!raw || typeof raw !== 'object') return null;
@@ -18012,7 +18076,8 @@ function attachFloorBridge() {
       st.World.地区搜索记忆 = {};
     }
     const map = st.World.地区搜索记忆;
-    const incoming = (Array.isArray(parsedList) ? parsedList : []).map(x => normMemItem(st, x)).filter(Boolean);
+    const seal = sealedHere(st);
+    const incoming = (Array.isArray(parsedList) ? parsedList : []).map(x => normMemItem(st, x)).filter(x => x && (!seal || x.类型 === '尸体' || knownWhenSealed(seal, x.名称)));
     const nowMin = Number(st.World?.绝对时间?.累计分钟) || 0;
     const hit = findRegionEntry(map, st, o.node);
     let changed = false;
@@ -18100,7 +18165,8 @@ function attachFloorBridge() {
   }
   function resolveForHud(s, tagList) {
     const st = s || (NS.getState ? NS.getState() : null);
-    const incoming = Array.isArray(tagList) ? tagList : [];
+    const seal = sealedHere(st);
+    const incoming = (Array.isArray(tagList) ? tagList : []).filter(c => !seal || c.type === '尸体' || knownWhenSealed(seal, c.name));
     const reg = getRegion(st);
     const parseLk = rx.lock && typeof rx.lock.parseLockText === 'function' ? rx.lock.parseLockText : null;
     if (!reg || !reg.containers.length) {
@@ -18142,7 +18208,7 @@ function attachFloorBridge() {
     const cur = getRegion(st);
     if (cur && cur.total > 0) {
       const desc = cur.containers.map(c => `${c.名称}(${c.类型}${c.锁 ? ',' + c.锁 : ''},${c.已搜 ? (statusOf(c.名称).opened ? statusOf(c.名称).text : '已搜') : '未搜'})`).join('、');
-      lines.push(`[地区容器记忆] 当前地点「${cur.node}」已登记（已搜索[${cur.searched}/${cur.total}]）：${desc}（以本条为准：回到登记过的地点沿用原名和已搜状态，搜过的不会重新装满；只有剧情里真走到了新的位置、或翻出了先前没看见的东西，才把新箱柜写进 <SceneBar>，写了就会登记，不为凑数加；<SceneBar> 只列主角此刻看得见的，看不见的不用重抄；写着还剩几格或几件的容器可以接着翻，主角回来再搜就照原名输出 <LootBox/>）`);
+      lines.push(`[地区容器记忆] 当前地点「${cur.node}」已登记（已搜索[${cur.searched}/${cur.total}]）：${desc}（以本条为准，任何技能、异能、装具、时间倒流或别的本事都不能让搜过的箱柜和遗体复原、补货，也不能凭空变出新的；回到登记过的地点沿用原名和已搜状态，搜过的不会重新装满；只有剧情里真走到了新的位置、或翻出了先前没看见的东西，才把新箱柜写进 <SceneBar>，写了就会登记，不为凑数加；<SceneBar> 只列主角此刻看得见的，看不见的不用重抄；写着还剩几格或几件的容器可以接着翻，主角回来再搜就照原名输出 <LootBox/>）`);
     }
     const now = Number(st.World.绝对时间 && st.World.绝对时间.累计分钟) || 0;
     const rooms = Object.entries((st.RuntimeOps && st.RuntimeOps.钥匙房) || {}).filter(([, v]) => v).slice(-6).map(([k, v]) => {
@@ -18163,7 +18229,7 @@ function attachFloorBridge() {
     }
     return lines;
   }
-  const regionMemory = { regionKeyOf, getRegion, syncFromSceneBar, markSearched, resolveForHud, briefLines };
+  const regionMemory = { sealedHere, sealHere, regionKeyOf, getRegion, syncFromSceneBar, markSearched, resolveForHud, briefLines };
 
   rx.sight = { canonical, parse, parseBody, msgText, priorList, listForBrief, statusOf, lockOf, check, regionMemory };
 })();
@@ -29016,4 +29082,4 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
 
 }
 }
-export const bundle="fe2049_ui.js";export const bundleVer="4950c2408d";
+export const bundle="fe2049_ui.js";export const bundleVer="30893603e9";
