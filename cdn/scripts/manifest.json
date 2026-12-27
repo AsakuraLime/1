@@ -2,9 +2,9 @@
   "name": "断弦海峡",
   "version": "1.6.3",
   "epoch": 2,
-  "builtAt": "2026-12-27T14:23:23.157Z",
+  "builtAt": "2026-12-27T14:35:14.965Z",
   "repo": "AsakuraLime/1",
-  "ref": "91e3a107feb0185346af2fd8e867ed51d237dba6",
+  "ref": "v1.6.3",
   "path": "cdn/scripts",
   "notes": [
     "只有战斗、交涉、工程医疗才会判定；没有敌人时走路、攀爬、潜行、查看都直接完成；对峙时挪掩体不会招来一轮齐射",
@@ -44,13 +44,13 @@
     "清理 101 条世界书中的上帝视角瞬间归罪与夸张全境追杀描写，改为按目击、监控、线索核查后在合理辖区内追责，并修复错别重字"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@91e3a107feb0185346af2fd8e867ed51d237dba6/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@91e3a107feb0185346af2fd8e867ed51d237dba6/cdn/scripts/",
-    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@91e3a107feb0185346af2fd8e867ed51d237dba6/cdn/scripts/",
-    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@91e3a107feb0185346af2fd8e867ed51d237dba6/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@91e3a107feb0185346af2fd8e867ed51d237dba6/cdn/scripts/",
-    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/91e3a107feb0185346af2fd8e867ed51d237dba6/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@91e3a107feb0185346af2fd8e867ed51d237dba6/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.6.3/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.6.3/cdn/scripts/",
+    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@v1.6.3/cdn/scripts/",
+    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@v1.6.3/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.6.3/cdn/scripts/",
+    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/v1.6.3/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.6.3/cdn/scripts/"
   ],
   "bundles": [
     {
@@ -98,8 +98,8 @@
     "epoch": 2,
     "path": "cdn/worldbook/fe2049_worldbook.json",
     "entriesCount": 981,
-    "bytes": 3378641,
-    "sha256": "8efc7c460cd00a752ea0149c75ba2d270a0ffffbf0d21d2b547f59f33b64f9fa",
-    "ver": "d24ce7ce9a"
+    "bytes": 3377641,
+    "sha256": "6da6d2925f6afb80a2b3214376167e1f95323ac718743fbd379b0c01f63012d9",
+    "ver": "50320fc983"
   }
 }
