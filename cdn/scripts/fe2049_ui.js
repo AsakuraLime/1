@@ -3348,7 +3348,7 @@ __feDone["fe2049_ui.js"]=__feRun;
     const G = NS.gunsmith;
     if (!G?.context) return '[改枪] 按终端为准';
     const c = G.context(s), board = (G.dealBoard?.(s) || []).map(x => `${x.name} ${Math.round(x.off * 100)}%`).join('、');
-    return `[改枪] ${c.market ? (c.mode === 'zone' ? '在安全区和秩序区，主角用终端就能买配件改枪，不必跑工坊' : `在${c.label}，今天改枪便宜 ${Math.round((c.off || 0) * 100)}%`) : '野外只能装身上带着的配件'}。各处今天的折扣：${board}，每天变一次。价钱和改动由终端结算，正文不另报折扣、不另扣钱。`;
+    return `[改枪] ${c.market ? (c.mode === 'zone' ? '在安全区和秩序区，主角用终端就能买配件改枪，不必跑工坊' : `在${c.label}，${c.off > 0 ? `今天改枪便宜 ${Math.round(c.off * 100)}%` : '改枪按市场价'}`) : '野外只能装身上带着的配件'}。各处今天的折扣：${board}，每天变一次。价钱和改动由终端结算，正文不另报折扣、不另扣钱。`;
   }
 
   NS.buildFieldBrief = function buildFieldBrief(stateOpt, opts) {
@@ -29157,4 +29157,4 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
 
 }
 }
-export const bundle="fe2049_ui.js";export const bundleVer="a0e68638ab";
+export const bundle="fe2049_ui.js";export const bundleVer="a1083bffe8";

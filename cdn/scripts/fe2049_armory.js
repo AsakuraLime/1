@@ -1134,7 +1134,7 @@ __feDone["fe2049_armory.js"]=__feRun;
   }
 
    
-  const DEAL_RANGE = { shop: [10, 25], bench: [8, 20], home: [3, 10] };
+  const DEAL_RANGE = { shop: [10, 25], bench: [8, 20] };
   function dealOf(s, kind, spot) {
     const [lo, hi] = DEAL_RANGE[kind];
     return (lo + fnv(`FE2049_MOD_DEAL|${resolveDateKey(s)}|${kind}|${spot || ''}`) % (hi - lo + 1)) / 100;
@@ -1206,13 +1206,13 @@ __feDone["fe2049_armory.js"]=__feRun;
       const freeCalib = mod.benchLv >= 1;
       const label = isSafehouse ? '藏身处' : isPmcBase ? (mod.isPmc ? 'PMC 基地' : '据点') : stashHere && !mod.atOrgBase ? '藏身处' : `${(mod.orgSt.org && (mod.orgSt.org.shortName || mod.orgSt.org.name)) || '组织'}军械库`;
       const npc = craftUnlocked ? (isPmcBase && mod.isPmc ? 'PMC 军械台' : isSafehouse || isPmcBase || !mod.atOrgBase ? '基地军械台' : `${(mod.orgSt.org && (mod.orgSt.org.shortName || mod.orgSt.org.name)) || '组织'}军械台`) : null;
-      const deal = mod.benchLv >= 1 || (mod.atOrgBase && !isSafehouse && !isPmcBase) ? dealOf(s, 'bench', '') : dealOf(s, 'home', '');
+      const deal = mod.benchLv >= 1 || (mod.atOrgBase && !isSafehouse && !isPmcBase) ? dealOf(s, 'bench', '') : 0;
       const off = Math.min(MAX_ARMORY_DISCOUNT, +(mod.totalDiscount + deal).toFixed(4));
       const craftDiscount = +(1 - off).toFixed(4);
       const extraNotes = [];
       if (craftUnlocked) extraNotes.push(`军械台 Lv${mod.benchLv} 改件可用`);
       else if (freeCalib) extraNotes.push('免费基础精校');
-      extraNotes.push(`今天改枪便宜 ${pct(off)}，明天换价`);
+      if (off > 0) extraNotes.push(`今天改枪便宜 ${pct(off)}${deal ? '，明天换价' : ''}`);
       const prefix = isSafehouse ? (fin.安全屋.档位 || '藏身处') : label;
       return Object.assign(baseInfo, {
         mode: 'hideout', label,
@@ -7151,4 +7151,4 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
 
 }
 }
-export const bundle="fe2049_armory.js";export const bundleVer="020f34e5b3";
+export const bundle="fe2049_armory.js";export const bundleVer="0df9a314b9";

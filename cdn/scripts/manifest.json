@@ -1,26 +1,26 @@
 {
   "name": "断弦海峡",
-  "version": "1.6.3",
+  "version": "1.6.4",
   "epoch": 2,
-  "builtAt": "2026-12-27T16:57:15.252Z",
+  "builtAt": "2026-12-27T17:15:20.988Z",
   "repo": "AsakuraLime/1",
-  "ref": "ba3e30e988d535900474c1957b5fb1e8da0d9bc9",
+  "ref": "v1.6.4",
   "path": "cdn/scripts",
   "notes": [
     "钻管道、爬墙、泅水不再要求卸枪脱甲，剧情也不会凭空让枪丢失、进水或损坏；要寄存武器的场所先问过你再收",
     "整枪只在安全区和秩序区买得到，野外商人不再卖枪；子弹、药品、杂货照常当面买卖，搜到和缴获的枪不受影响",
     "在安全区和秩序区打开终端就能按市场价买配件改枪，不用专门跑工坊",
-    "枪匠铺、特勤处军械台和住处改枪有当天折扣，每个游戏日变一次，与原有折扣合计最多 35%",
+    "枪匠铺和特勤处军械台改枪有当天折扣，每个游戏日变一次，与原有折扣合计最多 35%",
     "打折买来的配件再转手，会先扣回当初省下的钱"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@ba3e30e988d535900474c1957b5fb1e8da0d9bc9/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@ba3e30e988d535900474c1957b5fb1e8da0d9bc9/cdn/scripts/",
-    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@ba3e30e988d535900474c1957b5fb1e8da0d9bc9/cdn/scripts/",
-    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@ba3e30e988d535900474c1957b5fb1e8da0d9bc9/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@ba3e30e988d535900474c1957b5fb1e8da0d9bc9/cdn/scripts/",
-    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/ba3e30e988d535900474c1957b5fb1e8da0d9bc9/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@ba3e30e988d535900474c1957b5fb1e8da0d9bc9/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
+    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
+    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
+    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/v1.6.4/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/"
   ],
   "bundles": [
     {
@@ -40,9 +40,9 @@
         "07_gunsmith_cad_module.js",
         "08_weapon_svg_renderer.js"
       ],
-      "bytes": 478595,
-      "sha256": "9c487572098dfbc5631ce9c5b3faebb09a7ab7672de3185d0bf03d28652b737a",
-      "ver": "020f34e5b3"
+      "bytes": 478590,
+      "sha256": "e77ff4e7272bd2c336d11f6325614e8ff313ff84db3c73ba2c0aabdaf219163e",
+      "ver": "0df9a314b9"
     },
     {
       "name": "fe2049_ui.js",
@@ -57,19 +57,19 @@
         "12_floor_mount_and_stream.js",
         "05_floating_terminal_widget.js"
       ],
-      "bytes": 2434550,
-      "sha256": "9627a0bf6ae511e5d55710cb5b2a271dd1267880a7375805600a9a8dfef79c46",
-      "ver": "a0e68638ab"
+      "bytes": 2434583,
+      "sha256": "1cbf3f588d3341da8c862082e90953e39433cce6f832d7c99e0bdf2db5ef6553",
+      "ver": "a1083bffe8"
     }
   ],
   "worldbook": {
     "name": "断弦海峡 全境世界书",
-    "version": "1.6.3",
+    "version": "1.6.4",
     "epoch": 2,
     "path": "cdn/worldbook/fe2049_worldbook.json",
     "entriesCount": 981,
-    "bytes": 3379093,
-    "sha256": "c350ea5b1bb6271759408d3dc66a2684ef9fefc87f144de70749f62206a6dfa9",
-    "ver": "2ca827e37a"
+    "bytes": 3378990,
+    "sha256": "565c474e0b4cd76a6b2120b4b0525cd4bfbc7c25436de050e04271bd6cdcb4d6",
+    "ver": "a53bc35f6e"
   }
 }
