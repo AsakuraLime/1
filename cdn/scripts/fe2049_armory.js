@@ -1145,24 +1145,22 @@ __feDone["fe2049_armory.js"]=__feRun;
     const isSafehouse = NS.matchesSafehouse
       ? NS.matchesSafehouse(s, rawNode)
       : (NS.containerAccessible ? NS.containerAccessible(s, '安全屋储物') : !!(fin.安全屋 && fin.安全屋.节点ID === node));
-    const isPmcBase = !!(mod.isPmc && Array.isArray(s.PMC.据点) && s.PMC.据点.some(b => {
-      const bNode = typeof b === 'string' ? ((NS.resolveNodeCode ? NS.resolveNodeCode(b) : '') || b.split(' ')[0]) : (b && (b.nodeId || b.节点ID || b.id));
-      return bNode && bNode === node;
-    }));
+    const stashHere = NS.containerAccessible(s, '安全屋储物') && !!NS.containerLayout(s, '安全屋储物');
+    const isPmcBase = !isSafehouse && NS.ownBases(s).length > 0 && (stashHere || !!NS.baseHere(s));
     const baseInfo = { benchLv: mod.benchLv, benchDiscount: mod.benchDiscount, orgDiscount: mod.orgDiscount, totalDiscount: mod.totalDiscount, hasOrgStorage: mod.hasOrgStorage, freeCalib: false };
 
     if (s.FieldState && s.FieldState.行踪状态 === '交火中') {
       return Object.assign(baseInfo, { mode: 'combat', label: '交火中', note: '交火中无法改枪', storages: [], market: false, craft: false, returnTo: CARRY });
     }
-    if (isSafehouse || isPmcBase || mod.atOrgBase) {
+    if (isSafehouse || isPmcBase || stashHere || mod.atOrgBase) {
       const storages = [];
-      if (isSafehouse) storages.push('安全屋储物');
+      if (stashHere) storages.push('安全屋储物');
       if (mod.hasOrgStorage) storages.push('组织或公司库');
       if (trunk) storages.push('载具货箱');
       const craftUnlocked = mod.benchLv >= 2;
       const freeCalib = mod.benchLv >= 1;
-      const label = isSafehouse ? '藏身处' : isPmcBase ? 'PMC 基地' : `${(mod.orgSt.org && (mod.orgSt.org.shortName || mod.orgSt.org.name)) || '组织'}军械库`;
-      const npc = craftUnlocked ? (isPmcBase ? 'PMC 军械台' : isSafehouse ? '基地军械台' : `${(mod.orgSt.org && (mod.orgSt.org.shortName || mod.orgSt.org.name)) || '组织'}军械台`) : null;
+      const label = isSafehouse ? '藏身处' : isPmcBase ? (mod.isPmc ? 'PMC 基地' : '据点') : stashHere && !mod.atOrgBase ? '藏身处' : `${(mod.orgSt.org && (mod.orgSt.org.shortName || mod.orgSt.org.name)) || '组织'}军械库`;
+      const npc = craftUnlocked ? (isPmcBase && mod.isPmc ? 'PMC 军械台' : isSafehouse || isPmcBase || !mod.atOrgBase ? '基地军械台' : `${(mod.orgSt.org && (mod.orgSt.org.shortName || mod.orgSt.org.name)) || '组织'}军械台`) : null;
       const craftDiscount = Math.max(1 - MAX_ARMORY_DISCOUNT, +(1 - mod.totalDiscount).toFixed(4));
       const extraNotes = [];
       if (craftUnlocked) extraNotes.push(`军械台 Lv${mod.benchLv} 改件可用`);
@@ -7095,4 +7093,4 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
 
 }
 }
-export const bundle="fe2049_armory.js";export const bundleVer="2f293184fe";
+export const bundle="fe2049_armory.js";export const bundleVer="919788d6b5";

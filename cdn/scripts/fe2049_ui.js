@@ -3473,7 +3473,7 @@ __feDone["fe2049_ui.js"]=__feRun;
           ? `[载具] ${vs.model}${vehCapTxt} | 停放=${vs.parkedNode} | 状态=车旁(可存取货箱)`
           : vs.sameNode
             ? `[载具] ${vs.model}${vehCapTxt} | 停放=${vs.parkedNode} | 状态=同节点远离(不可存取货箱，回到车旁时置人物在旁=true)`
-            : `[载具] ${vs.model}${vehCapTxt} | 停放=${vs.parkedNode} | 状态=异地(不在当前节点，不可存取货箱)`;
+            : `[载具] ${vs.model}${vehCapTxt} | 停放=${vs.parkedNode} | 状态=异地(不在当前节点，不可存取货箱)，人其实就在车边时写 人物在旁=true，停放地点由脚本跟上`;
      
     const inMicroCombat = typeof opts?.slowPace === 'boolean' ? opts.slowPace : !!NS.isEngaged?.(s);
     const pacingLine = inMicroCombat
@@ -3569,7 +3569,7 @@ __feDone["fe2049_ui.js"]=__feRun;
       ...(vehLine ? [vehLine] : []),
       ...(vehRuleLine ? [vehRuleLine] : []),
       `[行踪] ${F.行踪状态}${F.追踪前置?.对方已获线索?.length ? ` | 对方已掌握的线索：${F.追踪前置.对方已获线索.map(x => cut(typeof x === 'string' ? x : x?.内容 || x?.名称, 60)).filter(Boolean).join('、')}` : ''} | ${tracked ? '已暴露线索，追踪方：' + (F.追踪前置.追踪方||[]).map(x => x.势力名 || x).join('、') : '未暴露核心线索，不存在追兵，不得凭空安排监视或追杀'}`,
-      '[本地条件] 终端配送'+(delivery.ok?'可用':'不可用')+'，'+delivery.reason+' 当面交易独立。登记住所'+(NS.canRegisterHome(s)?'可用':'须先确认安全据点')+'。换区重报层级和临时特许。',
+      '[本地条件] 终端配送'+(delivery.ok?'可用':'不可用')+'，'+delivery.reason+' 当面交易独立。换区重报层级和临时特许。',
       `[秩序与声纹] ${F.秩序层级 || '未知'}（${orderHint}）；非侦察不得报精确米数与人数，仅以五感体现远近枪声口径、重轻脚步与周围动静`
     ];
     if (boardLine) lines.push(boardLine);
@@ -3586,7 +3586,7 @@ __feDone["fe2049_ui.js"]=__feRun;
     const quests = jobs.filter(j => j.goal);
     lines.push('[剧情物品] ' + (quests.length ? '委托要带回的东西：' + quests.map(j => `「${j.goal}」（${j.id}）`).join('；') + '。主角搜到它所在的容器时，照这个全名写进 LootBox 的 plot，交给委托方验收后脚本自动收走，不另作估价出售。' : '') + 'plot 里别的临时物件，能卖钱的写成 名字=估价（SDU 整数，按它在当地值多少定），例如 plot="军官日记=600"；纯剧情用途的只写名字。');
     const pending=s.Economy?.pendingPickups||[];
-    if(pending.length)lines.push('[待领物资] '+pending.map(p=>p.pickupId+' '+p.name+'×'+p.qty).join('；')+'。未实际领取勿写入背包。');
+    if(pending.length)lines.push('[待领物资] '+pending.map(p=>p.pickupId+' '+(p.name||NS.itemDef(p.id)?.name||p.id)+'×'+p.qty).join('；')+'。未实际领取勿写入背包。');
     if(ledger?.寄存?.length)lines.push('[寄存] '+ledger.寄存.map(x=>x.地点+' '+x.weapon.wId+' '+x.weapon.name).join('；')+'，离开前提醒领取');
     const heldIdsTxt = (s.Inventory.Weapons||[]).filter(w=>w && w.位置==='持握').map(w=>w.wId+'='+w.name).join('；');
     if (heldIdsTxt) lines.push('[随身编号] ' + heldIdsTxt);
@@ -3611,7 +3611,10 @@ __feDone["fe2049_ui.js"]=__feRun;
       return text;
     };
     const home = P.财务与保障.安全屋;
-    if (hasSafehouse) lines.push(`[安全屋] ${home.档位}${home.位置 && home.位置 !== home.档位 ? `，在${home.位置}` : ''}，${home.当前在屋内 ? '主角在屋里' : '主角不在屋里'}，${pj.safeUsed != null ? `已用${pj.safeUsed}/` : ''}${home.总容量 || 0}格${home.备注 ? `，${cut(home.备注, 80)}` : ''}`);
+    if (hasSafehouse) lines.push(`[安全屋] ${home.档位}${home.位置 && home.位置 !== home.档位 ? `，在${home.位置}` : ''}，${home.当前在屋内 ? '主角在屋里' : '主角不在屋里'}，${pj.safeUsed != null ? `已用${pj.safeUsed}/` : ''}${home.总容量 || 0}格${home.备注 ? `，${cut(home.备注, 80)}` : ''}。退掉就把 档位 写成 无，里面的东西脚本会搬走`);
+    const bases = NS.ownBases ? NS.ownBases(s) : [], homeHere = NS.matchesSafehouse?.(s) || !!NS.baseHere?.(s), stashOn = NS.stashHere?.(s) && !!NS.containerLayout(s, '安全屋储物');
+    if (bases.length && !s.PMC?.已注册) lines.push(`[据点] ${bases.map(b => b.name).join('、')}（公司还没有牌照，公司库和特勤处要等拿到牌照才开；剧情里牌照办下来就写 Career.当前态 为 自建PMC、PMC.已注册 为 true、PMC.名称，费用默认 25000 SDU，有人代付或减免的写 PMC.牌照费 为实际自付的数）`);
+    if (!inMicroCombat) lines.push(`[仓库] 主角现在${stashOn ? '能' : '不能'}开自己的仓库${stashOn && !homeHere ? '（按现场条件）' : ''}。能不能开由你按剧情定，不看秩序层级：主角自己长住的地方写进 Player.财务与保障.安全屋；队伍或公司的据点、基地写进 PMC.据点，一处一条，例如 _.assign('PMC.据点', {"名称":"据点名","节点ID":"和所在节点一致的写法"});，没有牌照也能写，不用为它换掉原来的安全屋。人到了住处就写 当前在屋内 为 true，到了据点就在 现场条件.可办 里写上 仓库。只是路过、借宿一晚的地方不写。剧情里已经是主角的据点、上面却说不能开，这一层就补上。`);
     for (const [c, label] of [['安全屋储物', '仓库里'], ['载具货箱', '车上'], ['组织或公司库', '组织或公司库里']]) {
       const text = stored(c);
       if (text) lines.push(`[${label}] ${text}`);
@@ -3638,8 +3641,8 @@ __feDone["fe2049_ui.js"]=__feRun;
       lines.push(`[公司] ${M.名称}${M.牌照号 ? `，牌照${M.牌照号}` : ''}${M.托管中 ? '，托管中' : ''}；据点：${(M.据点 || []).map(label).filter(Boolean).join('、') || '无'}；兵源：${(M.兵源池 || []).filter(Boolean).slice(0, 24).map((o, i) => `${i} ${o.name}（${[o.role, o.status, o.skill != null ? `技能${o.skill}` : '', o.dailyPay != null ? `日薪${o.dailyPay}` : ''].filter(Boolean).join('，')}）`).join('、') || '无'}${(M.活跃合同 || []).some(label) ? `；合同：${M.活跃合同.map(label).filter(Boolean).join('、')}` : ''}${(M.外派队列 || []).some(d => d?.status === 'running') ? `；外派中：${M.外派队列.filter(d => d?.status === 'running').map(label).join('、')}` : ''}`);
     }
     const F0 = s.FieldState.现场条件 || {};
-    lines.push(`[现场条件] 目前：可办=${Array.isArray(F0.可办) ? F0.可办.join('、') || '无' : '未填'}，恶劣环境=${F0.恶劣环境 ? '是' : '否'}，无救援=${F0.无救援 ? '是' : '否'}，可用钥匙=${Array.isArray(F0.可用钥匙) ? F0.可用钥匙.join('、') || '无' : '未填'}。由你按剧情判断，未填、换了地方或情况变了就写 _.set('FieldState.现场条件', {"可办":[],"恶劣环境":false,"无救援":false,"可用钥匙":[]});。可办 只从 水星柜台、工坊、军需核销 里挑此地此刻真能办的，决定终端按钮能不能点；恶劣环境 指风沙、暴雨、泥水、盐雾这类会伤枪的；无救援 指主角倒下后没有任何人能救出去；可用钥匙 填主角藏品里能开眼前门锁的货号。`);
-    lines.push(`[变量权限] 剧情里已经发生的变化直接写，以本条为准：Player.身份（呼号、本名、背景备注等）、Player.财务与保障.商业信用 与 街头恶名（0到100）、World.热点事件（对象写 区域、标题、说明、持续小时）、World.传闻队列（一条一句话）、Social.动态势力.势力名（对象写 说明 等）、Career.退隐与托管.叛逃通缉记录、Player.身体状况（按序号改 说明，或写 持续分钟；有实际作用的写 效果，例如 {"止痛":true,"机动":-1}，数值项有 枪械、机动、隐蔽、反应、近战、警觉、稳控、操控、体魄（-5到5），开关项有 止痛、夜视、免疫闪光、免疫震荡、不怕负重、压低热信号，没写就只是剧情描写；用药和流血的条目由脚本管）、Squad.成员${s.PMC?.已注册 ? '、PMC.名称、PMC.据点、PMC.兵源池（写 name、role、dailyPay、skill、status）' : ''}。枪被缴走、丢掉或送人，写 _.remove('Inventory.Weapons', '枪的编号');；随身物品丢了或被拿走，写 _.remove('Inventory.Items', '物品编号');，只少一部分就改那一件的 qty。卖出和交付照旧写办理事项，不重复删。得到物品写办理事项 {操作:"获赠",编号:"自定",事由,物品:"货号或全名",数量}，交火中也能写，图鉴里没有的照写名字；六维、枪甲耐久、设施等级和交火结算仍由脚本记，不直接改。`);
+    lines.push(`[现场条件] 目前：可办=${Array.isArray(F0.可办) ? F0.可办.join('、') || '无' : '未填'}，恶劣环境=${F0.恶劣环境 ? '是' : '否'}，无救援=${F0.无救援 ? '是' : '否'}，可用钥匙=${Array.isArray(F0.可用钥匙) ? F0.可用钥匙.join('、') || '无' : '未填'}。由你按剧情判断，未填、换了地方或情况变了就写 _.set('FieldState.现场条件', {"可办":[],"恶劣环境":false,"无救援":false,"可用钥匙":[]});。可办 只从 水星柜台、工坊、军需核销、仓库 里挑此地此刻真能办的，决定终端按钮能不能点；恶劣环境 指风沙、暴雨、泥水、盐雾这类会伤枪的；无救援 指主角倒下后没有任何人能救出去；可用钥匙 填主角藏品里能开眼前门锁的货号。`);
+    lines.push(`[变量权限] 剧情里已经发生的变化直接写，以本条为准：Player.身份（呼号、本名、背景备注等）、Player.财务与保障.商业信用 与 街头恶名（0到100）、World.热点事件（对象写 区域、标题、说明、持续小时）、World.传闻队列（一条一句话）、Social.动态势力.势力名（对象写 说明 等）、Career.退隐与托管.叛逃通缉记录、Player.身体状况（按序号改 说明，或写 持续分钟；有实际作用的写 效果，例如 {"止痛":true,"机动":-1}，数值项有 枪械、机动、隐蔽、反应、近战、警觉、稳控、操控、体魄（-5到5），开关项有 止痛、夜视、免疫闪光、免疫震荡、不怕负重、压低热信号，没写就只是剧情描写；用药和流血的条目由脚本管）、Squad.成员、PMC.据点${s.PMC?.已注册 ? '、PMC.名称、PMC.兵源池（写 name、role、dailyPay、skill、status）' : ''}。枪被缴走、丢掉或送人，写 _.remove('Inventory.Weapons', '枪的编号');；随身物品丢了或被拿走，写 _.remove('Inventory.Items', '物品编号');，只少一部分就改那一件的 qty。卖出和交付照旧写办理事项，不重复删。得到物品写办理事项 {操作:"获赠",编号:"自定",事由,物品:"货号或全名",数量}，交火中也能写，图鉴里没有的照写名字；六维、枪甲耐久、设施等级和交火结算仍由脚本记，不直接改。`);
     const people = (s.Social?.通讯录 || []).map((c, i) => c?.name && `${i} ${c.id} ${c.name}（${[c.faction, c.relation].filter(Boolean).join('，')}）${String(c.note || '').replace(/\s+/g, ' ').slice(0, 60)}`).filter(Boolean);
     if (people.length) lines.push(`[通讯录] 每条开头是序号和 id：${people.slice(-40).join('；')}`);
     lines.push(`[通讯录写法] 一个人只留一条，以本条为准。清单里已有的人直接改那一条的 name、faction、relation、note，例如 _.set('Social.通讯录.序号.note', '新内容');，不要再登记一次。先前只知道外号或样貌、后来知道了真名的，把原来那条改成真名。清单里有两条在剧情中已经确认是同一个人，把信息并进留下的那条，再用 _.remove('Social.通讯录', '多余那条的id'); 删掉另一条；还只是怀疑就先不动。`);
@@ -12223,7 +12226,7 @@ actions 每项的字段，用不上的省略：
 
   function calcUpgradeAccess(s, requireCareer) {
     if (!requireCareer || requireCareer === 'any') return { ok: true };
-    const hasSafehouse = !!(s.Player && s.Player.财务与保障 && s.Player.财务与保障.安全屋 && s.Player.财务与保障.安全屋.节点ID);
+    const hasSafehouse = NS.hasSafehouse(s) || NS.ownBases(s).length > 0;
     const isPmc = !!(s.PMC && s.PMC.已注册);
     const orgSt = getOrgStatus(s);
     if (requireCareer === 'org_or_pmc') {
@@ -18572,7 +18575,7 @@ function attachFloorBridge() {
       const chipId = db.MAT_TERM_CHIP_B ? 'MAT_TERM_CHIP_B' : (db.M114 ? 'M114' : '');
       if (chipId) ensureStockItem(chipId, 2);
       for (const model of ['TERM_OLDTOWN','TERM_CORP','M046']) ensureStockItem(model,1);
-    } else if ((I.kind === '杂货' || I.kind === '枪匠') && /老K|电台|工坊|梁峭|暗箱|维修|修理/i.test(I.vendor)) {
+    } else if ((I.kind === '枪匠' || I.kind === '杂货') && (I.kind === '枪匠' || NS.sceneCan?.(s, '工坊') === true || /老K|电台|工坊|梁峭|暗箱|维修|修理/i.test(I.vendor))) {
       const chipId = db.MAT_TERM_CHIP_B ? 'MAT_TERM_CHIP_B' : (db.M114 ? 'M114' : '');
       if (chipId) ensureStockItem(chipId, 1);
     }
@@ -18720,8 +18723,9 @@ function attachFloorBridge() {
     return tradeCommit(o, s => {
       if (inCombat(s)) return { ok: false, msg: '交火还没有结束，商人不会在枪声里做买卖。' };
       if (o.source === '按钮' && I.kind==='水星' && NS.itemDef(id)?.cat==='terminal' && !NS.isAtMercuryBranch(s)) return {ok:false,msg:'请先到水星实体网点办理终端交割。'};
-      const row = shelf(I.key, s).items.find(x => x.id === id);
-      if (!row) return { ok: false, msg: '这位商人今天没有这件货。' };
+      const rows = shelf(I.key, s).items, row = rows.find(x => x.id === id) || rows.find(x => x.name === id) || rows.find(x => String(id).length >= 3 && x.name.includes(id));
+      if (!row) return { ok: false, msg: '这位商人今天没有这件货。' + (o.draft ? '剧情里确实买到手的，改写 收支 记钱、获赠 记物。' : '') };
+      id = row.id;
       if (row.stock <= 0) return { ok: false, msg: `${row.name}已经卖完了。` };
       const fin = s.Player.财务与保障;
       if ((fin.个人现金SDU || 0) < row.price) return { ok: false, msg: `现金不够：${row.name}要 ${fmt(row.price)} SDU，身上只有 ${fmt(fin.个人现金SDU)} SDU。` };
@@ -18755,7 +18759,8 @@ function attachFloorBridge() {
     if(!o.draft&&NS.assets)return NS.assets.button({操作:'出售',编号:uid,类别:I.kind,商人:I.vendor,档次:I.tier,数量:o.qty});
     return tradeCommit(o, s => {
       if (inCombat(s)) return { ok: false, msg: '交火还没有结束，商人不会在枪声里做买卖。' };
-      const row = sellList(I.key, s).find(x => x.uid === uid);
+      const rows = sellList(I.key, s), row = rows.find(x => x.uid === uid) || rows.find(x => x.id === uid || x.name === uid);
+      if (row) uid = row.uid;
       if (!row) return { ok: false, msg: `${I.label}不收这件东西，或者它已经不在身上。` };
       const qty=o.qty??row.qty;
       if(!Number.isSafeInteger(qty)||qty<1||qty>row.qty||((row.weapon||row.collection)&&qty!==row.qty))
@@ -22292,7 +22297,7 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
       subTxt = `${subTxt}${wp.caliber ? ` · ${wp.caliber}` : ''}`;
     } else {
       thumb = itemThumbHtml(pk.id);
-      titleTxt = `${pk.name || pk.id} ×${pk.qty || 1}`;
+      titleTxt = `${pk.name || (NS.itemDef(pk.id) || {}).name || pk.id} ×${pk.qty || 1}`;
     }
     const def = !isWp && NS.itemDef ? NS.itemDef(pk.id) : null;
     const canSell = isWp ? (wp.family !== 'MELEE') : !(def && (def.cat === 'voucher' || def.cat === 'service_voucher'));
@@ -22321,7 +22326,7 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
           <button type="button" class="fe-btn sm" data-toggle-overflow>${ui.moveOverflowOpen ? '收起清单' : '展开清单'}</button>
         </div>
       </div>
-      ${ui.moveOverflowOpen ? `<div class="mv-ovf-list">${moveList.map(pk => renderPickupRowHtml(pk, '安全屋储物')).join('')}</div>` : ''}
+      ${ui.moveOverflowOpen ? `<div class="mv-ovf-list">${moveList.map(pk => renderPickupRowHtml(pk, NS.mainStash(s))).join('')}</div>` : ''}
     </div>`;
   }
 
@@ -22590,7 +22595,7 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
       return `<div class="bs-job"><div class="bs-row-h"><b>${esc(j.name)} ×${j.outputQty}</b><span class="fe-pill warn">剩余 ${fmtRemMin(j.finishAt - now)}</span></div><div class="fe-bar"><i style="width:${p}%;background:var(--fe-accent)"></i></div></div>`;
     }).join('');
     const pickupsHtml = pickups.length
-      ? pickups.map(pk => renderPickupRowHtml(pk, '安全屋储物')).join('')
+      ? pickups.map(pk => renderPickupRowHtml(pk, NS.mainStash(s))).join('')
       : '<div class="br-empty">待领区为空，工坊完工、搬家溢出或满仓暂存的物资会安全存放在此。</div>';
 
      
@@ -23059,7 +23064,7 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
     const canRedeem = !inFight && !!(NS.canRedeemAtBase ? NS.canRedeemAtBase(s) : NS.containerAccessible(s, '安全屋储物'));
     const canStore = !inFight && !!(NS.containerAccessible(s, '安全屋储物') || NS.containerAccessible(s, '组织或公司库'));
     const curLoc = (s.FieldState && s.FieldState.所在节点) || '';
-    const sameLoc = x => !x.地点 || (NS.resolveNodeCode ? NS.resolveNodeCode(x.地点) === NS.resolveNodeCode(curLoc) : x.地点 === curLoc);
+    const sameLoc = x => { const a = NS.resolveNodeCode(x.地点), b = NS.resolveNodeCode(curLoc); return !x.地点 || x.地点 === curLoc || (a && b ? a === b : !!NS.rx?.loot?.nodeRelated?.(curLoc, x.地点)); };
     return `<div class="col">${head('藏品', C.length ? `${C.length} 项` : '')}
       ${C.length ? C.map(x => {
         const d = NS.itemDef(x.id) || { name: x.id, quality: '蓝' };
@@ -23169,8 +23174,10 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
       ? NS.resolveSafehouseSpec(s)
       : { hasSafehouse: typeof NS.hasSafehouse === 'function' ? NS.hasSafehouse(s) : !!(sf && ((sf.节点ID && sf.节点ID !== '无') || (sf.档位 && sf.档位 !== '无'))), baseCells: pj.safeTotal || 0, vaultBonus: 0, total: pj.safeTotal || 0 };
     const hasSf = !!(sfSpec && sfSpec.hasSafehouse);
-    const sfPlace = sf ? ((sf.节点ID && sf.节点ID !== '无' && nodeLabel(sf.节点ID)) || (sf.名称 && sf.名称 !== '无' ? sf.名称 : '') || (sf.档位 && sf.档位 !== '无' ? sf.档位 : '别处')) : '别处';
-    const sfDisplayTitle = sf
+    const bases = NS.ownBases ? NS.ownBases(s) : [], hasHome = NS.hasSafehouse ? NS.hasSafehouse(s) : hasSf, baseNames = bases.map(b => b.name).join('、');
+    const homePlace = sf ? ((sf.节点ID && sf.节点ID !== '无' && nodeLabel(sf.节点ID)) || (sf.名称 && sf.名称 !== '无' ? sf.名称 : '') || (sf.档位 && sf.档位 !== '无' ? sf.档位 : '别处')) : '别处';
+    const sfPlace = !hasHome && baseNames ? baseNames : homePlace + (baseNames ? '、' + baseNames : '');
+    const sfDisplayTitle = !hasHome && baseNames ? baseNames : sf
       ? [sf.名称 && sf.名称 !== '无' ? sf.名称 : '', sf.档位 && sf.档位 !== '无' ? sf.档位 : '', sf.节点ID && sf.节点ID !== '无' ? nodeLabel(sf.节点ID) : ''].filter((v, idx, arr) => v && arr.indexOf(v) === idx).join(' · ') || '安全屋'
       : '安全屋';
     const hasBag = !!(P.装备 && P.装备.背包);
@@ -23178,7 +23185,7 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
     const storeLockTip = ui.storeTab === '载具货箱'
       ? '不可访问'
       : ui.storeTab === '安全屋储物'
-        ? (hasSf ? `安全屋位于${sfPlace}` : '当前尚未拥有安全屋')
+        ? (hasSf ? `仓库在${sfPlace}` : '当前尚未拥有安全屋')
         : '当前不可访问';
 
     let weaponToolsHtml = '';
@@ -23240,16 +23247,16 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
       }
     } else if (ui.storeTab === '安全屋储物') {
       if (!hasSf) {
-        storeBodyHtml = '<div class="store-lock">当前尚未拥有安全屋。在剧情中租用或购置安全屋后，将按建筑规格与黑屋扩容自动开放储物网格。</div>';
+        storeBodyHtml = '<div class="store-lock">当前尚未拥有安全屋。在剧情中租下、买下住处，或者有了自己的据点，这里就会开放。</div>';
       } else {
         const capDetail = `建筑基础 ${sfSpec.baseCells} 格${sfSpec.vaultBonus > 0 ? ` + 黑屋扩容 ${sfSpec.vaultBonus} 格` : ''} = 共 ${sfSpec.total} 格`;
         const lease = NS.homeLease ? NS.homeLease(s) : null;
-        const leaseHtml = `<div class="sf-lease${lease && lease.owed ? ' owed' : ''}"><span>租金<b>${lease ? esc(lease.text) : '不用交租'}</b></span>${lease ? `<span>下次缴租<b>${esc(lease.due)}${lease.daysLeft > 0 ? `，还有 ${lease.daysLeft} 天` : '，今天到期'}</b></span>` : ''}${lease && lease.owed ? `<span>欠租<b>${fmtMoney(lease.owed)} SDU</b></span>` : ''}</div>`;
+        const leaseHtml = !hasHome ? '' : `<div class="sf-lease${lease && lease.owed ? ' owed' : ''}"><span>租金<b>${lease ? esc(lease.text) : '不用交租'}</b></span>${lease ? `<span>下次缴租<b>${esc(lease.due)}${lease.daysLeft > 0 ? `，还有 ${lease.daysLeft} 天` : '，今天到期'}</b></span>` : ''}${lease && lease.owed ? `<span>欠租<b>${fmtMoney(lease.owed)} SDU</b></span>` : ''}</div>`;
         const sfHead = `<div class="cont-h" style="margin-bottom:6px"><b>${esc(sfDisplayTitle)}<small>${esc(capDetail)}</small></b><span><i>${pj.safeUsed}</i> / ${sfSpec.total}</span></div>${leaseHtml}`;
         if (storeOk) {
           storeBodyHtml = `${sfHead}<div class="lay-scroll">${layoutHtml(s, '安全屋储物')}</div>`;
         } else {
-          storeBodyHtml = `${sfHead}<div class="store-lock">安全屋位于${esc(sfPlace)}，到达对应节点后可存取。</div>`;
+          storeBodyHtml = `${sfHead}<div class="store-lock">仓库在${esc(sfPlace)}，到了那里就能存取。人已经在里面却还锁着，就在剧情里提一句已经进屋。</div>`;
         }
       }
     } else if (storeOk) {
@@ -27549,7 +27556,7 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
       b.onclick = () => {
         const fn = (NS.economy && NS.economy.claimAllMoveOverflow) || NS.claimAllMoveOverflow;
         if (typeof fn === 'function') {
-          report(fn(null, { preferContainer: '安全屋储物' }));
+          report(fn(null, { preferContainer: NS.mainStash(NS.getState()) }));
           render();
         }
       };
@@ -29113,4 +29120,4 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
 
 }
 }
-export const bundle="fe2049_ui.js";export const bundleVer="1f7308ccff";
+export const bundle="fe2049_ui.js";export const bundleVer="6d23018260";
