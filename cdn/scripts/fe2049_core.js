@@ -5166,6 +5166,21 @@ __feDone["fe2049_core.js"]=__feRun;
   };
    
   NS.canRegisterHome = state => NS.normalizeTracking(state?.FieldState?.行踪状态) !== '交火中';
+   
+   
+  NS.areaOf = state => {
+    const fs = state?.FieldState || {}, tier = String(fs.秩序层级 ?? '').normalize('NFKC').replace(/[\s_·-]/g, '').toUpperCase().replace(/^TIER/, 'T');
+    const area = NS.orderArea(tier);
+    if (area || (tier && tier !== 'T2')) return area;
+    const code = resolveNodeCode(fs.所在节点);
+    return code && !isLeavingNode(fs.所在节点) ? NS.orderArea(NODE_META[code]?.tier) : '';
+  };
+  NS.canBuyGun = function canBuyGun(state, opts) {
+    const fs = state?.FieldState || {};
+    if (NS.normalizeTracking(fs.行踪状态) === '交火中') return { ok: false, reason: '交火中买不了枪。' };
+    if (NS.areaOf(state) || (opts?.base && NS.stashHere(state))) return { ok: true, reason: '' };
+    return { ok: false, reason: '野外买不到枪，回到安全区或秩序区再买。' };
+  };
   NS.canTerminalDeliver = function canTerminalDeliver(state) {
     const fs = (state && state.FieldState) || {};
     const tierLabel = String(fs.秩序层级 || '').trim() || '未知秩序层级';
@@ -5181,7 +5196,7 @@ __feDone["fe2049_core.js"]=__feRun;
         ? { ok: true, reason: '当前区域已开启终端物流配送。', tierLabel }
         : { ok: false, reason: '当前非秩序配送区（终端物流已封锁），无法经终端下单配送。', tierLabel };
     }
-    const area = NS.orderArea(tierLabel);
+    const area = NS.areaOf(state);
     if (area) return { ok:true, reason:area + '，支持终端物流配送。', tierLabel };
     return { ok: false, reason: '当前非秩序配送区，无法经终端下单配送。', tierLabel };
   };
@@ -8909,7 +8924,7 @@ __feDone["fe2049_core.js"]=__feRun;
       let result;
       const start=money(s);
       for(let i=0;i<n;i++){
-        result=tr.buy(vk,key,{draft:s,mid:turn,source:opts?.source});
+        result=tr.buy(vk,key,{draft:s,mid:turn,source:opts?.source,from:originField});
         if(!result?.ok)return result;
       }
       return ok(n===1?result.msg:'已购买 '+key+' ×'+n+' 份，支出 '+(start-money(s))+' SDU，余额 '+money(s)+' SDU。'+result.msg.split('，').filter(x=>/放入|放进|上手/.test(x)).join('、'));
@@ -10204,4 +10219,4 @@ __feDone["fe2049_core.js"]=__feRun;
 
 }
 }
-export const bundle="fe2049_core.js";export const bundleVer="da91ea892e";
+export const bundle="fe2049_core.js";export const bundleVer="4d7b3cc650";

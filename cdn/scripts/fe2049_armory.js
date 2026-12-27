@@ -1133,6 +1133,51 @@ __feDone["fe2049_armory.js"]=__feRun;
     return { benchLv, benchDiscount, orgSt, isPmc, atOrgBase, hasArmorySpecialty, orgDiscount, totalDiscount, hasOrgStorage };
   }
 
+   
+  const DEAL_RANGE = { shop: [10, 25], bench: [8, 20], home: [3, 10] };
+  function dealOf(s, kind, spot) {
+    const [lo, hi] = DEAL_RANGE[kind];
+    return (lo + fnv(`FE2049_MOD_DEAL|${resolveDateKey(s)}|${kind}|${spot || ''}`) % (hi - lo + 1)) / 100;
+  }
+  const pct = x => `${Math.round(x * 100)}%`;
+  const capOff = x => Math.min(MAX_ARMORY_DISCOUNT, +x.toFixed(4));
+  const relOff = (s, ws) => {
+    const c = (s.Social && s.Social.通讯录 || []).find(x => x.id === ws.contact);
+    return c && (parseInt(String(c.relation).replace(/[^\d-]/g, ''), 10) || 0) >= 30 ? 0.10 : 0;
+  };
+   
+  function dealBoard(s) {
+    const mod = getArmoryModifiers(s), out = Object.keys(WORKSHOPS).map(k => {
+      const there = getArmoryModifiers(Object.assign({}, s, { FieldState: Object.assign({}, s.FieldState, { 所在节点: k, 秩序层级: '' }) }));
+      return { name: WORKSHOPS[k].name, code: k, off: capOff(relOff(s, WORKSHOPS[k]) + there.totalDiscount + dealOf(s, 'shop', k)) };
+    });
+    if (mod.benchLv >= 1) out.push({ name: '特勤处军械台', off: capOff(mod.totalDiscount + dealOf(s, 'bench', '')) });
+    return out;
+  }
+   
+  function noteSaved(s, pid, saved) {
+    if (!(saved > 0)) return;
+    const R = s.RuntimeOps = s.RuntimeOps || {}, book = R.配件优惠 = R.配件优惠 && typeof R.配件优惠 === 'object' ? R.配件优惠 : {};
+    const [n, sum] = book['ATT:' + pid] || [0, 0];
+    book['ATT:' + pid] = [n + 1, Math.round(sum + saved)];
+  }
+  function clawback(s, id, qty, peek) {
+    const book = s?.RuntimeOps?.配件优惠, key = String(id || ''), rec = book && (book[key] || book['ATT:' + (resolvePartId(key) || '')]);
+    if (!Array.isArray(rec) || !(rec[0] > 0)) return 0;
+    const k = book[key] ? key : 'ATT:' + resolvePartId(key), take = Math.min(rec[0], Math.max(1, Math.floor(Number(qty) || 1))), back = Math.round(rec[1] * take / rec[0]);
+    if (!peek) { if (take >= rec[0]) delete book[k]; else book[k] = [rec[0] - take, rec[1] - back]; }
+    return back;
+  }
+
+   
+  function forgetSaved(s, w) { Object.values(w?.attachments || {}).forEach(pid => PARTS[pid]?.price && clawback(s, 'ATT:' + pid, 1)); }
+
+   
+  function savedOnStock(s, w) {
+    const std = stockParts[w?.platformId] || (missingStockValue(w), stockParts[w?.platformId]) || {}, cur = w?.attachments || {};
+    return Object.keys(std).reduce((n, sl) => n + (cur[sl] && cur[sl] === std[sl] ? clawback(s, 'ATT:' + cur[sl], 1, true) : 0), 0);
+  }
+
   function context(s) {
     const rawNode = String((s.FieldState && s.FieldState.所在节点) || '').trim();
     const node = (NS.resolveNodeCode ? NS.resolveNodeCode(rawNode) : '') || rawNode.split(' ')[0];
@@ -1161,33 +1206,44 @@ __feDone["fe2049_armory.js"]=__feRun;
       const freeCalib = mod.benchLv >= 1;
       const label = isSafehouse ? '藏身处' : isPmcBase ? (mod.isPmc ? 'PMC 基地' : '据点') : stashHere && !mod.atOrgBase ? '藏身处' : `${(mod.orgSt.org && (mod.orgSt.org.shortName || mod.orgSt.org.name)) || '组织'}军械库`;
       const npc = craftUnlocked ? (isPmcBase && mod.isPmc ? 'PMC 军械台' : isSafehouse || isPmcBase || !mod.atOrgBase ? '基地军械台' : `${(mod.orgSt.org && (mod.orgSt.org.shortName || mod.orgSt.org.name)) || '组织'}军械台`) : null;
-      const craftDiscount = Math.max(1 - MAX_ARMORY_DISCOUNT, +(1 - mod.totalDiscount).toFixed(4));
+      const deal = mod.benchLv >= 1 || (mod.atOrgBase && !isSafehouse && !isPmcBase) ? dealOf(s, 'bench', '') : dealOf(s, 'home', '');
+      const off = Math.min(MAX_ARMORY_DISCOUNT, +(mod.totalDiscount + deal).toFixed(4));
+      const craftDiscount = +(1 - off).toFixed(4);
       const extraNotes = [];
       if (craftUnlocked) extraNotes.push(`军械台 Lv${mod.benchLv} 改件可用`);
       else if (freeCalib) extraNotes.push('免费基础精校');
-      if (mod.totalDiscount > 0) extraNotes.push(`军械折扣 -${Math.round(mod.totalDiscount * 100)}%`);
+      extraNotes.push(`今天改枪便宜 ${pct(off)}，明天换价`);
       const prefix = isSafehouse ? (fin.安全屋.档位 || '藏身处') : label;
       return Object.assign(baseInfo, {
         mode: 'hideout', label,
         note: `${prefix}，可调用仓库库存与交易行现货${extraNotes.length ? '，' + extraNotes.join('，') : ''}`,
-        storages, market: true, craft: craftUnlocked, baseWorkshop: craftUnlocked, freeCalib, craftDiscount, npc, returnTo: storages.concat(CARRY)
+        storages, market: true, craft: craftUnlocked, baseWorkshop: craftUnlocked, freeCalib, craftDiscount, deal, off, npc, returnTo: storages.concat(CARRY)
       });
     }
     if (ws) {
-      const c = (s.Social && s.Social.通讯录 || []).find(x => x.id === ws.contact);
-      const rel = c ? parseInt(String(c.relation).replace(/[^\d-]/g, ''), 10) || 0 : 0;
-      const relDisc = rel >= 30 ? 0.10 : 0;
-      const combinedCraftDisc = Math.min(MAX_ARMORY_DISCOUNT, +(relDisc + mod.totalDiscount).toFixed(4));
+      const relDisc = relOff(s, ws);
+      const deal = dealOf(s, 'shop', WORKSHOPS[node] ? node : '');
+      const combinedCraftDisc = capOff(relDisc + mod.totalDiscount + deal);
       const storages = (mod.hasOrgStorage ? ['组织或公司库'] : []).concat(trunk ? ['载具货箱'] : []);
       return Object.assign(baseInfo, {
         mode: 'workshop', label: ws.name,
-        note: `${ws.npc}坐镇，可用交易行现货与工坊自制改件`,
-        storages, market: true, craft: true, freeCalib: true,
+        note: `${ws.npc}坐镇，可用交易行现货与工坊自制改件，今天改枪便宜 ${pct(combinedCraftDisc)}，明天换价`,
+        storages, market: true, craft: true, freeCalib: true, deal: +(deal + relDisc).toFixed(4), off: combinedCraftDisc,
         craftDiscount: Math.max(1 - MAX_ARMORY_DISCOUNT, +(1 - combinedCraftDisc).toFixed(4)),
         npc: ws.npc, returnTo: (trunk ? ['载具货箱'] : []).concat(mod.hasOrgStorage ? ['组织或公司库'] : [], CARRY)
       });
     }
-    return Object.assign(baseInfo, { mode: 'field', label: '野外', note: '只能使用随身携带的散件', storages: [], market: false, craft: false, returnTo: CARRY });
+    const order = NS.canTerminalDeliver ? NS.canTerminalDeliver(s) : { ok: false };
+    if (order.ok) {
+      const storages = (mod.hasOrgStorage ? ['组织或公司库'] : []).concat(trunk ? ['载具货箱'] : []);
+      return Object.assign(baseInfo, {
+        mode: 'zone', label: '终端改枪',
+        note: `可在终端按市场价买配件直接装。今天去这些地方改更便宜：${dealBoard(s).map(x => `${x.name} ${pct(x.off)}`).join('、')}`,
+        storages, market: true, craft: false, craftDiscount: 1, deal: 0, off: 0,
+        returnTo: (trunk ? ['载具货箱'] : []).concat(mod.hasOrgStorage ? ['组织或公司库'] : [], CARRY)
+      });
+    }
+    return Object.assign(baseInfo, { mode: 'field', label: '野外', note: '只能使用随身携带的散件，回到安全区或秩序区就能在终端买配件', storages: [], market: false, craft: false, returnTo: CARRY });
   }
 
   function fnv(str) { let h = 2166136261 >>> 0; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; }
@@ -1305,8 +1361,8 @@ __feDone["fe2049_armory.js"]=__feRun;
       return { kind: 'storage', ok: true, label: `${fromOrg ? '组织库' : '仓库'}×${st.reduce((a, i) => a + i.qty, 0)}`, uid: st[0].uid, container: st[0].container };
     }
     if (p.craft) return ctx.craft ? { kind: 'craft', ok: true, label: `${ctx.npc || '工坊'}制作`, cost: craftPrice(ctx, p) } : { kind: 'locked', ok: false, label: '需到枪匠铺或 Lv2 军械台' };
-    if (ctx.market) return { kind: 'buy', ok: true, label: '交易行', cost: quote(s, p) };
-    return { kind: 'locked', ok: false, label: '需回藏身处或工坊' };
+    if (ctx.market) return { kind: 'buy', ok: true, label: '交易行', cost: quote(s, p, ctx.mode === 'zone' ? { raw: true } : { extraDiscount: ctx.deal || 0 }) };
+    return { kind: 'locked', ok: false, label: '需回安全区或秩序区' };
   }
 
    
@@ -1356,6 +1412,7 @@ __feDone["fe2049_armory.js"]=__feRun;
         NS.consumeItem(s, c.src.uid, 1);
         used.push(`${p.name}（${c.src.kind === 'carry' ? '随身' : c.src.container === '组织或公司库' ? '组织/公司库' : '仓库'}）`);
       } else if (c.src.kind === 'buy' || c.src.kind === 'craft') {
+        noteSaved(s, p.id, quote(s, p, { raw: true }) - c.src.cost);
         bought.push(`${p.name}（${c.src.kind === 'craft' ? (pln.ctx.npc || '工坊') + '制作' : '交易行'} ${c.src.cost} SDU）`);
       }
     });
@@ -1407,7 +1464,7 @@ __feDone["fe2049_armory.js"]=__feRun;
     const changed = pln.changes.map(c => `${SLOT_NAME[c.sl]}→${PARTS[c.to].name}`);
     const delta = (k, n) => (after[k] !== before[k] ? `${n}${before[k]}→${after[k]}` : '');
     const statTxt = [delta('vRec', '垂直'), delta('hRec', '水平'), delta('ergo', '操控'), delta('stab', '稳定'), delta('range', '射程'), delta('noise', '噪声'), delta('magMax', '弹容'), delta('weightKg', '重量')].filter(Boolean).join('，');
-    const where = pln.ctx.mode === 'workshop' ? `在${pln.ctx.label}` : pln.ctx.mode === 'hideout' ? `在${pln.ctx.label}` : '在野外';
+    const where = pln.ctx.mode === 'workshop' ? `在${pln.ctx.label}` : pln.ctx.mode === 'hideout' ? `在${pln.ctx.label}` : pln.ctx.mode === 'zone' ? '在终端下单，' : '在野外';
     const msg = `${where}改装 ${w.platformId}：${changed.join('、') || '精校调整'}${pln.cost ? `；花费 ${pln.cost.toLocaleString()} SDU` : ''}${stored.length ? `；拆下件 ${stored.slice(0, 3).join('、')}${stored.length > 3 ? '等' : ''}` : ''}${resizeNote}。`;
     const prevMods = Array.isArray(s.RuntimeOps.改装记录) ? s.RuntimeOps.改装记录 : [];
     const newModRec = { 时间: resolveDateKey(s), 地点: pln.ctx.label, 枪: w.platformId, 变更: changed, 购入: bought, 使用库存: used, 拆下去向: stored, 花费SDU: pln.cost, 数值: statTxt, 已注入: false };
@@ -1722,6 +1779,7 @@ __feDone["fe2049_armory.js"]=__feRun;
     if ((w.magCur || 0) > 0 && w.ammoId && typeof NS.addItem === 'function') {
       try { NS.addItem(s, 'AMMO:' + w.ammoId, w.magCur, ctx.returnTo[0] || '战术背包'); } catch (_) {}
     }
+    if (opts.sellWithParts) forgetSaved(s, w);
     s.Inventory.Weapons.splice(idx, 1);
     s.Player = s.Player || {};
     s.Player.财务与保障 = s.Player.财务与保障 || {};
@@ -1880,7 +1938,7 @@ __feDone["fe2049_armory.js"]=__feRun;
     lossRate = Math.max(0.12, Math.min(0.18, +lossRate.toFixed(3)));
     const maxLoss = Math.round(gap * lossRate * 10) / 10;
     const nextMax = Math.max(20, Math.round((w.durMax - maxLoss) * 10) / 10);
-    const discMult = Math.max(1 - MAX_ARMORY_DISCOUNT, +(1 - (ctx.totalDiscount || 0)).toFixed(4));
+    const discMult = Math.max(1 - MAX_ARMORY_DISCOUNT, +(1 - (ctx.off || ctx.totalDiscount || 0)).toFixed(4));
     const rawFee = (basePrice * 0.0012 + tier * 6) * gap + (wasLocked ? tier * 180 : 0);
     const cost = Math.max(120, Math.round((rawFee * discMult) / 10) * 10);
     const locationOk = !!(o.ignoreLocation || ctx.mode === 'workshop' || ctx.mode === 'hideout');
@@ -1961,7 +2019,7 @@ __feDone["fe2049_armory.js"]=__feRun;
 .gs-bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
 .gs-sel{min-width:260px;background:var(--fe-card);color:var(--fe-ink);border:1px solid var(--fe-line-dark);padding:6px 10px;font:700 13px var(--fe-sans);letter-spacing:.5px;outline:none;cursor:pointer}.gs-sel:focus{border-color:var(--fe-ink)}
 .gs-ctx{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font:11.5px var(--fe-mono);color:var(--fe-ink-2)}.gs-ctx b{font:700 11px var(--fe-mono);letter-spacing:1px;padding:2px 7px;border:1px solid currentColor;background:var(--fe-card)}
-.gs-ctx b.field{color:var(--fe-yellow)}.gs-ctx b.hideout{color:var(--fe-ok)}.gs-ctx b.workshop{color:var(--fe-ink)}.gs-ctx b.combat{color:var(--fe-red)}
+.gs-ctx b.field{color:var(--fe-yellow)}.gs-ctx b.hideout{color:var(--fe-ok)}.gs-ctx b.workshop{color:var(--fe-ink)}.gs-ctx b.zone{color:var(--fe-ok)}.gs-ctx b.combat{color:var(--fe-red)}
 .gs-stage{position:relative;border:1px solid var(--fe-line-dark);background:#0E1115;overflow:hidden}
 .gs-stage.zoom{overflow-x:auto;-webkit-overflow-scrolling:touch}.gs-stage.zoom .gs-tree{min-width:960px}
 .gs-tree{display:block;width:100%;height:auto;user-select:none}
@@ -2216,7 +2274,7 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
   }
 
   NS.gunsmith = {
-    missingStockValue,
+    missingStockValue, savedOnStock, clawback, forgetSaved, dealBoard,
     PARTS, PLATFORMS, SLOT_NAME, SLOT_ORDER, SLOT_META, LEGACY_ATT_ALIAS, CRAFT_RECIPES,
     presetBuild, getPart, resolvePartId, canonicalAttId, partsFor, slotsFor, conflicts, sanitize, ensureBuild, defaultBuild, platformOf,
     getPlatformTier, listPlatformsByTier, getPartTier, getPartInfo, buildPresetWeapon, buildRandomWeapon,
@@ -7093,4 +7151,4 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
 
 }
 }
-export const bundle="fe2049_armory.js";export const bundleVer="919788d6b5";
+export const bundle="fe2049_armory.js";export const bundleVer="020f34e5b3";
