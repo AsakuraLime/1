@@ -3573,7 +3573,7 @@ __feDone["fe2049_ui.js"]=__feRun;
       : /^T(?:ier)?\s*3\b|无秩序|非秩序/i.test(tierStr) ? '失序高危区，风险以现场为准' : '区域管控未明确，按实际剧情确认秩序层级';
     const delivery = NS.canTerminalDeliver(s);
     const mvuFreeLine = !inMicroCombat
-      ? '[MVU松绑] Player.角色构建（特殊技能/强化装具的发动、状态、持续与冷却秒数、增改替换）全权交由 AI 与 MVU 自主维护，脚本不拦截、不代放、不自动扣冷却；当前非交火，亦可自由维护 Player.生命与防护.饱食度/口渴度（0..100）、已有枪械 magCur/ammoId（0..magMax）、Career.编内档案.功绩、Social.势力声望（-100..100）及 Economy.委托板。'
+      ? '[MVU松绑] Player.角色构建（特殊技能/强化装具的发动、状态、持续与冷却秒数、增改替换）全权交由 AI 与 MVU 自主维护，脚本不拦截、不代放、不自动扣冷却；当前非交火，亦可自由维护 Player.生命与防护.饱食度/口渴度（0..100）、Player.生命与防护.护甲 和 头盔 的 耐久、上限、已有枪械 dur/durMax、已有枪械 magCur/ammoId（0..magMax）、Career.编内档案.功绩、Social.势力声望（-100..100）及 Economy.委托板。'
       : '[MVU松绑] Player.角色构建（特殊技能/强化装具的发动、状态、持续与冷却秒数、增改替换）全权交由 AI 与 MVU 自主维护，脚本不拦截、不代放、不自动扣冷却；战斗引擎只结算弹道伤害、护甲、余弹与投掷/战地用药。';
     const lines = [
       `<FieldBrief time="${T.年}-${pad(T.月)}-${pad(T.日)} ${pad(T.时)}:${pad(T.分)}" region="${F.所在大区}" node="${F.所在节点}" tier="${F.秩序层级}" weather="${s.World.天气}">`,
@@ -3585,6 +3585,7 @@ __feDone["fe2049_ui.js"]=__feRun;
       ...(termHintLine ? [termHintLine] : []),
       ...(assetHintLine ? [assetHintLine] : []),
       `[身体与负荷] HP=${L.HP.当前}/${L.HP.最大} | 头盔${L.头盔.等级}级(${L.头盔.耐久}/${L.头盔.上限}) 胸甲${L.护甲.等级}级(${L.护甲.耐久}/${L.护甲.上限}) | 伤情=${injuries} | 状况=${statuses} | 负重=${pj.totalKg}/${pj.maxKg}kg，移动速度${pj.speed < 1 ? `慢${Math.round((1 - pj.speed) * 100)}%。只是赶路慢一些，不要因为背得多写摔倒、脱力、失手或做不到` : '正常'}`,
+      ...(!inMicroCombat && ([L.头盔, L.护甲].some(g => g?.id && g.耐久 < g.上限) || (s.Inventory.Weapons || []).some(w => w && w.family !== 'MELEE' && Number(w.dur) < 90)) ? ['[修理] 正文里有人把护甲、头盔或枪修好了，同一层就改成修好后的数：Player.生命与防护.护甲.耐久（头盔同理），枪改 Inventory.Weapons 里那一把的 dur，大修掉了上限再改 durMax。工钱和材料照常扣；没改数就是没修，别写成修好了。拿随身甲修包修的不要直接改，写办理事项 {操作:"修甲"（头盔写"修头盔"）,编号:"甲修包编号"}。'] : []),
       ...(gearLine ? [gearLine] : []),
       ...(buffLine ? [buffLine] : []),
       vitalsLine,
@@ -29176,4 +29177,4 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
 
 }
 }
-export const bundle="fe2049_ui.js";export const bundleVer="98fbe534ee";
+export const bundle="fe2049_ui.js";export const bundleVer="e85d31eabd";

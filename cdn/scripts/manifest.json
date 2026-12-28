@@ -2,9 +2,9 @@
   "name": "断弦海峡",
   "version": "1.6.4",
   "epoch": 2,
-  "builtAt": "2026-12-28T04:44:45.915Z",
+  "builtAt": "2026-12-28T21:15:47.527Z",
   "repo": "AsakuraLime/1",
-  "ref": "63b1d907dd4799a58d81438a99fb0917e81ada5e",
+  "ref": "v1.6.4",
   "path": "cdn/scripts",
   "notes": [
     "钻管道、爬墙、泅水不再要求卸枪脱甲，剧情也不会凭空让枪丢失、进水或损坏；要寄存武器的场所先问过你再收",
@@ -14,16 +14,17 @@
     "打折买来的配件再转手，会先扣回当初省下的钱",
     "开枪说了打哪儿就按哪儿算；没说时，大成功第一发打头，后面几发也不会落到手脚",
     "穿甲弹打护甲比同级别的弹更强，9×39 最明显；打没甲的地方伤害不变",
-    "修复偷袭第一枪就被立刻发现并还击：没看见你的敌人得自己找，面对面举枪僵持时除外"
+    "修复偷袭第一枪就被立刻发现并还击：没看见你的敌人得自己找，面对面举枪僵持时除外",
+    "修复剧情里花钱修护甲、头盔、枪，钱扣了耐久却不变；现在正文修了多少就算多少，交火中除外"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@63b1d907dd4799a58d81438a99fb0917e81ada5e/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@63b1d907dd4799a58d81438a99fb0917e81ada5e/cdn/scripts/",
-    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@63b1d907dd4799a58d81438a99fb0917e81ada5e/cdn/scripts/",
-    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@63b1d907dd4799a58d81438a99fb0917e81ada5e/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@63b1d907dd4799a58d81438a99fb0917e81ada5e/cdn/scripts/",
-    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/63b1d907dd4799a58d81438a99fb0917e81ada5e/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@63b1d907dd4799a58d81438a99fb0917e81ada5e/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
+    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
+    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
+    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/v1.6.4/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/"
   ],
   "bundles": [
     {
@@ -33,9 +34,9 @@
         "01_game.js",
         "mvu_turn.js"
       ],
-      "bytes": 831336,
-      "sha256": "045e83e1fe94864e707fcda0eccc64e6ad85b56545f82917b818339390253e66",
-      "ver": "9accf2de13"
+      "bytes": 836121,
+      "sha256": "4e1b5717b6191c623f3992907115c08b81f5d1b8ef17065d5efc54672d414cf7",
+      "ver": "996daa266c"
     },
     {
       "name": "fe2049_armory.js",
@@ -60,9 +61,9 @@
         "12_floor_mount_and_stream.js",
         "05_floating_terminal_widget.js"
       ],
-      "bytes": 2436335,
-      "sha256": "6796c8c6556c8af1b892b191c7a9607b46abc7e2676a90fc02dc10eef1bd2ea3",
-      "ver": "98fbe534ee"
+      "bytes": 2437054,
+      "sha256": "1744f00c160c4accad3ec5ed4f3edc13c8a38513424fea24f2d3fb29d5e410d8",
+      "ver": "e85d31eabd"
     }
   ],
   "worldbook": {

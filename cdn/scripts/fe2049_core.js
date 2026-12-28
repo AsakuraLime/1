@@ -7828,6 +7828,63 @@ __feDone["fe2049_core.js"]=__feRun;
     next.FieldState.追踪前置 = { 已触犯核心或势力行动: hit, 对方已获线索: clone(clues), 追踪方: clone(hunters) };
   }
 
+   
+  function settleWorn(next, prev, want, combat, audit) {
+    const list = next.FieldState?.办理事项, asks = Array.isArray(list) ? list : isObj(list) ? [list] : [];
+    const kits = new Set(asks.map(q => {
+      if (!isObj(q)) return '';
+      if (q.操作 === '修甲') return 'repair_armor';
+      if (q.操作 === '修头盔') return 'repair_helm';
+      if (!['使用', '使用物品'].includes(q.操作)) return '';
+      const ref = [q.编号, q.物品, q.名称].filter(Boolean);
+      const it = (prev.Inventory?.Items || []).find(i => i && ref.some(r => r === i.uid || r === i.id || r === NS.itemDef?.(i.id)?.name));
+      return it ? NS.itemDef?.(it.id)?.cat || '' : '';
+    }));
+    for (const [slot, kit] of [['护甲', 'repair_armor'], ['头盔', 'repair_helm']]) {
+      const was = prev.Player?.生命与防护?.[slot], now = want[slot], key = 'Player.生命与防护.' + slot;
+      if (!was?.id || !isObj(now) || same(now, was) || kits.has(kit)) continue;
+      const num = v => (v === '' || v == null || typeof v === 'boolean' ? NaN : Number(v));
+      const dur = num(now.耐久), cap = num(now.上限), raw = Number(NS.itemDef?.(was.id)?.durability) || Number(was.上限);
+      if ((dur === Number(was.耐久) || now.耐久 === undefined) && (cap === Number(was.上限) || now.上限 === undefined)) continue;
+      if (combat) { audit.tell?.push(`交火这一轮${slot}耐久由结算算，正文改的没有生效，脱离交火后再修`); continue; }
+      const top = Number.isFinite(cap) && cap >= 1 ? Math.min(Math.round(cap), Math.max(raw, Number(was.上限))) : Number(was.上限);
+      const left = Number.isFinite(dur) ? Math.max(0, Math.min(top, Math.round(dur))) : Math.min(top, Number(was.耐久));
+      if (now.耐久 !== undefined && !Number.isFinite(dur)) audit.tell?.push(`${slot}耐久只能写数字，这次没有生效`);
+      if (left === was.耐久 && top === was.上限) continue;
+      Object.assign(next.Player.生命与防护[slot], { 耐久: left, 上限: top });
+      clearBlocked(audit, key);
+      pushReceipt(next, `${slot}耐久 ${was.耐久}/${was.上限} → ${left}/${top}`);
+    }
+  }
+
+   
+  function readGunWear(next, prev, combat, fired, audit) {
+    const rows = next.Inventory?.Weapons, prior = prev.Inventory?.Weapons, out = [];
+    if (!Array.isArray(rows) || !Array.isArray(prior)) return out;
+    const num = v => (v === '' || v == null || typeof v === 'boolean' ? NaN : Number(v)), r1 = v => Math.round(v * 10) / 10;
+    for (const it of rows) {
+      const old = isObj(it) && prior.find(o => o && o.wId === it.wId);
+      if (!old || (same(it.dur, old.dur) && same(it.durMax, old.durMax))) continue;
+      const dur = num(it.dur), cap = num(it.durMax), name = old.name || old.platformId;
+      for (const k of ['dur', 'durMax']) if (old[k] === undefined) delete it[k]; else it[k] = old[k];
+      if (combat) { audit.tell?.push(`交火这一轮${name}的工况由结算算，正文改的没有生效，脱离交火后再修`); continue; }
+      if (fired) continue;
+      if (!Number.isFinite(dur) && !Number.isFinite(cap)) { audit.tell?.push(`${name}的工况只能写数字，这次没有生效`); continue; }
+      const top0 = Number.isFinite(num(old.durMax)) ? num(old.durMax) : 100, top = Number.isFinite(cap) && cap >= 1 ? Math.min(100, r1(cap)) : top0;
+      const was = Number.isFinite(num(old.dur)) ? num(old.dur) : top0;
+      out.push({ wId: old.wId, name, was, top0, dur: Math.max(0, Math.min(top, Number.isFinite(dur) ? r1(dur) : was)), durMax: top });
+    }
+    return out;
+  }
+  function writeGunWear(next, list) {
+    for (const x of list) {
+      const w = (next.Inventory?.Weapons || []).find(o => o?.wId === x.wId);
+      if (!w || (x.dur === x.was && x.durMax === x.top0)) continue;
+      w.dur = x.dur; w.durMax = x.durMax;
+      pushReceipt(next, `${x.name} 工况 ${x.was}/${x.top0} → ${x.dur}/${x.durMax}`);
+    }
+  }
+
   function settleTerminal(next, prev, wantTerm, cashBudget, combat, audit) {
     const prevTerm = prev.Player?.信息终端;
      
@@ -9148,6 +9205,7 @@ __feDone["fe2049_core.js"]=__feRun;
     const combat = pc?.forcedTrackingState==='交火中' || (NS.isEngaged?.(prev) ?? prev.FieldState?.行踪状态 === '交火中');
     const wantBuild = clone(next.Player?.角色构建);
     const wantTerm = clone(next.Player?.信息终端);
+    const wantWorn = { 护甲: clone(next.Player?.生命与防护?.护甲), 头盔: clone(next.Player?.生命与防护?.头盔) };
     const wantSafe = trimLease(clone(next.Player?.财务与保障?.安全屋), prev.Player?.财务与保障?.安全屋);
     const wantIns = clone(next.Player?.财务与保障?.白十字保单);
     const wantVeh = clone(next.Player?.财务与保障?.载具);
@@ -9249,6 +9307,7 @@ __feDone["fe2049_core.js"]=__feRun;
     const DEFAULT_AMMO_PULL_ORDER = ['战术胸挂', '腰封腿包', '战术背包', '载具货箱', '安全屋储物', '组织或公司库'];
     const normCal = c => String(c || '').replace(/\s+/g, '').replace(/mm$/i, '').toLowerCase();
     const pendingWeaponReloads = [];
+    const gunWear = readGunWear(next, prev, combat, effects.has('fire'), audit);
     for(const k of ['Items','Weapons','Collection']){
       const rows=next.Inventory?.[k], prior=prev.Inventory[k]||[];
       const ident=k==='Weapons'?'wId':'uid';
@@ -9317,6 +9376,7 @@ __feDone["fe2049_core.js"]=__feRun;
       });
       if(!valid){next.Inventory[k]=clone(prior);audit.blocked.push('Inventory.'+k)}
     }
+    writeGunWear(next, gunWear);
     if(pendingWeaponReloads.length && Array.isArray(next.Inventory?.Items)){
       const prevItems = Array.isArray(prev.Inventory?.Items) ? prev.Inventory.Items : [];
       const pullOrder = Array.isArray(NS.AMMO_PULL_ORDER) && NS.AMMO_PULL_ORDER.length ? NS.AMMO_PULL_ORDER : DEFAULT_AMMO_PULL_ORDER;
@@ -9407,6 +9467,7 @@ __feDone["fe2049_core.js"]=__feRun;
     }
     settleTracking(next, prev, wantTrack);
     settleHealth(next, prev, combat, audit);
+    settleWorn(next, prev, wantWorn, combat, audit);
     settleStatuses(next, prev, combat, audit);
     const safeChanged = isObj(wantSafe) && !same(wantSafe, prev.Player?.财务与保障?.安全屋);
     const vehChanged = isObj(wantVeh) && typeof wantVeh.型号 === 'string' &&
@@ -9477,7 +9538,7 @@ __feDone["fe2049_core.js"]=__feRun;
     }
     turnInfo.set(variables, { vitals: vitalsOf(prev), prevMin: Number(prev.World?.绝对时间?.累计分钟) || 0, id, order, origin: clone(prev.FieldState), pc: resolvedPc, lost: audit.lostWeapons, downs: audit.downs, refused: audit.refused,
       tell: audit.tell.concat((writes.dropped || []).slice(0, 4).map(x => '这条写法读不出来，没有生效：' + clip(x, 120))),
-      base: { life: clone(prev.Player.生命与防护), items: clone(prev.Inventory.Items || []), marks: (prev.Player.身体状况 || []).map(statusKey) } });
+      base: { life: clone(prev.Player.生命与防护), items: clone(prev.Inventory.Items || []), guns: clone(prev.Inventory.Weapons || []), marks: (prev.Player.身体状况 || []).map(statusKey) } });
      
     const cashGap=Number.isSafeInteger(prevCash)&&Number.isFinite(wantCash)?Math.round(wantCash-prevCash):0;
     const paidByList=(next.FieldState.办理事项||[]).some(q=>q?.操作&&!NO_CASH_OPS.has(q.操作)&&!(q.操作==='接单'&&!toInt(q.定金))&&!(['退租','退房'].includes(q.操作)&&!toInt(q.金额)));
@@ -9511,6 +9572,8 @@ __feDone["fe2049_core.js"]=__feRun;
     const pick = (b, n, p) => same(p, b) ? n : p;
     for (const k of ['饱食度', '口渴度']) if (now[k] !== undefined) out[k] = pick(base[k], now[k], pc[k]);
     if (out.HP && now.HP && base.HP) out.HP.当前 = pick(base.HP.当前, now.HP.当前, pc.HP.当前);
+     
+    for (const k of ['护甲', '头盔']) if (isObj(base[k]) && isObj(now[k]) && same(pc[k], base[k])) out[k] = clone(now[k]);
     for (const [k, part] of Object.entries(out.部位健康 || {})) {
       const b = base.部位健康?.[k], n = now.部位健康?.[k];
       if (isObj(b) && isObj(n) && same(part, b)) out.部位健康[k] = clone(n);
@@ -9542,7 +9605,15 @@ __feDone["fe2049_core.js"]=__feRun;
       s.Player.身体状况 = clone(pc.playerStatuses).filter(x => !healed.has(statusKey(x))).concat(extraNarrative);
     }
     if (Array.isArray(pc.playerTempMods)) s.Player.临时作战修正 = clone(pc.playerTempMods);
-    if (Array.isArray(pc.weapons)) s.Inventory.Weapons = clone(pc.weapons);
+    if (Array.isArray(pc.weapons)) {
+       
+      const was = info?.base?.guns || [], now = s.Inventory.Weapons || [];
+      s.Inventory.Weapons = clone(pc.weapons).map(w => {
+        const b = was.find(x => x?.wId === w?.wId), n = now.find(x => x?.wId === w?.wId);
+        if (b && n && same(w.dur, b.dur) && same(w.durMax, b.durMax) && n.dur !== undefined) { w.dur = n.dur; if (n.durMax !== undefined) w.durMax = n.durMax; }
+        return w;
+      });
+    }
     if (Array.isArray(pc.items)) s.Inventory.Items = mergeItems(info?.base?.items, s.Inventory.Items, pc.items);
     if (pc.endedCombat) {
        
@@ -10227,4 +10298,4 @@ __feDone["fe2049_core.js"]=__feRun;
 
 }
 }
-export const bundle="fe2049_core.js";export const bundleVer="9accf2de13";
+export const bundle="fe2049_core.js";export const bundleVer="996daa266c";
