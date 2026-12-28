@@ -4,7 +4,7 @@
   "epoch": 2,
   "builtAt": "2026-12-28T04:44:45.915Z",
   "repo": "AsakuraLime/1",
-  "ref": "v1.6.4",
+  "ref": "63b1d907dd4799a58d81438a99fb0917e81ada5e",
   "path": "cdn/scripts",
   "notes": [
     "钻管道、爬墙、泅水不再要求卸枪脱甲，剧情也不会凭空让枪丢失、进水或损坏；要寄存武器的场所先问过你再收",
@@ -17,13 +17,13 @@
     "修复偷袭第一枪就被立刻发现并还击：没看见你的敌人得自己找，面对面举枪僵持时除外"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
-    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
-    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
-    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/v1.6.4/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@63b1d907dd4799a58d81438a99fb0917e81ada5e/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@63b1d907dd4799a58d81438a99fb0917e81ada5e/cdn/scripts/",
+    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@63b1d907dd4799a58d81438a99fb0917e81ada5e/cdn/scripts/",
+    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@63b1d907dd4799a58d81438a99fb0917e81ada5e/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@63b1d907dd4799a58d81438a99fb0917e81ada5e/cdn/scripts/",
+    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/63b1d907dd4799a58d81438a99fb0917e81ada5e/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@63b1d907dd4799a58d81438a99fb0917e81ada5e/cdn/scripts/"
   ],
   "bundles": [
     {
