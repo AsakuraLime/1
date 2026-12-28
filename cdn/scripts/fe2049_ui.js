@@ -53,7 +53,12 @@ __feDone["fe2049_ui.js"]=__feRun;
   const CLASS_SET = ['快拔', '缠斗', '压制', '致命瞄准', '近距爆发', '火力泼洒', '爆轰'];
 
    
-  const ENEMY_ZONES = [['thorax', 45], ['stomach', 20], ['head', 7], ['arm', 14], ['leg', 14]];
+   
+  const ENEMY_ZONES = {
+    2: [['thorax', 34], ['stomach', 22], ['head', 4], ['arm', 20], ['leg', 20]],
+    3: [['thorax', 58], ['stomach', 22], ['head', 12], ['arm', 5], ['leg', 3]],
+    4: [['thorax', 55], ['stomach', 10], ['head', 35]]
+  };
   const EZ_MULT = { head: 1.9, thorax: 1, stomach: 0.95, arm: 0.6, leg: 0.65 };
   const EZ_NAME = { head: '头部', thorax: '胸腔', stomach: '腹部', arm: '手臂', leg: '腿部' };
   const PZ_OPEN = [['thorax', 30], ['stomach', 18], ['head', 8], ['leftArm', 11], ['rightArm', 11], ['leftLeg', 11], ['rightLeg', 11]];
@@ -569,7 +574,7 @@ __feDone["fe2049_ui.js"]=__feRun;
   }
 
    
-  function effectivePen(ammoPen, platformPenBonus) {
+  function effectivePen(ammoPen, platformPenBonus, ap) {
     const rawPen = Math.max(0, num(ammoPen) || 0);
     const rawBonus = Number.isFinite(num(platformPenBonus)) ? num(platformPenBonus) : 0;
     let cappedBonus = rawBonus;
@@ -581,7 +586,7 @@ __feDone["fe2049_ui.js"]=__feRun;
       cappedBonus = Math.min(2, rawBonus);
       tierLabel = '蓝弹';
     }
-    const eff = Math.max(0, Math.round(rawPen + cappedBonus));
+    const eff = Math.max(0, Math.round(rawPen + cappedBonus + (num(ap) || 0)));
     return { effPen: eff, rawPen, rawBonus, cappedBonus, capped: cappedBonus < rawBonus, tierLabel };
   }
 
@@ -671,7 +676,9 @@ __feDone["fe2049_ui.js"]=__feRun;
       const e = ctx.reg[n], d = +e.距离米 || 0, near = d <= (odd ? oddNear(range) : range * 0.4);
       if (e.警觉 === '交火' && !e.知情) { if (near && !foe) removeSt(e, '失去目标'); return; }
        
-      if (!foe && d <= range * 0.1) { e.警觉 = '交火'; delete e.知情; removeSt(e, '失去目标'); return; }
+      if (!foe && e.警觉 === '警觉' && !e.知情 && ctx.FS.现场条件?.对峙 === true) { e.警觉 = '交火'; return; }
+       
+      if (!foe && d <= Math.min(20, range * 0.1)) { e.警觉 = '交火'; delete e.知情; removeSt(e, '失去目标'); return; }
        
       if (d > range && n !== tName) return;
       if (odd && !near && n !== tName && clueless(e)) {
@@ -855,7 +862,7 @@ __feDone["fe2049_ui.js"]=__feRun;
     return `${l.name}生命${l.before}→${l.after}${l.groupNote ? '，' + l.groupNote : ''}`;
   }
 
-  function enemyZone(ctx, intent, tIdx, seed, wp) {
+  function enemyZone(ctx, intent, tIdx, seed, wp, first) {
     const p = ctx.pick(seed);
     const aimBonus = (wp && Number.isFinite(wp.aimPrecisionBonus)) ? wp.aimPrecisionBonus : 0;
      
@@ -873,7 +880,10 @@ __feDone["fe2049_ui.js"]=__feRun;
       }
       return 'thorax';
     }
-    return weighted(ENEMY_ZONES, p);
+     
+    if (intent.zone) return tIdx >= 3 || p < 55 ? intent.zone : intent.zone === 'thorax' ? 'stomach' : 'thorax';
+    if (tIdx === 4 && first && !(boltPenalty && p >= 82)) return 'head';
+    return weighted(ENEMY_ZONES[Math.max(2, Math.min(4, tIdx))], p);
   }
 
   function bulletOnEnemy(e, ammo, wpOrPenBonus, zone, half) {
@@ -882,12 +892,15 @@ __feDone["fe2049_ui.js"]=__feRun;
     const dmgMult = isObj && Number.isFinite(num(wpOrPenBonus.dmgMult)) ? num(wpOrPenBonus.dmgMult) : 1.0;
     const armorShredBonus = isObj && Number.isFinite(num(wpOrPenBonus.armorShredBonus)) ? num(wpOrPenBonus.armorShredBonus) : 0;
     const rawPen = num(ammo.pen) || 0;
-    const ep = effectivePen(rawPen, penBonus);
+    const ap = num(ammo.ap) || 0, ep = effectivePen(rawPen, penBonus, ap);
     const pen = ep.effPen;
     let av = 0, ratio = 1, body = false;
     if (zone === 'thorax' || zone === 'stomach') { av = +e.护甲等级 || 0; ratio = e.护甲上限 ? e.护甲耐久 / e.护甲上限 : 1; body = true; }
     else if (zone === 'head') av = +e.头盔等级 || 0;
     const br = penBranch(pen, av, ratio, rawPen);
+     
+    if (ap && br.branch === '半穿') br.mult += (0.95 - br.mult) * 0.35;
+    else if (ap && br.branch === '全穿') br.mult = Math.max(br.mult, 0.96);
     const fleshBase = ammo.flesh || 40;
     const isFleshAmmo = (num(ammo.legMult) > 1) || (fleshBase >= 70 && rawPen <= 18) || ((num(ammo.bleed) || 0) >= 0.3);
     let legMult = 1;
@@ -899,7 +912,7 @@ __feDone["fe2049_ui.js"]=__feRun;
     const dmg = fleshBase * br.mult * dmgMult * bluntBoost * EZ_MULT[zone] * legMult * (half ? 0.5 : 1);
     let wear = 0;
     if (body && av) {
-      wear = r0((ammo.armorDmg || 6 + pen * 0.24) * WEAR[br.branch] * dmgMult * (1 + armorShredBonus));
+      wear = r0((ammo.armorDmg || 6 + pen * 0.24) * WEAR[br.branch] * dmgMult * (1 + armorShredBonus) * (ap ? 1.25 : 1));
       e.护甲耐久 = Math.max(0, (+e.护甲耐久 || 0) - wear);
     }
     return {
@@ -1199,14 +1212,14 @@ __feDone["fe2049_ui.js"]=__feRun;
       ctx.traits.push(`${jam.reason}（工况${wearRes.after}/${wearRes.durMax}，检定${jam.roll}<${jam.prob}%）`);
     }
     const half = T.idx === 2;
-    const epInfo = effectivePen(ammo.pen || 0, wp.penBonus);
+    const epInfo = effectivePen(ammo.pen || 0, wp.penBonus, ammo.ap);
     ctx.act = { idx: T.idx, chain: T.chain, label, attrName: '枪械掌控', attrVal: v, notes: T.notes, detail: T.detail };
     ctx.traits.push(...T.traits);
     const parts = [`${weaponTag}射出${actualFired}发${ammo.name}（实效穿深${epInfo.effPen}${epInfo.capped ? '，受弹头上限封顶' : ''}，动能×${wp.dmgMult.toFixed(2)}${wp.armorShredBonus > 0 ? '，T4碎甲+25%' : ''}）`];
     if (jam.jammed) parts.push(`触发${jam.reason}`);
     if (e) {
       const recs = [];
-      for (let i = 0; i < hits; i++) recs.push(bulletOnEnemy(e, ammo, wp, enemyZone(ctx, intent, T.idx, `${tName}#${i}`, wp), half));
+      for (let i = 0; i < hits; i++) recs.push(bulletOnEnemy(e, ammo, wp, enemyZone(ctx, intent, T.idx, `${tName}#${i}`, wp, i === 0), half));
       let total = recs.reduce((a, r) => a + r.dmg, 0);
       if (hits > 0 && wp.cls === '近距爆发' && d <= 15) { total += 15; ctx.traits.push('近距爆发：近身命中伤害+15'); }
       if (hits > 0 && wp.cls === '火力泼洒' && e.类型 === '群体') { total += 10; ctx.traits.push('火力泼洒：对群体伤害+10'); }
@@ -1229,6 +1242,7 @@ __feDone["fe2049_ui.js"]=__feRun;
         }
         const fleshLimbHit = recs.find(r => r.isFleshAmmo && (r.zone === 'leg' || r.zone === 'arm') && r.legMult > 1);
         if (fleshLimbHit) ctx.traits.push(`肉弹修脚：${fleshLimbHit.zoneName}伤害×${fleshLimbHit.legMult.toFixed(2)}`);
+        if (ammo.ap && recs.some(r => r.av && r.branch !== '被挡')) ctx.traits.push(`穿甲弹：对护甲穿深+${ammo.ap}，过甲后伤害保留更多`);
         const apPenHit = recs.find(r => r.pen >= 48 && r.av >= 5 && (r.branch === '全穿' || r.branch === '半穿'));
         if (apPenHit) ctx.traits.push(`高穿/红弹：穿透${apPenHit.av}级甲（${apPenHit.branch}）`);
         const legHit = recs.some(r => r.zone === 'leg');
@@ -2454,9 +2468,10 @@ __feDone["fe2049_ui.js"]=__feRun;
     sNow.FieldState = sNow.FieldState || {};
     if (judged.scene) sNow.FieldState.现场条件 = { ...(sNow.FieldState.现场条件 || {}), ...judged.scene };
     const reg = sNow.FieldState.战斗信息 = filled(sNow.FieldState.战斗信息);
-     
     const hidden = sNow.FieldState.行踪状态 === '隐蔽渗透' && judged.scene?.对峙 !== true;
-    if (hidden) for (const e of Object.values(reg)) if (e.警觉 === '警觉' && !e.知情) e.知情 = '动静';
+     
+    const unsure = e => e.警觉 === '警觉' && !e.知情 && judged.scene?.对峙 !== true;
+    for (const e of Object.values(reg)) if (unsure(e)) e.知情 = '动静';
     const downs = [];
     for (const x of judged.downs || []) {
       if (!reg[x.name]) continue;
@@ -2472,7 +2487,7 @@ __feDone["fe2049_ui.js"]=__feRun;
       const from = String(e.来路 || '').trim();
       if (!from && (NS.downs.find(sNow, name) || (fighting && !aimed.has(name)))) continue;
       reg[name] = normalizeEnemy(name, { ...e, ...(hidden && !['未察觉', '警觉', '交火'].includes(e.警觉) ? { 警觉: '未察觉' } : {}) });
-      if (hidden && reg[name].警觉 === '警觉' && !reg[name].知情) reg[name].知情 = '动静';
+      if (unsure(reg[name])) reg[name].知情 = '动静';
     }
     const out = runActions(sNow, list, key, String(msgId), { ...opts, downs, seen: judged.seen, spanSec: Number(judged.span) || 0 });
     if (!out.result) return null;
@@ -2621,6 +2636,10 @@ __feDone["fe2049_ui.js"]=__feRun;
   };
   const ATTRS = ['枪械掌控', '战术机动', '潜入隐蔽', '工程医疗', '情报交涉', '抗压意志'];
   const FIRE_MODES = { 精确: '精确', 单发: '精确', 点射: '点射', 短点射: '点射', 三连发: '点射', 连射: '连射', 全自动: '全自动', 自动: '全自动', 扫射: '全自动', 压制: '压制' };
+   
+  const PARTS = [['head', '头脸面眼'], ['stomach', '腹肚腰'], ['thorax', '胸躯身心背'], ['arm', '手臂肩胳'], ['leg', '腿脚膝足']];
+  const partOf = v => { const t = codeOf(v); return (PARTS.find(([, w]) => [...w].some(c => t.includes(c))) || [''])[0]; };
+  const modeOf = v => { const t = codeOf(v); return FIRE_MODES[t] || FIRE_MODES[Object.keys(FIRE_MODES).sort((a, b) => b.length - a.length).find(k => t.includes(k))] || ''; };
   const codeOf = v => String(v ?? '').normalize('NFKC').trim();
   function mapCommandKind(raw) {
     const c = codeOf(raw);
@@ -2720,12 +2739,12 @@ __feDone["fe2049_ui.js"]=__feRun;
       if (intent.attr === '情报交涉' ? !resist : intent.attr === '工程医疗' ? !stake : false) intent.free = true;
       if (!hostile && intent.difficulty === '低') intent.free = true;
     }
-    const mode = FIRE_MODES[codeOf(cmd.射击方式)] || '', part = codeOf(cmd.部位), reckless = cmd.冒进 === true || cmd.鲁莽暴露 === true;
+    const mode = modeOf(cmd.射击方式), part = partOf(cmd.部位), reckless = cmd.冒进 === true || cmd.鲁莽暴露 === true;
     Object.assign(intent, {
       target: targetName, reckless, inCombat: isInCombatState(s), cover: !reckless && (cmd.掩体 === true || cmd.依托掩体 === true),
       aim: mode === '精确', suppress: mode === '压制', burstShort: mode === '点射', burstLong: mode === '连射' || mode === '全自动', fullAuto: mode === '全自动',
       modeGiven: !!mode, standoff: cmd.对峙 === true,
-      leg: part === '腿', head: part === '头',
+      leg: part === 'leg', head: part === 'head', zone: ['thorax', 'stomach', 'arm'].includes(part) ? part : null,
       maneuver: kind === 'maneuver' ? text : codeOf(cmd.机动).slice(0, 12) || null, closeIn: cmd.贴近 === true,
       stealth: kind === 'stealth' || cmd.潜行 === true, ratTruce: kind === 'talk' && cmd.停战暗号 === true,
       risky: intent.kind === 'risky' ? text : undefined,
@@ -3293,7 +3312,7 @@ __feDone["fe2049_ui.js"]=__feRun;
     return null;
   }
 
-  const COMMAND_RULE = '[战斗指令] 主角本轮有动作时，在 FieldState.战斗指令 按先后每项写一个对象。类别只能填：射击、换弹、投掷、近战、制服、机动、潜行、脱离、交涉、医疗、观察、侦察、检定，都不合适就填检定；名称随意写，只用来显示。目标用登记名，首次出现的对手同项附新敌人。武器槽、弹药、物品（投掷物或药品的编号或全名）、射击方式（精确/点射/连射/全自动/压制，玩家说了怎么打就照填）、部位（头/腿）、能力、难度（低/中/高）、掩体、冒进、有利、不利按需填。交涉写 对方态度（愿意/犹豫/拒绝/敌视），工程医疗写 做砸后果（无/误事/毁坏/伤人）。双方枪口相对但还没人开火时，该项加 对峙:true。玩家要把人解决掉、不停火时，射击项加 打到底:true。否定、打算、举例、他人行为不提交。提交后不重复改弹匣、弹药和消耗品，没有动作填 []。同时在 FieldState.本回合耗时秒 填这一轮从头到尾实际经过的总秒数，谈判、破解、搜索这类事照常理估，别按开一枪的几秒算。';
+  const COMMAND_RULE = '[战斗指令] 主角本轮有动作时，在 FieldState.战斗指令 按先后每项写一个对象。类别只能填：射击、换弹、投掷、近战、制服、机动、潜行、脱离、交涉、医疗、观察、侦察、检定，都不合适就填检定；名称随意写，只用来显示。目标用登记名，首次出现的对手同项附新敌人。武器槽、弹药、物品（投掷物或药品的编号或全名）、射击方式（精确/点射/连射/全自动/压制，玩家说了怎么打就照填）、部位（头/胸/腹/手/腿，玩家说了打哪儿才填，没说就不填）、能力、难度（低/中/高）、掩体、冒进、有利、不利按需填。交涉写 对方态度（愿意/犹豫/拒绝/敌视），工程医疗写 做砸后果（无/误事/毁坏/伤人）。双方枪口相对但还没人开火时，该项加 对峙:true。玩家要把人解决掉、不停火时，射击项加 打到底:true。否定、打算、举例、他人行为不提交。提交后不重复改弹匣、弹药和消耗品，没有动作填 []。同时在 FieldState.本回合耗时秒 填这一轮从头到尾实际经过的总秒数，谈判、破解、搜索这类事照常理估，别按开一枪的几秒算。';
   const DUTY_RULE = '[检定与交火职责] 只有三类行动要检定：一是跟在场敌人对抗，二是对方不情愿、要靠本事说动他的交涉，三是要用专业知识、做错了有后果的工程或医疗活。别的都不检定，也不输出 <FateCheck>：日常对话、赶路、照价购物、压弹、走动、开车骑车、亲热做爱、吃喝睡觉、约人同行、攀爬翻墙、搬运、观察、开门开锁、未开火前打鼠鼠停战暗号。上锁的容器直接输出带 lock 的 <LootBox/>，由卡片开锁。检定失败只表示那一件事没成，不许顺带写出摔倒、故障、受伤这类别的意外。要检定的，必须用上述唯一预摇骰点，配合对应的六维能力公开输出 <FateCheck>，严禁私改骰点，也不因玩家口头宣告必中秒杀或裸奔送死而放水。特殊技能与强化装具由你按语义决定是否发动，在 <UpdateVariable> 更新 Player.角色构建，不写进战斗指令。';
   const NO_ACTION_RULE = '[行动判定] 已经判断过玩家这句话：主角没有需要检定的动作，他做的事照常做成，不写失手、出丑、故障或做不到，不掷骰，不附 <FateCheck>，FieldState.战斗指令 不提交。只有敌人在这一轮先动手、主角不得不应对时，才用上面的骰点并提交战斗指令。';
   function diceLine(td) {
@@ -3442,7 +3461,7 @@ __feDone["fe2049_ui.js"]=__feRun;
       const tier = wp ? wp.tier : (w.tier || (NS.CATALOG.WEAPONS && NS.CATALOG.WEAPONS[w.platformId] && NS.CATALOG.WEAPONS[w.platformId].tier) || 2);
       const modGrade = modInfo ? modInfo.grade : (st.modGrade || '白板');
       const ep = (NS.combat && typeof NS.combat.effectivePen === 'function')
-        ? NS.combat.effectivePen(ammoObj.pen || 0, wp ? wp.penBonus : 0)
+        ? NS.combat.effectivePen(ammoObj.pen || 0, wp ? wp.penBonus : 0, ammoObj.ap)
         : { effPen: Number(ammoObj.pen) || 0, capped: false };
       const dmgMult = wp ? wp.dmgMult : 1.0;
       const shredTxt = wp && wp.armorShredBonus > 0 ? '/T4碎甲+25%' : '';
@@ -4170,7 +4189,7 @@ actions 每项的字段，用不上的省略：
 目标：清单或 enemies 里的名字，照抄
 武器、弹药、物品：照抄清单里等号前面的编号。投掷物和药品写在物品里
 射击方式：精确、点射、连射、全自动、压制。玩家说了怎么打就照他的意思填，要求全自动就填全自动；没说时按局面选，二十米内多用连射或全自动，中距离点射，远处或要准头用精确，封锁一片地方用压制。枪后面写着只能单发的，填精确或连射
-部位：头、腿
+部位：头、胸、腹、手、腿 五选一。玩家说了要打哪儿就必须照填（爆头、打脸填头，修脚填腿，打胸口、打躯干填胸）；没说就省略，不要替他选，也别因为对方穿了甲就替他改打手脚
 打到底：true。玩家的意思是把人解决掉、打到他倒下、压着不停火时写；只想开一两枪试探或示警就不写
 能力：工程医疗、情报交涉、枪械掌控、战术机动、潜入隐蔽、抗压意志（检定类必填，选真正用得上的那一项）
 对方态度（交涉必填）：愿意、犹豫、拒绝、敌视。照前情写，愿意的就别列这一项
@@ -29157,4 +29176,4 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
 
 }
 }
-export const bundle="fe2049_ui.js";export const bundleVer="a1083bffe8";
+export const bundle="fe2049_ui.js";export const bundleVer="98fbe534ee";

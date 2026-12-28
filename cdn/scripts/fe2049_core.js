@@ -464,6 +464,13 @@ __feDone["fe2049_core.js"]=__feRun;
 
    
    
+   
+  const AP_ROUNDS = {
+    '9x39_sp6': 6, '9x39_spp': 7, '9x39_7n12': 8, '5.45_bp': 4,
+    ...Object.fromEntries(['9x19_7n31', '5.7_ss190', '4.6_l191', '45_ap', '5.8_dbp45', '5.8_dbu_sub', '300blk_ap_sub', '5.56_m995', '5.56_ssa_ap', '6.5_dual_ap', '6.5_ap_hv', '6.5_blessed_silver',
+      '7.62x39_mai_ap', '5.45_bs', '5.45_7n39', '7.62x51_m80a1', '7.62x51_m61', '7.62x51_rhein_hv', '7.62x54r_snB', '7.62x54r_7n37', '12.7x55_ps12b', '338_ap', '12.7_b32', '12g_ap20'].map(k => [k, 3]))
+  };
+
   const VOUCHERS = {
     VOUCHER_G: { pool: ['AK-29M', 'AK-74M3', 'PP-19-01M', 'VPO-135M', 'OP-SKS', 'MP-155 Ultima'], gun: 'AK-29M', grade: '轻改', build: { barrel: 'ak_barrel_16', handguard: 'ak_hg_poly', stock: 'ak_stock_fold', muzzle: 'mz_762R_comp' }, meds: ['MED_HP_G', 'MED_BLEED_G1', 'MED_PAIN_G'], repair: null, mags: 3 },
     VOUCHER_B: { pool: ['M4A4-49', 'MK18-49', 'K16A3', 'AK-12M2', 'QBZ-241', 'AUG A4', 'MP7A5', 'MPX-SD'], gun: 'M4A4-49', grade: '轻改', build: { barrel: 'ar_barrel_145', gas: 'ar_gas_low', handguard: 'ar_hg_ris', underbarrel: 'ub_vfg', optic: 'op_holo', stock: 'st_sopmod' }, meds: ['MED_HP_B', 'MED_SURG_B', 'MED_BLEED_G2', 'MED_PAIN_B'], repair: 'B', mags: 4 },
@@ -480,6 +487,7 @@ __feDone["fe2049_core.js"]=__feRun;
       cal: a.caliber,
       flesh: a.dmg,
       pen: a.pen,
+      ap: AP_ROUNDS[k] || 0,
       armorDmg: a.armorDmg,
       bleed: a.bleedChance || 0,
       legMult: a.legMult != null ? a.legMult : 1,
@@ -10219,4 +10227,4 @@ __feDone["fe2049_core.js"]=__feRun;
 
 }
 }
-export const bundle="fe2049_core.js";export const bundleVer="4d7b3cc650";
+export const bundle="fe2049_core.js";export const bundleVer="9accf2de13";
