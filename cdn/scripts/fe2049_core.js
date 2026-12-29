@@ -9355,15 +9355,25 @@ __feDone["fe2049_core.js"]=__feRun;
        
       if(k==='Items' && Array.isArray(rows)){
         const spent=/^AMMO:/, engine=o=>itemAction&&!pc&&(spent.test(o.id)||/^(?:med_|stim$|repair_|throwable$)/.test(NS.itemDef?.(o.id)?.cat||''));
+         
+        const list=next.FieldState?.办理事项, listed=new Set();
+        for(const q of Array.isArray(list)?list:isObj(list)?[list]:[]){
+          if(!isObj(q)||['获赠','收支','接单','推进','购买'].includes(q.操作))continue;
+          const refs=[q.编号,q.物品,q.名称,...(Array.isArray(q.交出)?q.交出:[]).map(g=>isObj(g)?g.编号||g.物品:g)].filter(x=>typeof x==='string'&&x);
+          for(const r of refs){ const hit=prior.find(o=>o?.uid===r)||prior.find(o=>o&&CARRY_CONTAINERS.includes(o.container)&&(o.id===r||NS.itemDef?.(o.id)?.name===r)); if(hit)listed.add(hit.uid); }
+        }
         const byUid=new Map(rows.filter(x=>isObj(x)&&x.uid).map(x=>[x.uid,x])), out=[];
         let odd=rows.some(x=>!isObj(x)||!x.uid||!prior.some(o=>o&&o.uid===x.uid));
         for(const old of prior){
           const it=old&&byUid.get(old.uid);
-          if(!old||engine(old)){ if(old)out.push(clone(old)); continue; }
+          if(!old||engine(old)||listed.has(old.uid)){ if(old)out.push(clone(old)); continue; }
           if(!it)continue;
           const e=clone(old), qty=Number(it.qty), had=Number(old.qty)||1, dur=Number(it.dur);
           if(it.qty!=null&&Number.isInteger(qty)&&qty>=0&&qty<=had)e.qty=qty; else if(it.qty!=null&&qty!==had)odd=true;
           if(it.dur!==old.dur){ if(Number.isFinite(dur)&&dur>=0&&dur<=Number(old.dur))e.dur=dur; else odd=true; }
+           
+          const cap=Number(NS.itemDef?.(old.id)?.durMax)||0;
+          if(cap>1&&Number(old.dur)>0&&e.dur===0&&e.qty===old.qty){ e.qty=(Number(e.qty)||1)-1; if(e.qty>0)e.dur=cap; }
           if((e.qty??1)>0)out.push(e);
         }
         next.Inventory.Items=out;
@@ -10298,4 +10308,4 @@ __feDone["fe2049_core.js"]=__feRun;
 
 }
 }
-export const bundle="fe2049_core.js";export const bundleVer="996daa266c";
+export const bundle="fe2049_core.js";export const bundleVer="ef74b7a6fe";

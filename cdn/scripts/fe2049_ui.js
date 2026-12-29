@@ -3626,15 +3626,21 @@ __feDone["fe2049_ui.js"]=__feRun;
     }).join('；') || '独行，无自动增援'));
      
     const nameOf = i => (NS.itemDef(i.id) || {}).name || i.id;
+     
+    const leftOf = i => {
+      const d = NS.itemDef(i.id) || {}, cap = Number(d.durMax) || 0;
+      if (cap > 1) return `(余${i.dur ?? cap}/${cap}${d.durKind === 'uses' ? '次' : '点'})`;
+      return ['armor', 'helmet'].includes(d.cat) && i.dur != null ? `(耐久${i.dur}${i.durCap ? '/' + i.durCap : ''})` : '';
+    };
     const CARRIED = ['战术胸挂', '腰封腿包', '战术背包'];
     const bag = CARRIED.map(c => {
       const rows = s.Inventory.Items.filter(i => i && i.container === c && !i.reservedBy);
-      return rows.length ? `${c === '腰封腿包' ? '口袋' : c.slice(2)}：${rows.map(i => `${i.uid}=${nameOf(i)}${i.qty > 1 ? '×' + i.qty : ''}`).join('、')}` : '';
+      return rows.length ? `${c === '腰封腿包' ? '口袋' : c.slice(2)}：${rows.map(i => `${s.Inventory.Items.indexOf(i)} ${i.uid}=${nameOf(i)}${i.qty > 1 ? '×' + i.qty : ''}${leftOf(i)}`).join('、')}` : '';
     }).filter(Boolean);
-    lines.push('[随身物品] ' + (bag.join('；') || '没有'));
+    lines.push('[随身物品] ' + (bag.join('；') || '没有') + (bag.length && !inMicroCombat ? `。每件开头是序号，数量和余量以这里为准。剧情里吃掉、用掉、送掉、弄丢的，这一层直接改成剩下的数：_.set('Inventory.Items.序号.qty', 剩几件); 或 _.set('Inventory.Items.序号.dur', 还剩多少);，整件没了 qty 写 0。药品、甲修包要脚本照效果结算的写办理事项 {操作:"使用",编号:"物品编号"}，出售、交货也走办理事项，这些由脚本扣，不要再改一遍。` : ''));
     const stored = c => {
       const sum = new Map();
-      s.Inventory.Items.filter(i => i && i.container === c).forEach(i => { const n = nameOf(i); sum.set(n, (sum.get(n) || 0) + (Number(i.qty) || 1)); });
+      s.Inventory.Items.filter(i => i && i.container === c).forEach(i => { const n = nameOf(i) + (i.dur != null && i.dur < (Number(NS.itemDef(i.id)?.durMax) || 0) ? leftOf(i) : ''); sum.set(n, (sum.get(n) || 0) + (Number(i.qty) || 1)); });
       const arms = (s.Inventory.Weapons || []).filter(w => w && w.位置 === c).map(w => `${w.wId}=${w.name}`);
       const kinds = [...sum].map(([n, q]) => n + (q > 1 ? '×' + q : ''));
       const text = [arms.length ? '枪械 ' + arms.join('、') : '', kinds.slice(0, 50).join('、') + (kinds.length > 50 ? `等共${kinds.length}种` : '')].filter(Boolean).join('；');
@@ -29177,4 +29183,4 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
 
 }
 }
-export const bundle="fe2049_ui.js";export const bundleVer="e85d31eabd";
+export const bundle="fe2049_ui.js";export const bundleVer="3d6a6205a1";
