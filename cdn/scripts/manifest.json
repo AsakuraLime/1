@@ -4,7 +4,7 @@
   "epoch": 2,
   "builtAt": "2026-12-29T15:06:08.444Z",
   "repo": "AsakuraLime/1",
-  "ref": "v1.6.4",
+  "ref": "52f1a56b675f33d1e276029f8a172c0e0076d72e",
   "path": "cdn/scripts",
   "notes": [
     "钻管道、爬墙、泅水不再要求卸枪脱甲，剧情也不会凭空让枪丢失、进水或损坏；要寄存武器的场所先问过你再收",
@@ -19,13 +19,13 @@
     "急救包、甲修包、口粮这类能用好几次的，正文现在看得到还剩多少，剧情里用掉多少就扣多少"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
-    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
-    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
-    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/v1.6.4/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@52f1a56b675f33d1e276029f8a172c0e0076d72e/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@52f1a56b675f33d1e276029f8a172c0e0076d72e/cdn/scripts/",
+    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@52f1a56b675f33d1e276029f8a172c0e0076d72e/cdn/scripts/",
+    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@52f1a56b675f33d1e276029f8a172c0e0076d72e/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@52f1a56b675f33d1e276029f8a172c0e0076d72e/cdn/scripts/",
+    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/52f1a56b675f33d1e276029f8a172c0e0076d72e/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@52f1a56b675f33d1e276029f8a172c0e0076d72e/cdn/scripts/"
   ],
   "bundles": [
     {
