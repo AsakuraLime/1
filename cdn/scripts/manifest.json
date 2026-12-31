@@ -2,9 +2,9 @@
   "name": "断弦海峡",
   "version": "1.6.4",
   "epoch": 2,
-  "builtAt": "2026-12-31T01:05:38.079Z",
+  "builtAt": "2026-12-31T01:28:59.670Z",
   "repo": "AsakuraLime/1",
-  "ref": "f47d7a8de7236fdbacaf36f45569d514bca1b6a9",
+  "ref": "v1.6.4",
   "path": "cdn/scripts",
   "notes": [
     "钻管道、爬墙、泅水不再要求卸枪脱甲，剧情也不会凭空让枪丢失、进水或损坏；要寄存武器的场所先问过你再收",
@@ -18,16 +18,17 @@
     "修复剧情里花钱修护甲、头盔、枪，钱扣了耐久却不变；现在正文修了多少就算多少，交火中除外",
     "急救包、甲修包、口粮这类能用好几次的，正文现在看得到还剩多少，剧情里用掉多少就扣多少",
     "现在只有子弹能堆叠：金弹及以下 60 发一组，红弹 20 发一组；别的东西一件占一处，旧存档里叠着的会自动拆开，空格不够就先留在原处",
-    "任务奖励的子弹至少给两组，品质和数量随风险往上走；红弹只有高危任务和收金货的大单才给，一单一组"
+    "任务奖励的子弹至少给两组，品质和数量随风险往上走；红弹只有高危任务和收金货的大单才给，一单一组",
+    "翻容器时，子弹只在名字里带“弹药箱”的箱子里出，敌人身上的照旧；甲修和头修的出货概率约减半"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@f47d7a8de7236fdbacaf36f45569d514bca1b6a9/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@f47d7a8de7236fdbacaf36f45569d514bca1b6a9/cdn/scripts/",
-    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@f47d7a8de7236fdbacaf36f45569d514bca1b6a9/cdn/scripts/",
-    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@f47d7a8de7236fdbacaf36f45569d514bca1b6a9/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@f47d7a8de7236fdbacaf36f45569d514bca1b6a9/cdn/scripts/",
-    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/f47d7a8de7236fdbacaf36f45569d514bca1b6a9/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@f47d7a8de7236fdbacaf36f45569d514bca1b6a9/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
+    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
+    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
+    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/v1.6.4/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/"
   ],
   "bundles": [
     {
@@ -64,9 +65,9 @@
         "12_floor_mount_and_stream.js",
         "05_floating_terminal_widget.js"
       ],
-      "bytes": 2443402,
-      "sha256": "d8f13068b30b184a3750feaaec04d658484f71491646394b47d9d9b2c890da6d",
-      "ver": "c705b0991a"
+      "bytes": 2444283,
+      "sha256": "dfd29f8c7ff2435f8560c436663b4d7a1570651841c045a7f02db00f8886cc76",
+      "ver": "df668f2356"
     }
   ],
   "worldbook": {

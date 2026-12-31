@@ -15571,10 +15571,20 @@ function attachFloorBridge() {
   }
    
   function eachStack(p, pk) {
-    const cap = p.sv === 2 && !pk.plot && DB[pk.id] && !fullDur(DB[pk.id]) && !DB[pk.id].gridless ? NS.stackMax(DB[pk.id]) : Infinity;
+    const cap = p.sv >= 2 && !pk.plot && DB[pk.id] && !fullDur(DB[pk.id]) && !DB[pk.id].gridless ? NS.stackMax(DB[pk.id]) : Infinity;
     if (!(pk.qty > cap)) return [pk];
     if (DB[pk.id].perRound) return [Object.assign({}, pk, { qty: cap })];
     return Array.from({ length: pk.qty }, () => Object.assign({}, pk, { qty: 1 }));
+  }
+   
+  const REPAIR_KEEP = 0.5;
+  function thinOut(p, rng, id, qIdx, pool, avoid, opts) {
+    const d = DB[id];
+    if (!(p.sv >= 3) || !d) return id;
+    const barred = d.perRound ? p.type !== '尸体' && !p.ammoBox : /^repair_(armor|helm)$/.test(d.cat) && rng() >= REPAIR_KEEP;
+    if (!barred) return id;
+    const rest = Object.assign({}, pool, { ammo: 0, repair_armor: 0, repair_helm: 0 });
+    return pickItem(rng, rest, Math.min(2, qIdx), p.region, avoid, Object.assign({}, opts, { maxQ: Math.min(2, opts && opts.maxQ != null ? opts.maxQ : 2) }));
   }
   function rollQty(rng, d, T) {
     if (d.perRound) {
@@ -16218,7 +16228,7 @@ function attachFloorBridge() {
     const avoid = new Set(rawPicks.map(x => x.id));
     const itemOpts = { noRed: !!T.noRed, maxQ: T.maxQ };
     for (let i = 0; i < n; i++) {
-      const id = pickItem(rng, effPool, rollIdx(rng, dist), p.region, avoid, itemOpts);
+      const qi = rollIdx(rng, dist), id = thinOut(p, rng, pickItem(rng, effPool, qi, p.region, avoid, itemOpts), qi, effPool, avoid, itemOpts);
       if (!id) continue;
       avoid.add(id);
       const d = DB[id];
@@ -16351,7 +16361,7 @@ function attachFloorBridge() {
      
     const pool = p.room ? Object.assign({ collectible: 0, keycard: 0, electronics: 0 }, T.pool, { collectible: Math.max(T.pool.collectible || 0, 16), keycard: Math.max(T.pool.keycard || 0, 5), electronics: Math.max(T.pool.electronics || 0, 8) }) : T.pool;
     for (let i = 0; i < n; i++) {
-      const id = pickItem(rng, pool, Math.max(T.minQ || 0, rollIdx(rng, dist)), p.region, avoid, itemOpts);
+      const qi = Math.max(T.minQ || 0, rollIdx(rng, dist)), id = thinOut(p, rng, pickItem(rng, pool, qi, p.region, avoid, itemOpts), qi, pool, avoid, itemOpts);
       if (!id) continue;
       avoid.add(id);
       const d = DB[id];
@@ -16496,7 +16506,9 @@ function attachFloorBridge() {
     };
     if (room) p.room = room;
     if (here.bare || (type === '武器箱' && here.thin)) p.bare = true;
-    p.sv = 2;
+    p.sv = 3;
+     
+    if (type !== '尸体') { const names = [spec.id, spec.title].map(x => String(x || '').trim()).filter(Boolean); p.ammoBox = names.length ? names.some(x => x.includes('弹药箱')) : type === '弹药箱'; }
     if (type === '武器箱' || type === '武器配件箱') p.wv = 2;
     if (type === '武器箱') Object.assign(p, { tier: 1, hot: false, inVault: false });
     String(spec.plot || '').split(/[,，、;；]/).map(x => x.trim()).filter(Boolean).forEach(raw => {
@@ -29260,4 +29272,4 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
 
 }
 }
-export const bundle="fe2049_ui.js";export const bundleVer="c705b0991a";
+export const bundle="fe2049_ui.js";export const bundleVer="df668f2356";
