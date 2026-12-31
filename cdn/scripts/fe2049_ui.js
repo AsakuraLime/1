@@ -3613,6 +3613,7 @@ __feDone["fe2049_ui.js"]=__feRun;
     lines.push('[钱] 以本条为准，现金由你维护。正文里钱已经给出、放行、到账或花掉，这一层就写，不等下一轮。最简单的写法是直接写新余额 _.set(\'Player.财务与保障.个人现金SDU\', 新余额);，按上面 [生涯与终端] 里的现金加减，写最后的总数。买卖、租房、购车、投保、交付这类要脚本配合的写 FieldState.办理事项，同一层列了会动钱的办理事项，就不再改余额，免得算两次。委托的钱也可以这样列：接单时当场收了定金，在接单里加 定金；中途付款写 {操作:"预付",编号:"委托编号",金额:这次到手数}；付尾款写 {操作:"结款",编号:"委托编号",金额:这次到手数}，不必先写完成和验收，钱早就入过账、只是还没结案的写 金额:0；对不上委托的写 {操作:"收支",事由:"…",金额:…}，支出写负数。委托方拒收、拒付就不写结款，要记验收没过就写 验收结果:"未通过"。委托方是势力清单里的组织，或主角在编、这活算公事时，在接单或结款里加 势力:"编号"、声望:数、功绩:数（小活声望3到5、功绩20到40，大活声望12到16、功绩180到240），结款时脚本一次记上，不再另改声望和功绩。活儿要主角交出东西的，在结款里写 交出:[{编号:"物品编号",数量:数}]，要几件写几件，脚本照数扣，不够就结不了款。');
     if (!inMicroCombat && jobs.some(j => j.escort)) lines.push(roadLine(s, jobs.filter(j => j.escort)));
     if (!inMicroCombat) lines.push('[护送押运] 剧情里接下护送人员或押运车货的活，接单时加 押运:true，已经接了的在推进里补上，路上会不会出事由脚本暗骰。');
+    if (!inMicroCombat) lines.push('[任务奖励] 谈妥的报酬里有子弹的，金弹及以下 60 发一组，至少给两组；红弹 20 发一组，只有极高危的活、或者交出高价值物资的委托才给，一个任务只给一组。背包里只有子弹能叠，别的东西一件占一处。');
     const quests = jobs.filter(j => j.goal);
     lines.push('[剧情物品] ' + (quests.length ? '委托要带回的东西：' + quests.map(j => `「${j.goal}」（${j.id}）`).join('；') + '。主角搜到它所在的容器时，照这个全名写进 LootBox 的 plot，交给委托方验收后脚本自动收走，不另作估价出售。' : '') + 'plot 里别的临时物件，能卖钱的写成 名字=估价（SDU 整数，按它在当地值多少定），例如 plot="军官日记=600"；纯剧情用途的只写名字。');
     const pending=s.Economy?.pendingPickups||[];
@@ -10422,8 +10423,14 @@ actions 每项的字段，用不上的省略：
       if (!['stim', 'ammo'].includes(cat) && !/^(med|repair)/.test(cat)) return;
       if (price <= 0) return;
       const isAmmo = cat === 'ammo' || !!def.perRound;
-      const qty = isAmmo ? 30 : 1;
-      const row = { id, label: def.name, qty, kind: 'item', price };
+      if (isAmmo) {
+        if (NS.CATALOG.AMMO_DB?.[id.replace(/^AMMO:/, '')]?.explosive) return;
+         
+        const at = { 绿: [1], 蓝: [1, 2], 紫: [2, 3], 金: [3, 4], 红: [4] }[def.quality] || [1];
+        at.forEach(t => supplies[t].push({ id, label: def.name, qty: NS.economy?.ammoRewardQty?.(def.quality, t) || 120, kind: 'item', price }));
+        return;
+      }
+      const row = { id, label: def.name, qty: 1, kind: 'item', price };
       if (price <= 900) supplies[1].push(row);
       else if (price <= 2800) supplies[2].push(row);
       else if (price <= 6500) supplies[3].push(row);
@@ -10477,7 +10484,7 @@ actions 每项的字段，用不上的省略：
       if (db[rawId]) {
         const def = db[rawId];
         const isAtt = def.cat === 'attachment' || rawId.startsWith('ATT_');
-        const qty = Math.max(1, Math.min(120, Math.floor(Number(entry.qty || entry.count) || 1)));
+        const qty = Math.max(1, Math.min(def.perRound ? 240 : 120, Math.floor(Number(entry.qty || entry.count) || 1)));
         out.push({ id: rawId, qty, label: scrubText(entry.label || def.name || rawId, 32), kind: isAtt ? 'attachment' : 'item' });
       }
     }
@@ -10749,7 +10756,9 @@ actions 每项的字段，用不上的省略：
 
      
     const d3 = pickDeliv(2, ['紫', '金']);
-    const highDelivRw = pickExactRw(rewardPools.attachments[3]) || pickExactRw(rewardPools.supplies[3]);
+     
+    const redRows = rewardPools.supplies[4].filter(x => (db[x.id] || {}).perRound && db[x.id].quality === '红');
+    const roll5 = R(), highDelivRw = (gradeOf(d3) === '金' && roll5 < 0.3 && pickExactRw(redRows)) || (roll5 < 0.65 && pickExactRw(rewardPools.supplies[3])) || pickExactRw(rewardPools.attachments[3]) || pickExactRw(rewardPools.supplies[3]);
     items.push({
       id: `CTR_L_${nowT.toString(36)}_${_ctrGenSeq}_5`,
       title: `大宗定向收购：${d3.qty * 2}件${d3.label}`,
@@ -10961,7 +10970,7 @@ actions 每项的字段，用不上的省略：
         '禁止输出 HTML、Markdown、代码块或解释文字，只返回一个合法的简体中文 JSON 对象：{"contracts":[...]}。',
         '要求生成 7 到 8 条混合委托，必须完整覆盖 4 个风险档位：低(tier:1,riskLevel:"低")、中(tier:2,riskLevel:"中")、高(tier:3,riskLevel:"高")、高危(tier:4,riskLevel:"高危")，每档 1 到 2 条；类型混搭 delivery（物资交付）、field（外勤行动）、intel（情报侦查）、pmc（PMC合同）。',
         '默认所有上板委托均已由委托方提前缴足托管款，不要提及「当日预算不足」。',
-        '奖励配置原则：低档 4000-8000 SDU（纯现金或加1件基础物资）；中档 11000-18000 SDU（搭1件中阶物资或实用配件）；高档 26000-42000 SDU（搭进阶配件或高阶物资）；高危档 52000-80000 SDU（搭高阶枪械，或顶级配件+高阶补给）。delivery 类按所需物资的市价加跑腿费报价：低档加约1800，中档约4500，高档约10000，高危约18000。低档只收绿色和蓝色的货，高档和高危只收紫色和金色的货。枪械奖励很少见：一批委托里最多一条给枪，优先放在高危档；其他委托给配件、物资或只给现金。',
+        '奖励配置原则：低档 4000-8000 SDU（纯现金或加1件基础物资）；中档 11000-18000 SDU（搭1件中阶物资或实用配件）；高档 26000-42000 SDU（搭进阶配件或高阶物资）；高危档 52000-80000 SDU（搭高阶枪械，或顶级配件+高阶补给）。delivery 类按所需物资的市价加跑腿费报价：低档加约1800，中档约4500，高档约10000，高危约18000。低档只收绿色和蓝色的货，高档和高危只收紫色和金色的货。枪械奖励很少见：一批委托里最多一条给枪，优先放在高危档；其他委托给配件、物资或只给现金。奖励给子弹的按组发：金弹及以下 60 发一组，至少两组（qty 120 起，最多 240）；低档只给绿弹蓝弹，中档到紫弹，高档到金弹。红弹 20 发一组，只有高危档、或收金色货品的高档 delivery 才能给，一条委托只给一组（qty 20）。',
         '反 AI 八股，语言平实克制，主谓宾完整，符合 2049 阿斯帕拉港岛写实设定；本土联系人与发包人以格鲁吉亚/高加索、东斯拉夫与南欧裔译名为主，避免满屏中式姓名，不泄露隐藏主线秘密。',
         '每条字段：title（18字内）、issuer、factionId（从 M01/M02/M03/M04/M05/W06/C_CORP 中选取）、kind("delivery"|"field"|"intel"|"pmc")、tier(1|2|3|4)、riskLevel("低"|"中"|"高"|"高危")、summary(35-80字)、needs(仅delivery填写数组[{id,qty,label}]，id取自参考清单)、rewardSdu(整数)、rewardItems(可选数组，0-2项，每项{"id":"真实ID","qty":整数,"label":"名称"}，id必须严格取自下方参考物资/配件/枪械清单，不要自造ID)、rewardNotes、meritDelta(整数)、repGain(整数)、repLoss(整数)、dueHours(整数6-36)、source("大厅"|"内网"|"组织"|"暗线")、goal(要从现场带回某样东西时写它的全名，4到12字，其余不写)、escort(护送人员、押运车辆或货物走一段路的写 true，其余不写)。'
       ].join('\n');
@@ -13515,7 +13524,7 @@ actions 每项的字段，用不上的省略：
       if (!meta) continue;
       const isWeapon = meta.kind === 'weapon' || meta.kind === 'sig_weapon';
       const isAttachment = !isWeapon && (meta.cat === 'attachment' || String(meta.id).startsWith('ATT_'));
-      const qty = isWeapon ? 1 : Math.max(1, Math.min(120, Math.floor(Number(entry.qty || entry.count) || 1)));
+      const qty = isWeapon ? 1 : Math.max(1, Math.min(meta.perRound ? 240 : 120, Math.floor(Number(entry.qty || entry.count) || 1)));
       const kind = isWeapon ? 'weapon' : isAttachment ? 'attachment' : 'item';
       out.push({
         id: meta.id,
@@ -13562,6 +13571,38 @@ actions 每项的字段，用不上的省略：
     4: { low: 52000, high: 80000, limit: 130000, margin: 18000 }
   };
    
+   
+  const AMMO_REWARD = { 1: { top: 2, groups: { 蓝: 2 } }, 2: { top: 3, groups: { 蓝: 3, 紫: 2 } }, 3: { top: 4, groups: { 蓝: 4, 紫: 3, 金: 2 } }, 4: { top: 5, groups: { 蓝: 4, 紫: 4, 金: 3 } } };
+  const QORDER = ['白', '绿', '蓝', '紫', '金', '红'];
+  const RED_DELIVERY_MIN = 10000;
+  const redAmmoAllowed = (tier, delivery, needs, worth) => tier >= 4 || (delivery && tier >= 3 && worth >= RED_DELIVERY_MIN && (needs || []).some(q => QORDER.indexOf(getItemMeta(q.id)?.quality) >= 4));
+  function ammoRewardQty(quality, tier, want) {
+    if (quality === '红') return 20;
+    const groups = Math.round((Number(want) || 0) / 60), usual = AMMO_REWARD[tier]?.groups[quality] || 2;
+    return 60 * Math.max(2, Math.min(4, want == null ? usual : groups));
+  }
+  function shapeAmmoRewards(rows, tier, redOk) {
+    const top = redOk ? 5 : Math.min(4, AMMO_REWARD[tier]?.top ?? 2), out = [];
+    let red = false;
+    for (const row of rows) {
+      let meta = getItemMeta(row.id);
+      if (!meta?.perRound || NS.CATALOG.AMMO_DB?.[String(row.id).replace(/^AMMO:/, '')]?.explosive) { out.push(row); continue; }
+      let id = row.id;
+      if (QORDER.indexOf(meta.quality) > top || (meta.quality === '红' && red)) {
+         
+        const cal = NS.CATALOG.AMMO_DB?.[String(id).replace(/^AMMO:/, '')]?.caliber, lim = Math.min(top, 4);
+        const alt = Object.entries(NS.CATALOG.AMMO_DB || {}).filter(([k, a]) => cal && a.caliber === cal && QORDER.indexOf(a.quality) <= lim && getItemMeta('AMMO:' + k))
+          .sort((a, b) => QORDER.indexOf(b[1].quality) - QORDER.indexOf(a[1].quality) || a[0].localeCompare(b[0]))[0];
+        if (!alt) continue;
+        id = 'AMMO:' + alt[0]; meta = getItemMeta(id);
+      }
+      if (out.some(x => x.id === id)) continue;
+      if (meta.quality === '红') red = true;
+      out.push(Object.assign({}, row, { id, label: String(meta.name || id), qty: ammoRewardQty(meta.quality, tier, id === row.id ? row.qty : null) }));
+    }
+    return out;
+  }
+   
   function priceContract(s, raw, local=false) {
     if(!raw||!Array.isArray(raw.rewardItems??[])||[...(raw.rewardItems||[]),...(raw.needs||[])].some(x=>!x||!Number.isSafeInteger(Number(x.qty??1))||Number(x.qty??1)<1))return null;
     const c=normalizeBoardContract(raw,'大厅',0,nowMin(s));
@@ -13592,9 +13633,12 @@ actions 每项的字段，用不上的省略：
       ? Math.min(high,Math.max(purchase+Math.round(margin*0.7),Math.min(purchase+margin,c.rewardSdu)))
       : Math.max(low,Math.min(high,c.rewardSdu));
     if(delivery && c.rewardSdu<purchase)return null;
+    c.rewardItems=shapeAmmoRewards(c.rewardItems,c.tier,redAmmoAllowed(c.tier,delivery,c.needs,purchase));
      
-    c.rewardItems=c.rewardItems.filter(q=>value([q],'mercury_sell')<=limit-low);
-    while(c.rewardItems.length && value(c.rewardItems,'mercury_sell')>limit-low)c.rewardItems.pop();
+     
+    const room=a=>(limit-low)*(!delivery&&a.some(q=>getItemMeta(q.id).perRound)?1.3:1);
+    c.rewardItems=c.rewardItems.filter(q=>value([q],'mercury_sell')<=room([q]));
+    while(c.rewardItems.length && value(c.rewardItems,'mercury_sell')>room(c.rewardItems))c.rewardItems.pop();
     if(!delivery)c.rewardSdu=Math.min(c.rewardSdu,limit-value(c.rewardItems,'mercury_sell'));
     if(c.rewardSdu+value(c.rewardItems,'mercury_sell')>limit)return null;
     c.rewardNotes=c.rewardItems.length?'现金与所列实物一并结算':'现金结算';
@@ -14799,7 +14843,7 @@ actions 每项的字段，用不上的省略：
     getEffectiveFacilityLevel,
     getOrgStatus,
     gunSaleValue, marketGoods: id => marketGoods(getItemMeta(id)),
-    getAvailableContracts, contractStock, contractReadiness, normalizeBoardContract, normalizeContractRewardItems, priceContract, CONTRACT_BANDS,
+    getAvailableContracts, contractStock, contractReadiness, normalizeBoardContract, normalizeContractRewardItems, priceContract, ammoRewardQty, CONTRACT_BANDS,
     getContractBoard,
     setContractBoard,
     getMaxPmcDispatches,
@@ -15525,6 +15569,13 @@ function attachFloorBridge() {
     if (d.durKind === 'uses') return { dur: Math.max(1, Math.round(ri(rng, 1, full) * k)), durMax: full };
     return { dur: Math.max(1, Math.round(full * (0.35 + rng() * 0.65) * k)), durMax: full };
   }
+   
+  function eachStack(p, pk) {
+    const cap = p.sv === 2 && !pk.plot && DB[pk.id] && !fullDur(DB[pk.id]) && !DB[pk.id].gridless ? NS.stackMax(DB[pk.id]) : Infinity;
+    if (!(pk.qty > cap)) return [pk];
+    if (DB[pk.id].perRound) return [Object.assign({}, pk, { qty: cap })];
+    return Array.from({ length: pk.qty }, () => Object.assign({}, pk, { qty: 1 }));
+  }
   function rollQty(rng, d, T) {
     if (d.perRound) {
       const [a, b] = T.ammoQty || [10, 35];
@@ -16123,7 +16174,7 @@ function attachFloorBridge() {
       const stacks = T.ammoStacks + (isAssault ? 1 : 0);
       if (DB[aId]) {
         for (let i = 0; i < stacks; i++) {
-          rawPicks.push({ id: aId, qty: Math.max(5, Math.round(ri(rng, T.ammoQty[0], T.ammoQty[1]) / 5) * 5), prefZone: 'rig' });
+          rawPicks.push(...eachStack(p, { id: aId, qty: Math.max(5, Math.round(ri(rng, T.ammoQty[0], T.ammoQty[1]) / 5) * 5), prefZone: 'rig' }));
         }
       }
       if ((dropKey === 'L4' || (dropKey === 'L3' && isSniper)) && rng() < 0.55) {
@@ -16176,7 +16227,7 @@ function attachFloorBridge() {
         : (backpack && (d.w * d.h >= 2 || d.cat === 'collectible' || d.cat === 'industrial' || d.cat === 'electronics' || d.cat === 'food' || d.cat === 'repair_armor' || d.cat === 'repair_helm' || d.cat === 'repair_weapon' || d.cat === 'med_surg'))
           ? 'backpack'
           : 'rig';
-      rawPicks.push(Object.assign({ id, qty: rollQty(rng, d, { ammoQty: T.ammoQty }), prefZone }, rollDur(rng, d, p.cond, true) || {}));
+      rawPicks.push(...eachStack(p, Object.assign({ id, qty: rollQty(rng, d, { ammoQty: T.ammoQty }), prefZone }, rollDur(rng, d, p.cond, true) || {})));
     }
 
      
@@ -16304,7 +16355,7 @@ function attachFloorBridge() {
       if (!id) continue;
       avoid.add(id);
       const d = DB[id];
-      picks.push(Object.assign({ id, qty: rollQty(rng, d, T) }, rollDur(rng, d, p.cond, false) || {}));
+      picks.push(...eachStack(p, Object.assign({ id, qty: rollQty(rng, d, T) }, rollDur(rng, d, p.cond, false) || {})));
     }
      
     let cols = T.cols, rows = T.rows;
@@ -16445,6 +16496,7 @@ function attachFloorBridge() {
     };
     if (room) p.room = room;
     if (here.bare || (type === '武器箱' && here.thin)) p.bare = true;
+    p.sv = 2;
     if (type === '武器箱' || type === '武器配件箱') p.wv = 2;
     if (type === '武器箱') Object.assign(p, { tier: 1, hot: false, inVault: false });
     String(spec.plot || '').split(/[,，、;；]/).map(x => x.trim()).filter(Boolean).forEach(raw => {
@@ -16781,8 +16833,7 @@ function attachFloorBridge() {
 
   
 
-  const NO_STACK = ['attachment', 'terminal', 'rig', 'bag', 'armor', 'helmet', 'plot'];
-  const stackable = d => !!d && !fullDur(d) && !d.gridless && !d.partId && !NO_STACK.includes(d.cat);
+  const stackable = d => !!d && !fullDur(d) && !d.gridless && NS.stackMax(d) > 1;
   function layoutOf(s, c) { return rx.CARRY.includes(c) && NS.containerLayout ? NS.containerLayout(s, c) : null; }
    
   function checkPut(s, id, qty, t, ignoreUid) {
@@ -16800,7 +16851,7 @@ function attachFloorBridge() {
      
     const over = ((s.Inventory && s.Inventory.Items) || []).filter(i => i && i.uid !== ignoreUid && i.container === c && i.pouch === t.pouch &&
       i.x < x + w && x < i.x + i.w && i.y < y + h && y < i.y + i.h);
-    if (over.length === 1 && over[0].id === id && stackable(d) && !over[0].reservedBy && (over[0].qty || 0) + qty <= (d.perRound ? 60 : 20)) return { ok: true, w, h, merge: over[0].uid };
+    if (over.length === 1 && over[0].id === id && stackable(d) && !over[0].reservedBy && (over[0].qty || 0) + qty <= NS.stackMax(d)) return { ok: true, w, h, merge: over[0].uid };
     if (!NS.canPlace(s, ignoreUid || null, c, t.pouch, x, y, w, h)) return { ok: false, msg: `这里已经有东西，放不下${d.name}。` };
     return { ok: true, w, h };
   }
@@ -16820,6 +16871,14 @@ function attachFloorBridge() {
     if (dur != null) { extra.dur = dur; if (durMax != null) extra.durMax = durMax; }
     if (chk.collection) { const it = NS.addItem(s, id, qty, '战术胸挂', extra); return it ? { ok: true, it, collection: true } : { ok: false, msg: '藏品栏放不下这件物品。' }; }
     if (chk.merge) { const it = s.Inventory.Items.find(i => i.uid === chk.merge); it.qty = (it.qty || 0) + qty; return { ok: true, it, merged: true }; }
+     
+    const cap = fullDur(DB[id]) ? qty : NS.stackMax(DB[id]);
+    if (qty > cap) {
+      const keep = s.Inventory.Items.slice(), qtys = keep.map(i => i.qty), r = putAt(s, id, cap, dur, durMax, t);
+      if (r.ok && NS.addItem(s, id, qty - cap, t.container, extra)) return r;
+      s.Inventory.Items = keep; keep.forEach((i, k) => { i.qty = qtys[k]; });
+      return { ok: false, msg: `随身的空格不够放下 ${qty} ${DB[id].perRound ? '发' : '件'}${DB[id].name}。` };
+    }
     const it = NS.makeItem(id, t.container, qty, Object.assign({ pouch: t.pouch, x: Number(t.x), y: Number(t.y), w: chk.w, h: chk.h, rot: !!chk.rot }, extra));
     s.Inventory.Items.push(it);
     return { ok: true, it, autoRot: !!chk.autoRot };
@@ -18824,6 +18883,24 @@ function attachFloorBridge() {
       if (row) uid = row.uid;
       if (!row) return { ok: false, msg: `${I.label}不收这件东西，或者它已经不在身上。` };
       const qty=o.qty??row.qty;
+       
+      if(Number.isSafeInteger(qty)&&qty>row.qty&&!row.weapon&&!row.collection){
+        const peers=[row,...rows.filter(x=>x!==row&&x.id===row.id&&!x.weapon&&!x.collection)];
+        if(peers.reduce((n,x)=>n+x.qty,0)<qty)return {ok:false,msg:'出售数量不符，原物已保留。'};
+        let left=qty,total=0;
+        for(const x of peers){
+          if(!left)break;
+          const take=Math.min(left,x.qty),it=s.Inventory.Items.find(i=>i.uid===x.uid);
+          total+=take<x.qty?itemSellPrice(s,I,{...it,qty:take},DB()[it.id]):x.price;
+          NS.gunsmith?.clawback?.(s,it.id,take);
+          if(take<x.qty)it.qty-=take;else s.Inventory.Items=s.Inventory.Items.filter(i=>i!==it);
+          left-=take;
+        }
+        s.Player.财务与保障.个人现金SDU=(s.Player.财务与保障.个人现金SDU||0)+total;
+        mergeNote(s,I,'sell',row.name,qty,row.ammo,total);
+        logDeal(s,I,o.mid,'sell',row.name,qty,row.ammo,total);
+        return {ok:true,msg:`卖出${row.name}${row.ammo?` ${qty}发`:`×${qty}`}，收入 ${fmt(total)} SDU。`,qty,price:total};
+      }
       if(!Number.isSafeInteger(qty)||qty<1||qty>row.qty||((row.weapon||row.collection)&&qty!==row.qty))
         return {ok:false,msg:'出售数量不符，原物已保留。'};
       if (row.weapon) {
@@ -29183,4 +29260,4 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
 
 }
 }
-export const bundle="fe2049_ui.js";export const bundleVer="3d6a6205a1";
+export const bundle="fe2049_ui.js";export const bundleVer="c705b0991a";

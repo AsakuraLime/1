@@ -4064,6 +4064,7 @@ __feDone["fe2049_core.js"]=__feRun;
     if (st && (!st.RuntimeOps || st.RuntimeOps.数据版本 !== DATA_VERSION || !st.BlackSite || !st.Economy)) NS.normalizeState(st);
     if (st) sanitizeStateInvariants(st);
     if (st && st.Inventory) syncCollectionBoundary(st);
+    if (st?.RuntimeOps && Array.isArray(st.Inventory?.Items) && st.RuntimeOps.堆叠版本 !== 2) { splitOver(st); st.RuntimeOps.堆叠版本 = 2; }
     if (st) syncStoryCareerUnlock(st);
     return st;
   }
@@ -4184,7 +4185,26 @@ __feDone["fe2049_core.js"]=__feRun;
   const DEF_FALLBACK = it => ITEM_DB[it.id] || { w: it.w || 1, h: it.h || 1, name: it.id || '未知物品', kg: 0.1, price: 0 };
 
    
-  const stackMax = def => (def.perRound ? 60 : 20);
+  const stackMax = def => (!def || !def.perRound ? 1 : def.quality === '红' ? 20 : 60);
+  NS.stackMax = id => stackMax(typeof id === 'string' ? NS.itemDef(id) : id);
+   
+  function splitOver(s, container) {
+    let n = 0;
+    for (const it of (s.Inventory?.Items || []).slice()) {
+      if (!it || it.reservedBy || !it.container || (container && it.container !== container)) continue;
+      const def = ITEM_DB[it.id], cap = def ? stackMax(def) : Infinity;
+      if (!def || fullDur(def) || def.gridless || !((Number(it.qty) || 1) > cap)) continue;
+      while (it.qty > cap) {
+        const slot = NS.findSlot(s, it.container, def.w, def.h, null);
+        if (!slot) break;
+        let k = 1; while (s.Inventory.Items.some(x => x.uid === `${it.uid}_${k}`)) k++;
+        const { uid, qty, pouch, x, y, w, h, rot, container: at, id, ...rest } = it, part = Math.min(cap, it.qty - cap);
+        s.Inventory.Items.push(makeItem(id, at, part, { ...rest, uid: `${uid}_${k}`, pouch: slot.pouch, x: slot.x, y: slot.y, w: slot.w, h: slot.h, rot: slot.rot }));
+        it.qty -= part; n++;
+      }
+    }
+    return n;
+  }
   function canStack(a, b) {
     const def = a && ITEM_DB[a.id];
     return !!(b && a !== b && a.uid !== b.uid && a.id === b.id && isStackableDef(def) && !a.reservedBy && !b.reservedBy && !!a.dirty === !!b.dirty && !a.broken && !b.broken);
@@ -4263,7 +4283,7 @@ __feDone["fe2049_core.js"]=__feRun;
     const s = NS.getState();
     if (!NS.containerAccessible(s, container)) return NS.saveState(s, `当前位置无法存取${CLABEL(container)}。`);
      
-    const joined = mergeStacks(s, container);
+    const joined = mergeStacks(s, container), apart = splitOver(s, container);
     const snapshotItems = clone(s.Inventory.Items);
     const snapshotWeapons = clone(s.Inventory.Weapons || []);
     const wList = (s.Inventory.Weapons || []).filter(w => w && w.位置 === container && w.pouch);
@@ -4296,9 +4316,9 @@ __feDone["fe2049_core.js"]=__feRun;
     if (list.some(i => !i.pouch) || wList.some(w => !w.pouch)) {
       s.Inventory.Items = snapshotItems;
       s.Inventory.Weapons = snapshotWeapons;
-      return NS.saveState(s, `${CLABEL(container)}空间碎片过多，${joined ? '零散的同类物品已叠到一起，其余' : '已'}保持原排布未丢弃物品。`);
+      return NS.saveState(s, `${CLABEL(container)}空间碎片过多，${joined ? '零散的子弹已叠到一起，其余' : '已'}保持原排布未丢弃物品。`);
     }
-    return NS.saveState(s, `${CLABEL(container)}已整理${joined ? '，零散的同类物品已叠到一起' : ''}。`);
+    return NS.saveState(s, `${CLABEL(container)}已整理${joined ? '，零散的子弹已叠到一起' : ''}${apart ? '，叠过头的已拆开' : ''}。`);
   };
 
    
@@ -4994,9 +5014,7 @@ __feDone["fe2049_core.js"]=__feRun;
   function isStackableDef(def) {
     if (!def || def.gridless) return false;
     if (fullDur(def)) return false;
-    if (SLOT_OF_CAT[def.cat]) return false;
-    if (def.cat === 'attachment' || def.partId || def.cat === 'terminal') return false;
-    return true;
+    return !!def.perRound;
   }
 
   function findSlotInWithOpts(state, order, w, h, ignoreUid, remoteStash) {
@@ -5039,7 +5057,7 @@ __feDone["fe2049_core.js"]=__feRun;
           state.Inventory.Items = state.Inventory.Items.filter(x => !addedUids.has(x.uid));
           return null;
         }
-        const it = makeItem(id, slot.container, 1, Object.assign({}, cleanExtra, { pouch: slot.pouch, x: slot.x, y: slot.y, w: slot.w, h: slot.h, rot: slot.rot }));
+        const it = makeItem(id, slot.container, 1, Object.assign({}, cleanExtra, i && cleanExtra.uid ? { uid: `${cleanExtra.uid}_${i}` } : {}, { pouch: slot.pouch, x: slot.x, y: slot.y, w: slot.w, h: slot.h, rot: slot.rot }));
         state.Inventory.Items.push(it);
         added.push(it);
       }
@@ -5047,7 +5065,7 @@ __feDone["fe2049_core.js"]=__feRun;
     }
 
      
-    const maxStack = def.perRound ? 60 : 20;
+    const maxStack = stackMax(def);
     let rem = count;
     const mergePlan = [];
     const newItems = [];
@@ -5075,7 +5093,7 @@ __feDone["fe2049_core.js"]=__feRun;
         const slot = NS.findSlot(state, c, def.w, def.h, null);
         if (!slot) break;
         const chunk = Math.min(maxStack, rem);
-        const it = makeItem(id, c, chunk, Object.assign({}, cleanExtra, { pouch: slot.pouch, x: slot.x, y: slot.y, w: slot.w, h: slot.h, rot: slot.rot }));
+        const it = makeItem(id, c, chunk, Object.assign({}, cleanExtra, newItems.length && cleanExtra.uid ? { uid: `${cleanExtra.uid}_${newItems.length}` } : {}, { pouch: slot.pouch, x: slot.x, y: slot.y, w: slot.w, h: slot.h, rot: slot.rot }));
         state.Inventory.Items.push(it);
         newItems.push(it);
         rem -= chunk;
@@ -5114,14 +5132,14 @@ __feDone["fe2049_core.js"]=__feRun;
           state.Inventory.Items = state.Inventory.Items.filter(x => !addedUids.has(x.uid));
           return null;
         }
-        const it = makeItem(id, container, 1, Object.assign({}, cleanExtra, { pouch: slot.pouch, x: slot.x, y: slot.y, w: slot.w, h: slot.h, rot: slot.rot }));
+        const it = makeItem(id, container, 1, Object.assign({}, cleanExtra, i && cleanExtra.uid ? { uid: `${cleanExtra.uid}_${i}` } : {}, { pouch: slot.pouch, x: slot.x, y: slot.y, w: slot.w, h: slot.h, rot: slot.rot }));
         state.Inventory.Items.push(it);
         added.push(it);
       }
       return added[0] || null;
     }
 
-    const maxStack = def.perRound ? 60 : 20;
+    const maxStack = stackMax(def);
     let rem = count;
     const mergePlan = [];
     const newItems = [];
@@ -5139,7 +5157,7 @@ __feDone["fe2049_core.js"]=__feRun;
       const slot = NS.findSlot(state, container, def.w, def.h, null);
       if (!slot) break;
       const chunk = Math.min(maxStack, rem);
-      const it = makeItem(id, container, chunk, Object.assign({}, cleanExtra, { pouch: slot.pouch, x: slot.x, y: slot.y, w: slot.w, h: slot.h, rot: slot.rot }));
+      const it = makeItem(id, container, chunk, Object.assign({}, cleanExtra, newItems.length && cleanExtra.uid ? { uid: `${cleanExtra.uid}_${newItems.length}` } : {}, { pouch: slot.pouch, x: slot.x, y: slot.y, w: slot.w, h: slot.h, rot: slot.rot }));
       state.Inventory.Items.push(it);
       newItems.push(it);
       rem -= chunk;
@@ -10308,4 +10326,4 @@ __feDone["fe2049_core.js"]=__feRun;
 
 }
 }
-export const bundle="fe2049_core.js";export const bundleVer="ef74b7a6fe";
+export const bundle="fe2049_core.js";export const bundleVer="dc8d481bf9";
