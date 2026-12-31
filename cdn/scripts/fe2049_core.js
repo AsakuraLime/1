@@ -8682,7 +8682,7 @@ __feDone["fe2049_core.js"]=__feRun;
   const finance=s=>s.Player.财务与保障;
   const money=s=>finance(s).个人现金SDU;
   const drafts=new WeakSet();
-  const NO_CASH_OPS=new Set(['获赠','开门','寄存','取回','使用','使用物品','修甲','修头盔','换装终端','兑换','推进','验收','放弃','接取','接单','晋升','离职','入职']);
+  const NO_CASH_OPS=new Set(['获赠','改枪','认配件','开门','寄存','取回','使用','使用物品','修甲','修头盔','换装终端','兑换','推进','验收','放弃','接取','接单','晋升','离职','入职']);
   const activeJob=j=>['active','ready','accepted'].includes(j.status);
   const normalize=v=>String(v||'').normalize('NFKC').replace(/[\s，。！？、·「」“”【】]/g,'').toLowerCase();
   function journal(s){
@@ -8923,6 +8923,24 @@ __feDone["fe2049_core.js"]=__feRun;
       if(!found)throw Error('随身未找到可用物品：'+targetKey);
       return NS.applyTurnItem(s,found.uid);
     }
+    if(op==='改枪'){
+      const list=v=>(Array.isArray(v)?v:v?[v]:[]).map(x=>isObj(x)?x.编号||x.物品||x.部位:x).filter(x=>typeof x==='string'&&x.trim());
+      const on=list(q.装上),off=list(q.拆下);
+      if(!on.length&&!off.length)throw Error('写清装上或拆下什么');
+      return ok(NS.gunsmith.storyMod(s,short(q.枪)||key,on,off));
+    }
+    if(op==='认配件'){
+      const ref=short(q.物品)||key,it=inv.Items.find(i=>i&&(i.uid===ref||i.uid===key))||inv.Items.find(i=>i&&NS.itemDef?.(i.id)?.name===ref);
+      const def=it&&NS.itemDef(it.id);
+      if(!it||!def?.plot)throw Error('没有找到这件要认的东西，编号照随身物品里的写');
+      if(it.reservedBy||jobs(s).some(j=>normalize(j.goal)===normalize(def.name)))throw Error(def.name+' 是委托要交的东西，不能当配件用');
+      const hit=NS.gunsmith.matchStoryPart(s,{...q,物品:def.name});
+      if(hit.free)throw Error(def.name+' 和枪上原配的弹匣一样，不用换');
+      const n=Number(it.qty)||1,where=it.container;
+      inv.Items=inv.Items.filter(i=>i!==it);
+      if(!NS.addItem(s,'ATT:'+hit.pid,n,where))throw Error('身上放不下，先腾出空间');
+      return ok(def.name+' 登记为 '+NS.itemDef('ATT:'+hit.pid).name+(n>1?'×'+n:'')+'，改枪台能用了');
+    }
     if(op==='医疗服务'){
       const fee=q.金额!=null&&q.金额!==''?Math.max(0,toInt(q.金额)):0;
       if(!Number.isSafeInteger(fee)||fee>money(s))throw Error('医疗费用无效或现金不足');
@@ -9090,6 +9108,10 @@ __feDone["fe2049_core.js"]=__feRun;
       }else{
         const qty=q.数量==null||q.数量===''?1:toInt(q.数量);
         if(!short(q.物品)||!Number.isInteger(qty)||qty<1||qty>100)throw Error('请写清得到的是什么、几件');
+         
+        const G=NS.gunsmith,isPart=q.部位&&G?.matchStoryPart&&!/^ATT:/.test(q.物品),part=isPart?G.matchStoryPart(s,q):null;
+        if(part?.free)return ok(q.物品+' 就是枪上原配的弹匣，不另外登记');
+        if(part)q={...q,物品:'ATT:'+part.pid};
         if(!NS.itemDef(q.物品))q={...q,物品:NS.resolveVoucherIdAlias?.(q.物品)||q.物品};
         let where='';
         const platform=String(q.物品).replace(/^WEAPON:/,''),arm=NS.CATALOG?.WEAPONS?.[platform];
@@ -9115,7 +9137,14 @@ __feDone["fe2049_core.js"]=__feRun;
           }
         }
         book.账单.push({key:bill,now,事由:q.事由,金额:q.金额,物品:q.物品,数量:qty});
-        return ok('得到 '+(arm?arm.name||platform:NS.itemDef(q.物品)?.name||q.物品)+(qty>1?'×'+qty:'')+'（'+q.事由+'）'+where);
+        let fitted='';
+        if(q.装上&&!arm&&G?.storyMod&&/^ATT:/.test(q.物品)){
+          const held=(s.Inventory.Weapons||[]).filter(w=>w?.位置==='持握'&&w.family!=='MELEE'),pt=G.getPart(q.物品),fitGun=held.find(w=>pt&&!G.whyNot(w,w.attachments||{},pt))||held[0];
+          const gunRef=[q.装上,q.适配].find(x=>typeof x==='string'&&G.gunByRef(s,x));
+          if(s.FieldState.行踪状态==='交火中')fitted='，交火中先收着，没有装上';
+          else try{ fitted='，'+G.storyMod(s,gunRef||G.gunByRef(s,q.适配)?.wId||fitGun?.wId,[q.物品],[]).replace(/。$/,''); }catch(e){ fitted='，还没装上：'+e.message; }
+        }
+        return ok('得到 '+(arm?arm.name||platform:NS.itemDef(q.物品)?.name||q.物品)+(qty>1?'×'+qty:'')+'（'+q.事由+'）'+where+fitted);
       }
     }
     throw Error('未知的办理事项');
@@ -9187,7 +9216,7 @@ __feDone["fe2049_core.js"]=__feRun;
     let failedBuy=false;
     for(const [i,q] of plan.concat(extra).entries()){
        
-      const more=['获赠','收支','医疗服务'].includes(q.操作)?[short(q.物品),short(q.事由)||short(q.说明),q.金额??'',q.数量??'']:q.操作==='推进'?q.当前阶段??q.当前目标:'';
+      const more=['获赠','收支','医疗服务'].includes(q.操作)?[short(q.物品),short(q.事由)||short(q.说明),q.金额??'',q.数量??'']:q.操作==='改枪'?[q.枪,q.装上,q.拆下]:q.操作==='推进'?q.当前阶段??q.当前目标:'';
       let sig=JSON.stringify([turn,q.操作,short(q.编号)||short(q.物品)||short(q.名称),more]);
       if(['使用','使用物品'].includes(q.操作)){ const nth=used.get(sig)||0; used.set(sig,nth+1); if(nth)sig+='#'+nth; }
       if(seen.has(sig)||s.RuntimeOps.办理记录?.some(x=>x.sig===sig))continue;
@@ -9326,6 +9355,13 @@ __feDone["fe2049_core.js"]=__feRun;
     const DEFAULT_AMMO_PULL_ORDER = ['战术胸挂', '腰封腿包', '战术背包', '载具货箱', '安全屋储物', '组织或公司库'];
     const normCal = c => String(c || '').replace(/\s+/g, '').replace(/mm$/i, '').toLowerCase();
     const pendingWeaponReloads = [];
+     
+    for(const it of Array.isArray(next.Inventory?.Weapons)?next.Inventory.Weapons:[]){
+      const old=isObj(it)&&(prev.Inventory.Weapons||[]).find(o=>o&&o.wId===it.wId);
+      if(!old||same(it.attachments,old.attachments))continue;
+      if(old.attachments===undefined)delete it.attachments; else it.attachments=clone(old.attachments);
+      audit.tell.push('枪上的配件不能直接改字段，装上或拆下写办理事项 {操作:"改枪",枪:"编号",装上:["配件编号"],拆下:["部位"]}');
+    }
     const gunWear = readGunWear(next, prev, combat, effects.has('fire'), audit);
     for(const k of ['Items','Weapons','Collection']){
       const rows=next.Inventory?.[k], prior=prev.Inventory[k]||[];
@@ -9378,7 +9414,7 @@ __feDone["fe2049_core.js"]=__feRun;
         const list=next.FieldState?.办理事项, listed=new Set();
         for(const q of Array.isArray(list)?list:isObj(list)?[list]:[]){
           if(!isObj(q)||['获赠','收支','接单','推进','购买'].includes(q.操作))continue;
-          const refs=[q.编号,q.物品,q.名称,...(Array.isArray(q.交出)?q.交出:[]).map(g=>isObj(g)?g.编号||g.物品:g)].filter(x=>typeof x==='string'&&x);
+          const refs=[q.编号,q.物品,q.名称,...[].concat(q.交出||[],q.操作==='改枪'?q.装上||[]:[]).map(g=>isObj(g)?g.编号||g.物品:g)].filter(x=>typeof x==='string'&&x);
           for(const r of refs){ const hit=prior.find(o=>o?.uid===r)||prior.find(o=>o&&CARRY_CONTAINERS.includes(o.container)&&(o.id===r||NS.itemDef?.(o.id)?.name===r)); if(hit)listed.add(hit.uid); }
         }
         const byUid=new Map(rows.filter(x=>isObj(x)&&x.uid).map(x=>[x.uid,x])), out=[];
@@ -10327,4 +10363,4 @@ __feDone["fe2049_core.js"]=__feRun;
 
 }
 }
-export const bundle="fe2049_core.js";export const bundleVer="428b2c82a4";
+export const bundle="fe2049_core.js";export const bundleVer="44f8c8628a";

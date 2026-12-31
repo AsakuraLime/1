@@ -3727,6 +3727,14 @@ __feDone["fe2049_ui.js"]=__feRun;
     if (!inMicroCombat) lines.push('[护送押运] 剧情里接下护送人员或押运车货的活，接单时加 押运:true，已经接了的在推进里补上，路上会不会出事由脚本暗骰。');
     if (!inMicroCombat) lines.push('[任务奖励] 谈妥的报酬里有子弹的，金弹及以下 60 发一组，至少给两组；红弹 20 发一组，只有极高危的活、或者交出高价值物资的委托才给，一个任务只给一组。背包里只有子弹能叠，别的东西一件占一处。');
     const quests = jobs.filter(j => j.goal);
+    const guide = NS.gunsmith && NS.gunsmith.PART_GUIDE;
+    if (!inMicroCombat && guide) {
+      const kinds = Object.entries(guide.类型).map(([sl, m]) => `${{ optic: '瞄具', optic_aux: '副镜', muzzle: '枪口', side: '侧挂', underbarrel: '前握', stock: '枪托' }[sl]}（${Object.keys(m).join('、')}）`).join('，');
+      const odd = s.Inventory.Items.filter(i => i && !i.reservedBy && (NS.itemDef(i.id) || {}).plot && !quests.some(j => j.goal === NS.itemDef(i.id).name)).slice(0, 12);
+      lines.push(`[枪械配件] 剧情里得到镜子、消音器、握把、弹匣这类配件，获赠要写全：{操作:"获赠",编号:"唯一编号",事由:"…",物品:"正文里的叫法",部位:"瞄具",类型:"全息",适配:"枪的编号或型号",档次:2}。部位只能填 ${guide.部位.join('、')}；类型 ${kinds}，弹匣写发数，枪管写英寸数，别的部位可以不写；档次 1 是基础货，2 是制式，3 是精锐。当场就装上枪的，再加 装上:true。`
+        + `把手头的配件装上枪或从枪上拆下来，写 {操作:"改枪",枪:"枪的编号",装上:["配件编号"],拆下:["部位"]}。正文只是摸了摸、比划了一下，没有真装上，就不写。`
+        + (odd.length ? `随身和仓库里的 ${odd.map(i => `${i.uid}=${NS.itemDef(i.id).name}`).join('、')} 是按名字记的剧情物品，里面要是有枪械配件，这一层写 {操作:"认配件",编号:"物品编号",部位,类型,适配,档次}，改枪台才能用；不是配件的不用管。` : ''));
+    }
     lines.push('[剧情物品] ' + (quests.length ? '委托要带回的东西：' + quests.map(j => `「${j.goal}」（${j.id}）`).join('；') + '。主角搜到它所在的容器时，照这个全名写进 LootBox 的 plot，交给委托方验收后脚本自动收走，不另作估价出售。' : '') + 'plot 里别的临时物件，能卖钱的写成 名字=估价（SDU 整数，按它在当地值多少定），例如 plot="军官日记=600"；纯剧情用途的只写名字。');
     const pending=s.Economy?.pendingPickups||[];
     if(pending.length)lines.push('[待领物资] '+pending.map(p=>p.pickupId+' '+(p.name||NS.itemDef(p.id)?.name||p.id)+'×'+p.qty).join('；')+'。未实际领取勿写入背包。');
@@ -22561,7 +22569,7 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
       const wName = wp.name || pk.name || wp.platformId || pk.id || '武器';
       const dur = wp.dur != null ? Math.round(Number(wp.dur) * 10) / 10 : (pk.dur != null ? Math.round(Number(pk.dur) * 10) / 10 : 100);
       const durMax = wp.durMax != null ? Math.round(Number(wp.durMax) * 10) / 10 : (pk.durMax != null ? Math.round(Number(pk.durMax) * 10) / 10 : 100);
-      thumb = wp.sigCode && wp.img ? imgTag(wp.img, wName) : itemThumbHtml('WEAPON:' + (wp.platformId || pk.id));
+      thumb = wp.sigCode && wp.img ? imgTag(wp.img, wName) : NS.weaponArt && wp.platformId ? `<span class="fe-wthumb">${NS.weaponArt.thumb(asBuilt(wp))}</span>` : itemThumbHtml('WEAPON:' + (wp.platformId || pk.id));
       titleTxt = `${wName}（工况 ${dur}/${durMax}）`;
       subTxt = `${subTxt}${wp.caliber ? ` · ${wp.caliber}` : ''}`;
     } else {
@@ -23185,6 +23193,8 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
     return `<div class="item ${du ? 'has-du' : ''} ${ui.selected === it.uid ? 'sel' : ''}" data-uid="${it.uid}" style="grid-column:${it.x + 1}/span ${it.w};grid-row:${it.y + 1}/span ${it.h};--w:${it.w};--h:${it.h};--q:${isBroken ? '#E05252' : (QUALITY[def.quality] || '#8796B0')}" title="${esc(title)}">${art}<span class="nm">${esc(shortName(it.id, def))}</span>${qtyTag}${duBar}</div>`;
   }
 
+   
+  const asBuilt = w => (w && w.attachments && Object.keys(w.attachments).length ? w : (w && w.platformId) || w);
   function weaponTile(w) {
     const fp = weaponFootprintOf(w);
     const wx = Number(w.x) || 0;
@@ -23197,7 +23207,7 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
       art = imgTag(w.img, w.name, isRot ? 'rot' : '');
     } else if (NS.weaponArt && typeof NS.weaponArt.thumb === 'function') {
       let svg = '';
-      try { svg = NS.weaponArt.thumb(w.platformId || w); } catch (_) {}
+      try { svg = NS.weaponArt.thumb(asBuilt(w)); } catch (_) {}
       art = `<span class="fe-wgrid-art ${isRot ? 'rot' : ''}">${svg}</span>`;
     } else {
       art = fallbackGlyph(w.platformId || w.name, 'weapon');
@@ -27690,6 +27700,8 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
         const t = b.getAttribute('data-tab');
         const changed = t !== ui.tab;
         ui.tab = t;
+         
+        if (t === 'gunsmith' && ui.selW && NS.gunsmith && NS.gunsmith.focus) NS.gunsmith.focus(ui.selW);
         ui.selected = null;
         ui.selGear = null;
         ui.selW = null;
@@ -28442,7 +28454,7 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
     } else if (w && NS.weaponArt && typeof NS.weaponArt.thumb === 'function') {
       const wrap = doc.createElement('span');
       wrap.className = 'fe-wghost-art';
-      try { wrap.innerHTML = NS.weaponArt.thumb(w.platformId || w); } catch (_) {}
+      try { wrap.innerHTML = NS.weaponArt.thumb(asBuilt(w)); } catch (_) {}
       g.appendChild(wrap);
     } else {
       const art = el.querySelector('img,svg');
@@ -29392,4 +29404,4 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
 
 }
 }
-export const bundle="fe2049_ui.js";export const bundleVer="4bd5e746b6";
+export const bundle="fe2049_ui.js";export const bundleVer="bd0c20a919";

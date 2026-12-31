@@ -1366,8 +1366,8 @@ __feDone["fe2049_armory.js"]=__feRun;
   }
 
    
-  function plan(s, w, draft, calib) {
-    const ctx = context(s);
+  function plan(s, w, draft, calib, story) {
+    const ctx = story ? Object.assign(context(s), { market: false, craft: false }) : context(s);
     const pl = platformOf(w);
     const now = w.attachments || {};
     const changes = [], blocked = [];
@@ -1391,6 +1391,13 @@ __feDone["fe2049_armory.js"]=__feRun;
   function applyBuild(wId, draft, calib) {
     const s0 = NS.getState();
     const s = NS.cloneState ? NS.cloneState(s0) : JSON.parse(JSON.stringify(s0));
+    const r = installBuild(s, wId, draft, calib);
+    if (r.ok) NS.saveState(s, r.msg);
+    return r;
+  }
+   
+  function installBuild(s, wId, draft, calib, opts) {
+    const story = !!(opts && opts.story);
     const w = s.Inventory.Weapons.find(x => x.wId === wId);
     if (!w) return { ok: false, msg: '找不到这把枪。' };
     ensureBuild(w);
@@ -1400,7 +1407,7 @@ __feDone["fe2049_armory.js"]=__feRun;
     const bad = conflicts(w, cfg);
     if (bad.length) return { ok: false, msg: bad[0].msg };
     if (!(w.位置 === '持握' || NS.containerAccessible(s, w.位置))) return { ok: false, msg: `这把枪在${w.位置}，到达后才能改装。` };
-    const pln = plan(s, w, cfg, calib || w.calib);
+    const pln = plan(s, w, cfg, calib || w.calib, story);
     if (pln.ctx.mode === 'combat') return { ok: false, msg: '交火中无法改枪。' };
     if (pln.blocked.length) return { ok: false, msg: `缺少：${pln.blocked.join('、')}。${pln.ctx.mode === 'field' ? '野外只能装随身携带的散件。' : ''}` };
     const fin = s.Player.财务与保障;
@@ -1464,13 +1471,125 @@ __feDone["fe2049_armory.js"]=__feRun;
     const changed = pln.changes.map(c => `${SLOT_NAME[c.sl]}→${PARTS[c.to].name}`);
     const delta = (k, n) => (after[k] !== before[k] ? `${n}${before[k]}→${after[k]}` : '');
     const statTxt = [delta('vRec', '垂直'), delta('hRec', '水平'), delta('ergo', '操控'), delta('stab', '稳定'), delta('range', '射程'), delta('noise', '噪声'), delta('magMax', '弹容'), delta('weightKg', '重量')].filter(Boolean).join('，');
-    const where = pln.ctx.mode === 'workshop' ? `在${pln.ctx.label}` : pln.ctx.mode === 'hideout' ? `在${pln.ctx.label}` : pln.ctx.mode === 'zone' ? '在终端下单，' : '在野外';
+    const where = story ? '' : pln.ctx.mode === 'workshop' ? `在${pln.ctx.label}` : pln.ctx.mode === 'hideout' ? `在${pln.ctx.label}` : pln.ctx.mode === 'zone' ? '在终端下单，' : '在野外';
     const msg = `${where}改装 ${w.platformId}：${changed.join('、') || '精校调整'}${pln.cost ? `；花费 ${pln.cost.toLocaleString()} SDU` : ''}${stored.length ? `；拆下件 ${stored.slice(0, 3).join('、')}${stored.length > 3 ? '等' : ''}` : ''}${resizeNote}。`;
     const prevMods = Array.isArray(s.RuntimeOps.改装记录) ? s.RuntimeOps.改装记录 : [];
     const newModRec = { 时间: resolveDateKey(s), 地点: pln.ctx.label, 枪: w.platformId, 变更: changed, 购入: bought, 使用库存: used, 拆下去向: stored, 花费SDU: pln.cost, 数值: statTxt, 已注入: false };
-    s.RuntimeOps.改装记录 = prevMods.filter(r => r && !r.已注入).concat([newModRec], prevMods.filter(r => r && r.已注入)).slice(0, 12);
-    NS.saveState(s, msg);
+    if (!story) s.RuntimeOps.改装记录 = prevMods.filter(r => r && !r.已注入).concat([newModRec], prevMods.filter(r => r && r.已注入)).slice(0, 12);
     return { ok: true, msg };
+  }
+
+   
+  const SLOT_WORDS = { 枪口: 'muzzle', 枪管: 'barrel', 导气: 'gas', 护木: 'handguard', 前握: 'underbarrel', 下挂: 'underbarrel', 侧挂: 'side', 战术: 'side', 镜桥: 'mount', 瞄具: 'optic', 光学: 'optic', 副镜: 'optic_aux', 握把: 'grip', 后握: 'grip', 枪托: 'stock', 弹匣: 'mag' };
+  const PART_KINDS = {
+    optic: { 红点: ['rds', 'rmr'], 全息: ['holo'], 定倍镜: ['prism', 'acog', 'qmk', 'pso'], 变倍镜: ['lpvo'], 狙击镜: ['scope'], 热成像: ['therm'] },
+    optic_aux: { 红点: ['mini', 'canted'], 增倍镜: ['mag'] },
+    muzzle: { 消音器: ['supp'], 制退器: ['brake'], 消焰器: ['flash', 'birdcage', 'slant'], 补偿器: ['comp'] },
+    side: { 战术灯: ['light', 'strobe'], 激光: ['laser', 'peq'] },
+    underbarrel: { 垂直握把: ['vfg', 'stub'], 斜握把: ['afg'], 阻手器: ['stop'], 两脚架: ['bipod'], 榴弹发射器: ['gl'], 下挂霰弹: ['shotty'] },
+    stock: { 折叠托: ['fold', 'skel'], 缓冲托: ['hydra', 'buffer', 'sopmod'], 精确托: ['prec'] }
+  };
+  const PART_GUIDE = { 部位: ['枪口', '枪管', '导气', '护木', '前握', '侧挂', '镜桥', '瞄具', '副镜', '握把', '枪托', '弹匣'], 类型: PART_KINDS };
+  const slotKey = v => { const t = String(v || '').trim(); return SLOT_NAME[t] ? t : SLOT_WORDS[t] || ''; };
+  const plainName = v => String(v || '').normalize('NFKC').replace(/[\s\-·×"'“”「」（）()]/g, '').toLowerCase();
+  const nameCloseness = (a, b) => {
+    const cut = t => new Set(Array.from({ length: Math.max(0, t.length - 1) }, (_, i) => t.slice(i, i + 2))), x = cut(plainName(a)), y = cut(plainName(b));
+    return x.size && y.size ? 2 * [...x].filter(k => y.has(k)).length / (x.size + y.size) : 0;
+  };
+  function gunByRef(s, ref) {
+    const k = plainName(ref);
+    if (!k) return null;
+    const list = guns(s).slice().sort((a, b) => (b.位置 === '持握') - (a.位置 === '持握'));
+    return list.find(w => w.wId === String(ref).trim()) || list.find(w => [w.槽位, w.platformId, w.name].some(x => plainName(x) === k)) || null;
+  }
+   
+  function matchStoryPart(s, q) {
+    const sl = slotKey(q.部位);
+    if (!sl) throw Error('部位只能填 ' + PART_GUIDE.部位.join('、'));
+    const gun = gunByRef(s, q.适配), pl = gun ? platformOf(gun) : PLATFORMS[String(q.适配 || '').trim()] ? platformOf(String(q.适配).trim()) : null;
+    const mine = pl ? [pl] : guns(s).sort((a, b) => (b.位置 === '持握') - (a.位置 === '持握')).map(platformOf);
+    const all = Object.values(PARTS).filter(p => p.slot === sl && p.price && !p.craft);
+    let pool = all.filter(p => mine.some(x => (SYS_SLOTS[x.sys] || []).includes(sl) && fitsPlatform(p, x)));
+    if (!pool.length) pool = all;
+    const kind = String(q.类型 ?? '').trim(), kinds = (PART_KINDS[sl] || {})[kind], num = parseFloat((kind.match(/\d+(?:\.\d+)?/) || [])[0]), tier = Math.max(0, Math.min(3, Math.round(Number(q.档次)) || 0));
+    if (sl === 'mag' && num && pl && Object.values(PARTS).some(p => p.slot === 'mag' && !p.price && fitsPlatform(p, pl) && p.m.mag === num) && !pool.some(p => p.m.mag === num && nameCloseness(q.物品 || q.名称, p.name) >= 0.4)) return { free: true, sl, gun };
+    const score = p => {
+      let v = nameCloseness(q.物品 || q.名称, p.name) * 12;
+      if (kinds) v += kinds.includes((p.vis || {}).k) ? 100 : 0;
+      if (num && sl === 'mag') v -= Math.abs((p.m.mag || 0) - num) * 2;
+      if (num && sl === 'barrel') v -= Math.abs((parseFloat(p.name.match(/\d+(?:\.\d+)?/)?.[0]) || 99) - num) * 4;
+      if (tier) v -= Math.abs((p.tier || 1) - tier) * 10;
+       
+      const at = mine.findIndex(x => fitsPlatform(p, x));
+      return v - (at < 0 ? 9 : at) * 3;
+    };
+    const best = pool.map(p => ({ p, v: score(p) })).sort((a, b) => b.v - a.v || a.p.price - b.p.price)[0];
+    if (!best) throw Error('没有对得上的配件');
+    return { pid: best.p.id, sl, gun };
+  }
+   
+  function whyNot(w, cfg, p) {
+    const pl = platformOf(w), f = p.fit || {}, sl = p.slot;
+    if (!(SYS_SLOTS[pl.sys] || []).includes(sl)) return `这把枪没有${SLOT_NAME[sl]}位`;
+    if (!fitsPlatform(p, pl)) {
+      if (f.plat && !f.plat.includes(pl.id)) return `只能装在 ${f.plat.join('、')} 上`;
+      if (f.th && !f.th.includes(pl.th)) return '枪口口径不对';
+      if (f.mg && !f.mg.includes(pl.mg)) return '弹匣制式不对';
+      return '和这把枪不是一个枪系';
+    }
+    if (!slotsFor(pl, cfg).includes(sl)) {
+      if (sl === 'optic') return '要先装带导轨的镜桥';
+      if (sl === 'optic_aux') return '要先装能配副镜的主镜';
+      if (sl === 'underbarrel' || sl === 'side') return '要先换带导轨的护木';
+      if (sl === 'muzzle') return '要先换带螺纹的枪管';
+      return `这把枪没有${SLOT_NAME[sl]}位`;
+    }
+    if (f.optic && !partsFor(w, sl, cfg).includes(p)) return '和现在的主镜配不上';
+    if (p.onlyIntegral && !(PARTS[cfg.barrel] || {}).integral) return '只能配一体微声枪管';
+    const bad = conflicts(w, sanitize(w, Object.assign({}, cfg, { [sl]: p.id }), sl)).find(c => c.slots.includes(sl));
+    return bad ? bad.msg : '';
+  }
+   
+  function storyMod(s, ref, on, off) {
+    const w = gunByRef(s, ref);
+    if (!w) throw Error('没有找到要改的枪，枪 写它的编号或型号');
+    ensureBuild(w);
+    let cfg = Object.assign({}, w.attachments);
+    const spots = CARRY.concat(['载具货箱', '安全屋储物', '组织或公司库'].filter(c => NS.containerAccessible(s, c)));
+     
+    const first = p => { const n = ['barrel', 'gas', 'handguard', 'mount', 'optic'].indexOf(p.slot); return n < 0 ? 9 : n; };
+    const want = on.map(x => {
+      const k = String(x || '').trim(), it = s.Inventory.Items.find(i => i && spots.includes(i.container) && !i.reservedBy && (i.uid === k || i.id === k || plainName((NS.itemDef(i.id) || {}).name) === plainName(k) && k));
+      const pid = it && resolvePartId(it.id);
+      if (!it) throw Error(`手头没有 ${k}`);
+      if (!pid) throw Error(`${(NS.itemDef(it.id) || {}).name || k} 还没登记成配件，先用 认配件`);
+      return PARTS[pid];
+    }).sort((a, b) => first(a) - first(b));
+    for (const x of off) {
+      const sl = slotKey(x);
+      if (!sl) throw Error('拆下 只能填部位：' + PART_GUIDE.部位.join('、'));
+      if (want.some(p => p.slot === sl)) continue;
+      const fits = partsFor(w, sl, cfg).filter(p => p.id !== cfg[sl]);
+      let plain = fits.find(p => !p.price && !p.craft) || fits.find(p => ownedItems(s, p.id, CARRY).length);
+       
+      if (!plain && sl === 'muzzle') {
+        const stock = fits.filter(p => !p.craft).sort((a, b) => a.price - b.price)[0];
+        if (stock && NS.addItem(s, 'ATT:' + stock.id, 1, '战术背包')) { noteSaved(s, stock.id, stock.price); plain = stock; }
+      }
+      if (!plain) throw Error(`${SLOT_NAME[sl]}拆下来枪就不能用了，要换就把新的一起写进 装上`);
+      cfg = sanitize(w, Object.assign({}, cfg, { [sl]: plain.id }), sl);
+    }
+    for (const p of want) {
+      const why = whyNot(w, cfg, p);
+      if (why) throw Error(`${p.name}装不到 ${w.platformId} 上：${why}`);
+      cfg = sanitize(w, Object.assign({}, cfg, { [p.slot]: p.id }), p.slot);
+    }
+    const lost = want.find(p => cfg[p.slot] !== p.id);
+    if (lost) throw Error(`${lost.name}和一起装的别的配件冲突`);
+    if (JSON.stringify(cfg) === JSON.stringify(w.attachments)) return `${w.platformId} 已经是这样的配置`;
+    const r = installBuild(s, w.wId, cfg, w.calib, { story: true });
+    if (!r.ok) throw Error(r.msg);
+    return r.msg;
   }
 
   function mount(wId, slotOrPartId, partIdOpt) {
@@ -2005,8 +2124,30 @@ __feDone["fe2049_armory.js"]=__feRun;
     const w = list.find(x => x.wId === ui.wId) || list[0];
     if (!w) return null;
     ensureBuild(w);
-    if (ui.wId !== w.wId || !ui.draft) { ui.wId = w.wId; ui.draft = Object.assign({}, w.attachments); ui.calib = Object.assign({}, w.calib); ui.open = null; }
+     
+    const on = w.platformId + JSON.stringify(SLOT_ORDER.map(sl => w.attachments[sl] || '')) + JSON.stringify(w.calib);
+    if (ui.wId !== w.wId || !ui.draft || ui.on !== on) { ui.on = on; ui.wId = w.wId; ui.draft = Object.assign({}, w.attachments); ui.calib = Object.assign({}, w.calib); ui.open = null; }
     return w;
+  }
+  const placeName = c => ({ 战术胸挂: '胸挂', 腰封腿包: '口袋', 战术背包: '背包', 安全屋储物: '仓库', 载具货箱: '车上', 组织或公司库: '公司库' })[c] || c;
+   
+   
+  function gunLabel(s, x) {
+    const nm = w => (NS.weaponLabel ? NS.weaponLabel(w) : w.platformId), same = guns(s).filter(w => nm(w) === nm(x));
+    return same.length < 2 ? nm(x) : `${nm(x)}（${x.位置 === '持握' ? x.槽位 : placeName(x.位置)}，工况 ${Math.round(Number(x.dur ?? 100))}）`;
+  }
+  function ownedPanel(s, w, canEdit) {
+    const rows = new Map(), open = new Set(CARRY.concat(context(s).storages));
+    for (const i of s.Inventory.Items) {
+      const pid = i && i.qty > 0 && !i.reservedBy && String((NS.itemDef(i.id) || {}).cat) === 'attachment' && resolvePartId(i.id), p = pid && PARTS[pid];
+      if (!p || !p.price) continue;
+      const k = pid + '|' + i.container, r = rows.get(k) || { p, at: i.container, n: 0 };
+      r.n += i.qty; rows.set(k, r);
+    }
+    if (!rows.size) return '';
+    const list = [...rows.values()].map(r => { const on = ui.draft[r.p.slot] === r.p.id && w.attachments[r.p.slot] !== r.p.id; return Object.assign(r, { why: whyNot(w, ui.draft, r.p) || (open.has(r.at) ? '' : `放在${placeName(r.at)}，要到那里才能用`), on }); })
+      .sort((a, b) => !!a.why - !!b.why || SLOT_ORDER.indexOf(a.p.slot) - SLOT_ORDER.indexOf(b.p.slot));
+    return `<div class="gs-own"><div class="gs-pick-h"><b>手上的配件</b><span>${list.filter(r => !r.why).length} 件能装</span></div><div class="gs-list">${list.map(r => `<button class="gs-opt" ${r.why || !canEdit ? 'disabled' : `data-gs-own="${r.p.id}"`}><span class="ic">${NS.weaponArt && r.p.vis ? NS.weaponArt.partIcon(r.p.id, { compact: true }) : ''}</span><span><span class="nm"><b>${esc(r.p.name)}</b>${r.n > 1 ? `<span>×${r.n}</span>` : ''}</span><em>${SLOT_NAME[r.p.slot]}，${placeName(r.at)}</em>${r.on ? '<p>已选上，确认装配后生效</p>' : r.why ? `<p>${esc(r.why)}</p>` : ''}</span></button>`).join('')}</div></div>`;
   }
   function editable(s, w) { return w.位置 === '持握' || NS.containerAccessible(s, w.位置); }
 
@@ -2033,7 +2174,7 @@ __feDone["fe2049_armory.js"]=__feRun;
 .gs-pick{border:1px solid var(--fe-line-dark);background:var(--fe-card)}
 .gs-pick-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px;padding:7px 10px;border-bottom:1px solid var(--fe-line);background:var(--fe-panel)}.gs-pick-h b{font-size:13px;letter-spacing:1px;color:var(--fe-ink)}.gs-pick-h span{font:11px var(--fe-mono);color:var(--fe-muted)}
 .gs-tgrp{display:flex;align-items:center;justify-content:space-between;padding:4px 10px;font:700 10.5px var(--fe-mono);letter-spacing:1px;border-top:1px solid var(--fe-line);border-bottom:1px solid var(--fe-line);background:#14181E;color:var(--fe-muted)}
-.gs-tgrp.t3{color:#F2C14E}.gs-tgrp.t2{color:#5DA9FF}.gs-tgrp.t1{color:#7AD39A}
+.gs-tgrp.mine,.gs-mine{color:var(--fe-mint,#24D69B)}.gs-own{margin-top:10px;border:1px solid var(--fe-line)}.gs-tgrp.t3{color:#F2C14E}.gs-tgrp.t2{color:#5DA9FF}.gs-tgrp.t1{color:#7AD39A}
 .gs-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:1px;background:var(--fe-line)}
 .gs-list-wrap{max-height:360px;overflow:auto}
 .gs-opt{display:grid;grid-template-columns:58px 1fr;gap:8px;align-items:center;background:var(--fe-card);padding:6px 9px;cursor:pointer;text-align:left;border:0;color:var(--fe-ink);font:12px var(--fe-sans)}
@@ -2193,18 +2334,21 @@ ${tag ? `<text class="s" x="${(it.bx + bw - fs * .5).toFixed(1)}" y="${(it.by + 
           return d ? `<i class="${(inv ? d < 0 : d > 0) ? 'up' : 'dn'}">${nm}${d > 0 ? '+' : ''}${d}</i>` : '';
         }).join('') + (p.m.rel ? `<i class="dn">可靠性${p.m.rel}</i>` : '');
       };
+      const own = src => src.kind === 'carry' || src.kind === 'storage';
       const renderOpt = ({ p, src }) => {
         const t = p.tier || 1;
         return `<button class="gs-opt ${ui.draft[sl] === p.id ? 'sel' : ''}" data-gs-pick="${p.id}" ${canEdit ? '' : 'disabled'}>
 <span class="ic">${NS.weaponArt && p.vis && !['none', 'integral'].includes(p.vis.k) ? NS.weaponArt.partIcon(p.id, { compact: true }) : '<span style="font:10px var(--fe-mono);color:var(--fe-muted)">—</span>'}</span>
-<span><span class="nm"><b>${esc(p.name)}</b><span class="gs-tier t${t}">T${t}</span></span>${src.cost ? `<span class="gs-price">${src.cost.toLocaleString()} SDU</span>` : ''}<em>${chips(p)}</em>${p.note ? `<p>${esc(p.note)}</p>` : ''}</span></button>`;
+<span><span class="nm"><b>${esc(p.name)}</b><span class="gs-tier t${t}">T${t}</span></span>${src.cost ? `<span class="gs-price">${src.cost.toLocaleString()} SDU</span>` : own(src) ? `<span class="gs-price gs-mine">${esc(src.label)}</span>` : ''}<em>${chips(p)}</em>${p.note ? `<p>${esc(p.note)}</p>` : ''}</span></button>`;
       };
-      const tierGroups = [
+      const mine = shown.filter(r => own(r.src)).sort((a, b) => (b.p.tier || 1) - (a.p.tier || 1));
+      const mineHtml = mine.length ? `<div class="gs-tgrp mine"><span>手上有的</span><span>${mine.length}</span></div><div class="gs-list">${mine.map(renderOpt).join('')}</div>` : '';
+      const tierGroups = mineHtml + [
         [3, 'T3 精锐'],
         [2, 'T2 制式'],
         [1, 'T1 基础 / 自制']
       ].map(([t, label]) => {
-        const list = shown.filter(r => (r.p.tier || 1) === t);
+        const list = shown.filter(r => !own(r.src) && (r.p.tier || 1) === t);
         if (!list.length) return '';
         list.sort((a, b) => order.indexOf(a.src.kind) - order.indexOf(b.src.kind) || a.p.price - b.p.price);
         return `<div class="gs-tgrp t${t}"><span>${label}</span><span>${list.length}</span></div><div class="gs-list">${list.map(renderOpt).join('')}</div>`;
@@ -2217,13 +2361,13 @@ ${tag ? `<text class="s" x="${(it.bx + bw - fs * .5).toFixed(1)}" y="${(it.by + 
     const blockedMsg = ctx.mode === 'combat' ? '交火中无法改枪。' : !editable(s, w) ? `这把枪放在${w.位置}，到达后才能动手改装；现在只能查看。` : pln.blocked.length ? `缺少：${pln.blocked.join('、')}。` : pln.cost > cash ? `资金不足：需 ${pln.cost.toLocaleString()} SDU。` : '';
     return `<div class="gs-wrap">
 <div class="gs-bar">
-<select class="gs-sel" data-gs-select>${guns(s).map(x => `<option value="${x.wId}" ${x.wId === w.wId ? 'selected' : ''}>${esc(NS.weaponLabel ? NS.weaponLabel(x) : x.platformId)}</option>`).join('')}</select>
+<select class="gs-sel" data-gs-select>${guns(s).map(x => `<option value="${x.wId}" ${x.wId === w.wId ? 'selected' : ''}>${esc(gunLabel(s, x))}</option>`).join('')}</select>
 <div class="gs-ctx"><b class="${ctx.mode}">${esc(ctx.label)}</b><span>${esc(ctx.note)}</span><button class="fe-btn sm gs-zoom" data-gs-tool="zoom">${ui.zoom ? '缩小' : '放大'}</button></div>
 </div>
 <div class="gs-stage${ui.zoom ? ' zoom' : ''}">${art ? art.svg : ''}</div>
 ${blockedMsg ? `<div class="${pln.blocked.length || pln.cost > cash ? 'gs-alert' : 'gs-note'}">${esc(blockedMsg)}</div>` : ''}
 <div class="gs-main">
-<div>${pick}</div>
+<div>${pick}${ownedPanel(s, w, canEdit)}</div>
 <div class="gs-side">
 <div class="gs-stats">${statRows.map(([k, key, inv]) => stat(k, key, inv)).join('')}
 ${plain('有效射程', now.range, nxt.range, ' m')}${plain('弹容', now.magMax, nxt.magMax, ' 发')}${plain('全重', now.weightKg, nxt.weightKg, ' kg')}${plain('占格长度', now.cells, nxt.cells, ' 格')}${nxt.reliability || now.reliability ? plain('可靠性', now.reliability, nxt.reliability, '') : ''}</div>
@@ -2239,6 +2383,7 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
     root.querySelectorAll('[data-gs-select]').forEach(sel => { sel.onchange = () => { ui.wId = sel.value; ui.draft = null; ui.open = null; R(); }; });
     root.querySelectorAll('[data-gs-node]').forEach(g => g.addEventListener('click', () => { ui.open = g.getAttribute('data-gs-node'); R(); }));
     root.querySelectorAll('[data-gs-pick]').forEach(b => { b.onclick = () => { const w = current(NS.getState()); selectPart(w, ui.open, b.getAttribute('data-gs-pick')); R(); }; });
+    root.querySelectorAll('[data-gs-own]').forEach(b => { b.onclick = () => { const id = b.getAttribute('data-gs-own'), w = current(NS.getState()); ui.open = PARTS[id].slot; selectPart(w, ui.open, id); R(); }; });
     root.querySelectorAll('[data-gs-cal]').forEach(inp => { inp.oninput = () => { ui.calib[inp.getAttribute('data-gs-cal')] = +inp.value; }; inp.onchange = () => R(); });
     root.querySelectorAll('[data-gs-tool]').forEach(b => {
       b.onclick = () => {
@@ -2279,6 +2424,7 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
     presetBuild, getPart, resolvePartId, canonicalAttId, partsFor, slotsFor, conflicts, sanitize, ensureBuild, defaultBuild, platformOf,
     getPlatformTier, listPlatformsByTier, getPartTier, getPartInfo, buildPresetWeapon, buildRandomWeapon,
     evaluateModGrade, isHighTierPart,
+    PART_GUIDE, matchStoryPart, storyMod, whyNot, gunByRef,
     calcFootprint, computeStats, calcWeaponStats, context, quote, sourceOf, plan, applyBuild,
     mount, unmount, strip, stripParts, stripHighTierParts, transferParts,
     quoteScrapWeapon, sellScrapWeapon,
@@ -7151,4 +7297,4 @@ ${pending ? '<button class="fe-btn" data-gs-tool="revert">撤销改动</button>'
 
 }
 }
-export const bundle="fe2049_armory.js";export const bundleVer="0df9a314b9";
+export const bundle="fe2049_armory.js";export const bundleVer="229721ec61";

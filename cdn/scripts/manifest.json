@@ -2,9 +2,9 @@
   "name": "断弦海峡",
   "version": "1.6.4",
   "epoch": 2,
-  "builtAt": "2026-12-31T08:04:13.004Z",
+  "builtAt": "2026-12-31T11:59:57.479Z",
   "repo": "AsakuraLime/1",
-  "ref": "48a1ed7980d21112750e99978a088952f531a156",
+  "ref": "v1.6.4",
   "path": "cdn/scripts",
   "notes": [
     "钻管道、爬墙、泅水不再要求卸枪脱甲，剧情也不会凭空让枪丢失、进水或损坏；要寄存武器的场所先问过你再收",
@@ -21,16 +21,18 @@
     "任务奖励的子弹至少给两组，品质和数量随风险往上走；红弹只有高危任务和收金货的大单才给，一单一组",
     "翻容器时，子弹只在名字里带“弹药箱”的箱子里出，敌人身上的照旧；甲修和头修的出货概率约减半",
     "天气和气温跟着正文走，各大区按自己的季节来：喀拉山脉比海边冷得多，越往高处越冷；天气不会说变就变，终端预报也跟正文对得上",
-    "修复换过地点后，搜刮一律按老城区爆率出货；现在按所在大区算，灰河、白鲸湾、喀拉山脉等地的金色和红色物资会多起来"
+    "修复换过地点后，搜刮一律按老城区爆率出货；现在按所在大区算，灰河、白鲸湾、喀拉山脉等地的金色和红色物资会多起来",
+    "背包和仓库里的枪按实际装的配件显示，和改枪台一致；改枪台单独列出手上的配件，装不上的写明原因",
+    "剧情里得到的镜子、消音器、弹匣等能进改枪台用，正文写装上就会装上；旧存档里认不出的配件会慢慢认回来"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@48a1ed7980d21112750e99978a088952f531a156/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@48a1ed7980d21112750e99978a088952f531a156/cdn/scripts/",
-    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@48a1ed7980d21112750e99978a088952f531a156/cdn/scripts/",
-    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@48a1ed7980d21112750e99978a088952f531a156/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@48a1ed7980d21112750e99978a088952f531a156/cdn/scripts/",
-    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/48a1ed7980d21112750e99978a088952f531a156/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@48a1ed7980d21112750e99978a088952f531a156/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
+    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
+    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
+    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/v1.6.4/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/"
   ],
   "bundles": [
     {
@@ -40,9 +42,9 @@
         "01_game.js",
         "mvu_turn.js"
       ],
-      "bytes": 838486,
-      "sha256": "ab8175e039b264d995a0a60426ee5eb89c6a22cd7337c19d45b3d6daa5ec72a6",
-      "ver": "428b2c82a4"
+      "bytes": 841343,
+      "sha256": "9b908d797900fb5fdabb667e3a346b1ad6f530628e1ae3add1dad8aad7e96621",
+      "ver": "44f8c8628a"
     },
     {
       "name": "fe2049_armory.js",
@@ -50,9 +52,9 @@
         "07_gunsmith_cad_module.js",
         "08_weapon_svg_renderer.js"
       ],
-      "bytes": 478590,
-      "sha256": "e77ff4e7272bd2c336d11f6325614e8ff313ff84db3c73ba2c0aabdaf219163e",
-      "ver": "0df9a314b9"
+      "bytes": 489551,
+      "sha256": "0ad67f8584f3bafc795fccaa8f7ec59db9126d706c634df3af10926e4c7bb6d8",
+      "ver": "229721ec61"
     },
     {
       "name": "fe2049_ui.js",
@@ -67,9 +69,9 @@
         "12_floor_mount_and_stream.js",
         "05_floating_terminal_widget.js"
       ],
-      "bytes": 2453218,
-      "sha256": "3bb198520122b71b5750fae0f37030998fa1a1e0b5808276b9afdb675f1d8ad0",
-      "ver": "4bd5e746b6"
+      "bytes": 2455086,
+      "sha256": "759905e5993952e239494ce34a789ccd2fc9adc7210add6769b9322702993e48",
+      "ver": "bd0c20a919"
     }
   ],
   "worldbook": {
