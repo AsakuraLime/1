@@ -4,7 +4,7 @@
   "epoch": 2,
   "builtAt": "2026-12-31T01:28:59.670Z",
   "repo": "AsakuraLime/1",
-  "ref": "v1.6.4",
+  "ref": "7840cd60e3b66ae0d327126560e8ec946d5bc797",
   "path": "cdn/scripts",
   "notes": [
     "钻管道、爬墙、泅水不再要求卸枪脱甲，剧情也不会凭空让枪丢失、进水或损坏；要寄存武器的场所先问过你再收",
@@ -22,13 +22,13 @@
     "翻容器时，子弹只在名字里带“弹药箱”的箱子里出，敌人身上的照旧；甲修和头修的出货概率约减半"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
-    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
-    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
-    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/v1.6.4/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@7840cd60e3b66ae0d327126560e8ec946d5bc797/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@7840cd60e3b66ae0d327126560e8ec946d5bc797/cdn/scripts/",
+    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@7840cd60e3b66ae0d327126560e8ec946d5bc797/cdn/scripts/",
+    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@7840cd60e3b66ae0d327126560e8ec946d5bc797/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@7840cd60e3b66ae0d327126560e8ec946d5bc797/cdn/scripts/",
+    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/7840cd60e3b66ae0d327126560e8ec946d5bc797/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@7840cd60e3b66ae0d327126560e8ec946d5bc797/cdn/scripts/"
   ],
   "bundles": [
     {
