@@ -4,7 +4,7 @@
   "epoch": 2,
   "builtAt": "2026-12-31T11:59:57.479Z",
   "repo": "AsakuraLime/1",
-  "ref": "v1.6.4",
+  "ref": "3cb6a3e38ba18efc31583435a2a4df450e5f9998",
   "path": "cdn/scripts",
   "notes": [
     "钻管道、爬墙、泅水不再要求卸枪脱甲，剧情也不会凭空让枪丢失、进水或损坏；要寄存武器的场所先问过你再收",
@@ -26,13 +26,13 @@
     "剧情里得到的镜子、消音器、弹匣等能进改枪台用，正文写装上就会装上；旧存档里认不出的配件会慢慢认回来"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
-    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
-    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
-    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/v1.6.4/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@3cb6a3e38ba18efc31583435a2a4df450e5f9998/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@3cb6a3e38ba18efc31583435a2a4df450e5f9998/cdn/scripts/",
+    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@3cb6a3e38ba18efc31583435a2a4df450e5f9998/cdn/scripts/",
+    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@3cb6a3e38ba18efc31583435a2a4df450e5f9998/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@3cb6a3e38ba18efc31583435a2a4df450e5f9998/cdn/scripts/",
+    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/3cb6a3e38ba18efc31583435a2a4df450e5f9998/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@3cb6a3e38ba18efc31583435a2a4df450e5f9998/cdn/scripts/"
   ],
   "bundles": [
     {
