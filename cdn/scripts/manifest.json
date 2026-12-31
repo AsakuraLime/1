@@ -4,7 +4,7 @@
   "epoch": 2,
   "builtAt": "2026-12-31T08:04:13.004Z",
   "repo": "AsakuraLime/1",
-  "ref": "v1.6.4",
+  "ref": "48a1ed7980d21112750e99978a088952f531a156",
   "path": "cdn/scripts",
   "notes": [
     "钻管道、爬墙、泅水不再要求卸枪脱甲，剧情也不会凭空让枪丢失、进水或损坏；要寄存武器的场所先问过你再收",
@@ -24,13 +24,13 @@
     "修复换过地点后，搜刮一律按老城区爆率出货；现在按所在大区算，灰河、白鲸湾、喀拉山脉等地的金色和红色物资会多起来"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
-    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
-    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
-    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/v1.6.4/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@48a1ed7980d21112750e99978a088952f531a156/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@48a1ed7980d21112750e99978a088952f531a156/cdn/scripts/",
+    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@48a1ed7980d21112750e99978a088952f531a156/cdn/scripts/",
+    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@48a1ed7980d21112750e99978a088952f531a156/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@48a1ed7980d21112750e99978a088952f531a156/cdn/scripts/",
+    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/48a1ed7980d21112750e99978a088952f531a156/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@48a1ed7980d21112750e99978a088952f531a156/cdn/scripts/"
   ],
   "bundles": [
     {
