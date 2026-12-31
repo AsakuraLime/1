@@ -4,7 +4,7 @@
   "epoch": 2,
   "builtAt": "2026-12-31T01:05:38.079Z",
   "repo": "AsakuraLime/1",
-  "ref": "v1.6.4",
+  "ref": "f47d7a8de7236fdbacaf36f45569d514bca1b6a9",
   "path": "cdn/scripts",
   "notes": [
     "钻管道、爬墙、泅水不再要求卸枪脱甲，剧情也不会凭空让枪丢失、进水或损坏；要寄存武器的场所先问过你再收",
@@ -21,13 +21,13 @@
     "任务奖励的子弹至少给两组，品质和数量随风险往上走；红弹只有高危任务和收金货的大单才给，一单一组"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
-    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
-    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
-    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/v1.6.4/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@f47d7a8de7236fdbacaf36f45569d514bca1b6a9/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@f47d7a8de7236fdbacaf36f45569d514bca1b6a9/cdn/scripts/",
+    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@f47d7a8de7236fdbacaf36f45569d514bca1b6a9/cdn/scripts/",
+    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@f47d7a8de7236fdbacaf36f45569d514bca1b6a9/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@f47d7a8de7236fdbacaf36f45569d514bca1b6a9/cdn/scripts/",
+    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/f47d7a8de7236fdbacaf36f45569d514bca1b6a9/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@f47d7a8de7236fdbacaf36f45569d514bca1b6a9/cdn/scripts/"
   ],
   "bundles": [
     {
