@@ -2,9 +2,9 @@
   "name": "断弦海峡",
   "version": "1.6.4",
   "epoch": 2,
-  "builtAt": "2026-12-31T01:28:59.670Z",
+  "builtAt": "2026-12-31T08:04:13.004Z",
   "repo": "AsakuraLime/1",
-  "ref": "7840cd60e3b66ae0d327126560e8ec946d5bc797",
+  "ref": "v1.6.4",
   "path": "cdn/scripts",
   "notes": [
     "钻管道、爬墙、泅水不再要求卸枪脱甲，剧情也不会凭空让枪丢失、进水或损坏；要寄存武器的场所先问过你再收",
@@ -19,16 +19,18 @@
     "急救包、甲修包、口粮这类能用好几次的，正文现在看得到还剩多少，剧情里用掉多少就扣多少",
     "现在只有子弹能堆叠：金弹及以下 60 发一组，红弹 20 发一组；别的东西一件占一处，旧存档里叠着的会自动拆开，空格不够就先留在原处",
     "任务奖励的子弹至少给两组，品质和数量随风险往上走；红弹只有高危任务和收金货的大单才给，一单一组",
-    "翻容器时，子弹只在名字里带“弹药箱”的箱子里出，敌人身上的照旧；甲修和头修的出货概率约减半"
+    "翻容器时，子弹只在名字里带“弹药箱”的箱子里出，敌人身上的照旧；甲修和头修的出货概率约减半",
+    "天气和气温跟着正文走，各大区按自己的季节来：喀拉山脉比海边冷得多，越往高处越冷；天气不会说变就变，终端预报也跟正文对得上",
+    "修复换过地点后，搜刮一律按老城区爆率出货；现在按所在大区算，灰河、白鲸湾、喀拉山脉等地的金色和红色物资会多起来"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@7840cd60e3b66ae0d327126560e8ec946d5bc797/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@7840cd60e3b66ae0d327126560e8ec946d5bc797/cdn/scripts/",
-    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@7840cd60e3b66ae0d327126560e8ec946d5bc797/cdn/scripts/",
-    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@7840cd60e3b66ae0d327126560e8ec946d5bc797/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@7840cd60e3b66ae0d327126560e8ec946d5bc797/cdn/scripts/",
-    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/7840cd60e3b66ae0d327126560e8ec946d5bc797/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@7840cd60e3b66ae0d327126560e8ec946d5bc797/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
+    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
+    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/",
+    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/v1.6.4/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@v1.6.4/cdn/scripts/"
   ],
   "bundles": [
     {
@@ -38,9 +40,9 @@
         "01_game.js",
         "mvu_turn.js"
       ],
-      "bytes": 838395,
-      "sha256": "9484a9d517adf034ce5d915c9404743b4886120961b20452a271909b1c619637",
-      "ver": "dc8d481bf9"
+      "bytes": 838486,
+      "sha256": "ab8175e039b264d995a0a60426ee5eb89c6a22cd7337c19d45b3d6daa5ec72a6",
+      "ver": "428b2c82a4"
     },
     {
       "name": "fe2049_armory.js",
@@ -65,9 +67,9 @@
         "12_floor_mount_and_stream.js",
         "05_floating_terminal_widget.js"
       ],
-      "bytes": 2444283,
-      "sha256": "dfd29f8c7ff2435f8560c436663b4d7a1570651841c045a7f02db00f8886cc76",
-      "ver": "df668f2356"
+      "bytes": 2453218,
+      "sha256": "3bb198520122b71b5750fae0f37030998fa1a1e0b5808276b9afdb675f1d8ad0",
+      "ver": "4bd5e746b6"
     }
   ],
   "worldbook": {
@@ -76,8 +78,8 @@
     "epoch": 2,
     "path": "cdn/worldbook/fe2049_worldbook.json",
     "entriesCount": 981,
-    "bytes": 3378990,
-    "sha256": "565c474e0b4cd76a6b2120b4b0525cd4bfbc7c25436de050e04271bd6cdcb4d6",
-    "ver": "a53bc35f6e"
+    "bytes": 3379228,
+    "sha256": "0ccb2d29c1680fbd326fdb935f7d8567538e4899e5d441e666ef006ecccdef3f",
+    "ver": "7d4744b0c6"
   }
 }

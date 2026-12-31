@@ -9316,6 +9316,7 @@ __feDone["fe2049_core.js"]=__feRun;
     settleClock(next, prev, audit);
     const writes = explicitPaths.get(variables) || new Set();
     settleField(next, prev, combat, audit, writes);
+    if (NS.climate && next.World) NS.climate.note(next, writes.has('World.天气'), prev);
     if (next.FieldState.行踪状态==='交火中' && !Object.values(next.FieldState.战斗信息||{}).some(e=>e&&e.警觉!=='未察觉'&&!(e.警觉==='警觉'&&e.知情==='起疑')&&e.人数!==0&&(e.生命?.当前??1)>0))next.FieldState.行踪状态=Object.keys(next.FieldState.战斗信息||{}).length?'隐蔽渗透':'安全日常';
     if (!Array.isArray(next.Squad?.成员)) next.Squad=clone(prev.Squad);
     else next.Squad.成员=next.Squad.成员.filter(m=>isObj(m)&&(m.name||m.姓名)&&!/火花/.test(m.name||m.姓名));
@@ -10326,4 +10327,4 @@ __feDone["fe2049_core.js"]=__feRun;
 
 }
 }
-export const bundle="fe2049_core.js";export const bundleVer="dc8d481bf9";
+export const bundle="fe2049_core.js";export const bundleVer="428b2c82a4";

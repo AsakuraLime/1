@@ -2911,7 +2911,102 @@ __feDone["fe2049_ui.js"]=__feRun;
     '老城弹壳酒吧昨晚有人兜售一整箱成色极新的废品门禁卡壳，真假难辨。'
   ];
 
-  const WEATHERS = ['晴', '浓雾', '雷阵雨', '多云', '小雨', '阴'];
+   
+   
+  const CLIMATES = {
+    coast: {
+      t: [[0, 6], [1, 7], [3, 10], [8, 15], [13, 21], [18, 26], [22, 30], [22, 31], [17, 25], [11, 19], [5, 12], [1, 8]], hum: 80,
+      pool: [
+        [['阴', 4], ['小雨', 3], ['多云', 2], ['薄雾', 2], ['冻雨', 1], ['小雪', 1], ['晴', 1]],
+        [['多云', 3], ['小雨', 3], ['阴', 3], ['晴', 3], ['薄雾', 2], ['中雨', 1]],
+        [['晴', 4], ['多云', 4], ['雷阵雨', 2], ['阴', 1], ['薄雾', 1], ['中雨', 1]],
+        [['浓雾', 4], ['薄雾', 3], ['多云', 2], ['阴', 2], ['小雨', 2], ['晴', 1]]]
+    },
+    south: {
+      t: [[2, 9], [3, 10], [5, 13], [9, 18], [14, 23], [19, 28], [23, 32], [23, 32], [18, 27], [12, 21], [7, 15], [3, 10]], hum: 70,
+      pool: [
+        [['多云', 3], ['阴', 3], ['小雨', 3], ['晴', 2], ['薄雾', 1]],
+        [['晴', 4], ['多云', 4], ['小雨', 2], ['阴', 2]],
+        [['晴', 5], ['多云', 3], ['雷阵雨', 2]],
+        [['多云', 3], ['晴', 3], ['薄雾', 2], ['浓雾', 1], ['小雨', 2], ['阴', 2]]]
+    },
+    smog: {
+      t: [[-9, -2], [-8, 0], [-2, 6], [4, 14], [10, 21], [14, 25], [17, 28], [16, 27], [11, 21], [5, 13], [-2, 5], [-7, -1]], hum: 70,
+      pool: [
+        [['霾', 3], ['阴', 3], ['小雪', 3], ['多云', 2], ['冻雨', 1], ['暴雪', 1]],
+        [['霾', 3], ['阴', 3], ['小雨', 3], ['多云', 3], ['晴', 1]],
+        [['多云', 4], ['霾', 3], ['晴', 3], ['雷阵雨', 2]],
+        [['霾', 3], ['阴', 3], ['多云', 3], ['小雨', 2], ['薄雾', 2]]]
+    },
+    valley: {
+      t: [[-7, 1], [-6, 2], [0, 8], [5, 15], [10, 22], [15, 26], [18, 30], [17, 29], [12, 23], [6, 16], [-1, 7], [-5, 2]], hum: 74,
+      pool: [
+        [['阴', 4], ['小雪', 3], ['多云', 2], ['冻雨', 1], ['薄雾', 1], ['晴', 1]],
+        [['小雨', 4], ['阴', 3], ['多云', 3], ['薄雾', 2], ['晴', 2]],
+        [['晴', 3], ['多云', 4], ['雷阵雨', 2], ['中雨', 1], ['阴', 1]],
+        [['浓雾', 3], ['薄雾', 3], ['多云', 3], ['阴', 2], ['小雨', 2], ['晴', 1]]]
+    },
+    steppe: {
+      t: [[-8, 4], [-6, 7], [1, 14], [7, 22], [13, 29], [19, 38], [24, 43], [23, 42], [16, 33], [8, 23], [1, 13], [-5, 6]], hum: 34,
+      pool: [
+        [['晴', 4], ['多云', 3], ['大风', 3], ['小雪', 1]],
+        [['晴', 4], ['大风', 3], ['多云', 3], ['沙尘暴', 1], ['小雨', 1]],
+        [['晴', 6], ['大风', 2], ['沙尘暴', 2], ['多云', 1]],
+        [['晴', 5], ['多云', 3], ['大风', 2]]]
+    },
+    alpine: {
+      t: [[-14, -5], [-13, -3], [-8, 2], [-3, 7], [1, 12], [5, 17], [8, 20], [8, 20], [4, 14], [-2, 7], [-8, 0], [-12, -4]], hum: 68, high: true,
+      pool: [
+        [['小雪', 4], ['暴雪', 3], ['阴', 2], ['大风', 2], ['晴', 1]],
+        [['小雪', 3], ['阴', 3], ['多云', 3], ['晴', 2], ['大风', 1], ['薄雾', 1]],
+        [['晴', 4], ['多云', 4], ['雷阵雨', 2], ['薄雾', 2], ['小雨', 1]],
+        [['多云', 3], ['阴', 3], ['小雨', 2], ['薄雾', 2], ['大风', 1], ['小雪', 1]]]
+    }
+  };
+  const CLIMATE_OF = { R1: 'coast', R2: 'coast', R3: 'coast', R4: 'coast', R5: 'smog', R6: 'alpine', R7: 'valley', R8: 'steppe', R9: 'south' };
+  const CLIMATE_AREA = [['新科尔基斯', 'R1'], ['白鲸湾', 'R2'], ['格奥尔基', 'R3'], ['红锚', 'R4'], ['沃尔科夫', 'R5'], ['喀拉', 'R6'], ['灰河', 'R7'], ['萨尔马特', 'R8'], ['科尔基斯南岸', 'R9']];
+  const SUMMIT_DROP = 12;  
+   
+  function climateRegion(raw) {
+    const t = String(raw || '').trim(), m = t.match(/^R[1-9](?!\d)/i);
+    if (m) return m[0].toUpperCase();
+    const hit = CLIMATE_AREA.find(([name]) => t.includes(name));
+    return hit ? hit[1] : (NS.resolveRegionCode && NS.resolveRegionCode(t)) || '';
+  }
+  function climateAt(raw, month) {
+    const code = climateRegion(raw), c = CLIMATES[CLIMATE_OF[code] || 'coast'], i = ((Number(month) || 1) - 1 + 12) % 12;
+    return { code, lo: c.t[i][0], hi: c.t[i][1], hum: c.hum, high: !!c.high, pool: c.pool[Math.floor(((i + 1) % 12) / 3)] };
+  }
+  function climateText(raw, month) {
+    const c = climateAt(raw, month), list = c.pool.map(x => x[0]).join('、');
+    const temp = c.high
+      ? `山脚（海拔约 1000 米）${c.lo}～${c.hi}℃，3000 米雪线一带 ${c.lo - SUMMIT_DROP}～${c.hi - SUMMIT_DROP}℃，两者之间每高 1000 米低 6℃`
+      : `${c.lo}～${c.hi}℃，进山或上高处每高 1000 米低 6℃`;
+    return `${month} 月常年气温 ${temp}；这个季节常见${list}`;
+  }
+   
+  function readWeather(raw) {
+    const t = String(raw || '').trim(), m = t.match(/(?:[-−－]?\d+\s*[~～至到]\s*)?([-−－]|零下)?\s*(\d+(?:\.\d+)?)\s*(?:℃|°C?|度)/i);
+    const cond = (m ? t.replace(m[0], '') : t).replace(/(气温|温度)\s*[:：]?/g, '').replace(/^[\s，,、；;|｜·/]+|[\s，,、；;|｜·/]+$/g, '');
+    return { cond, temp: m ? Math.round((m[1] ? -1 : 1) * Number(m[2])) : null };
+  }
+   
+  function noteWeather(s, wrote, prev) {
+    if (!s || !s.World) return;
+    const now = Number(s.World.绝对时间 && s.World.绝对时间.累计分钟) || 0, cond = readWeather(s.World.天气).cond;
+    if (!cond) return;
+    const code = climateRegion(s.FieldState && s.FieldState.所在大区), ops = (s.RuntimeOps ||= {}), old = ops.天气记录;
+     
+    const from = !old && !wrote && prev && prev.World && readWeather(prev.World.天气).cond === cond ? climateRegion(prev.FieldState && prev.FieldState.所在大区) || code : code;
+    if (!old || old.天气 !== cond || now < old.起) ops.天气记录 = { 天气: cond, 起: now, 大区: from };
+    else if (wrote && old.大区 !== code) old.大区 = code;
+  }
+   
+  function weatherIsLocal(s) {
+    const r = s && s.RuntimeOps && s.RuntimeOps.天气记录;
+    return !(r && r.大区 && r.天气 === readWeather(s.World && s.World.天气).cond && r.大区 !== climateRegion(s.FieldState && s.FieldState.所在大区));
+  }
+  NS.climate = { region: climateRegion, at: climateAt, text: climateText, read: readWeather, note: noteWeather, isLocal: weatherIsLocal };
 
   function fnv1a(str) {
     let h = 2166136261 >>> 0;
@@ -3218,7 +3313,6 @@ __feDone["fe2049_ui.js"]=__feRun;
     }
 
     const dateKey = NS.getDateKey(s);
-    s.World.天气 = WEATHERS[fnv1a('WX|' + dateKey) % WEATHERS.length];
 
     if (!stateOverride && NS.saveState) {
       NS.saveState(s, `进入 ${dateKey}，今日内网简报与经济周期已更新。`);
@@ -3313,6 +3407,22 @@ __feDone["fe2049_ui.js"]=__feRun;
   }
 
   const COMMAND_RULE = '[战斗指令] 主角本轮有动作时，在 FieldState.战斗指令 按先后每项写一个对象。类别只能填：射击、换弹、投掷、近战、制服、机动、潜行、脱离、交涉、医疗、观察、侦察、检定，都不合适就填检定；名称随意写，只用来显示。目标用登记名，首次出现的对手同项附新敌人。武器槽、弹药、物品（投掷物或药品的编号或全名）、射击方式（精确/点射/连射/全自动/压制，玩家说了怎么打就照填）、部位（头/胸/腹/手/腿，玩家说了打哪儿才填，没说就不填）、能力、难度（低/中/高）、掩体、冒进、有利、不利按需填。交涉写 对方态度（愿意/犹豫/拒绝/敌视），工程医疗写 做砸后果（无/误事/毁坏/伤人）。双方枪口相对但还没人开火时，该项加 对峙:true。玩家要把人解决掉、不停火时，射击项加 打到底:true。否定、打算、举例、他人行为不提交。提交后不重复改弹匣、弹药和消耗品，没有动作填 []。同时在 FieldState.本回合耗时秒 填这一轮从头到尾实际经过的总秒数，谈判、破解、搜索这类事照常理估，别按开一枪的几秒算。';
+   
+  function weatherLine(s, brief) {
+    const C = NS.climate, T = s.World && s.World.绝对时间;
+    if (!C || !T || !Number(T.月)) return '';
+    const w = C.read(s.World.天气), rec = s.RuntimeOps && s.RuntimeOps.天气记录;
+    const now = Number(T.累计分钟) || 0, last = rec && rec.天气 === w.cond ? now - rec.起 : null;
+    const kept = last == null ? '' : last < 60 ? '，刚变成这样不到一小时' : last < 1440 ? `，已经持续约 ${Math.round(last / 60)} 小时` : `，已经持续约 ${Math.round(last / 1440)} 天`;
+    const cur = w.cond ? `${w.cond}${w.temp == null ? '' : `，${w.temp}℃`}` : '还没写';
+    if (brief) return w.cond ? `[天气] ${cur}。交火这点时间里天气和气温都不变。` : '';
+    const moved = w.cond && !C.isLocal(s);
+    return `[天气] ${moved ? `上一个地方是${cur}。主角已经换了大区，这一层按本地气候重新写天气和气温，跟路上看到的接得上` : `现在${cur}${kept}`}。本地 ${C.text(s.FieldState.所在大区, T.月)}。`
+      + `天气由你写进 World.天气，连当地此刻的室外气温一起，例如 _.set('World.天气', '小雪，-3℃');${w.cond && w.temp == null && !moved ? '现在还缺气温，这一层补上。' : ''}`
+      + '气温看主角所在的海拔和钟点：清晨最低，午后最高，入夜回落；雨雪天比晴天低几度，人在屋里也写室外的。'
+      + '天气要稳：同一种天气一般持续大半天，不到三小时不换，一小时里气温变化不超过两三度。要变也是一步步来，比如多云转阴、阴了再下雨、雨小了才停，不从晴天直接跳到暴雪。睡一觉或赶了半天路，可以顺着季节往下走一两步。'
+      + '正文和这里要一致：正文写了起雾、下雨、雪停、放晴，同一层就把这里改过来；玩家或剧情用别的办法改变了天气也照改。正文没写变天就沿用现在这条，不另编一个。';
+  }
   const DUTY_RULE = '[检定与交火职责] 只有三类行动要检定：一是跟在场敌人对抗，二是对方不情愿、要靠本事说动他的交涉，三是要用专业知识、做错了有后果的工程或医疗活。别的都不检定，也不输出 <FateCheck>：日常对话、赶路、照价购物、压弹、走动、开车骑车、亲热做爱、吃喝睡觉、约人同行、攀爬翻墙、搬运、观察、开门开锁、未开火前打鼠鼠停战暗号。上锁的容器直接输出带 lock 的 <LootBox/>，由卡片开锁。检定失败只表示那一件事没成，不许顺带写出摔倒、故障、受伤这类别的意外。要检定的，必须用上述唯一预摇骰点，配合对应的六维能力公开输出 <FateCheck>，严禁私改骰点，也不因玩家口头宣告必中秒杀或裸奔送死而放水。特殊技能与强化装具由你按语义决定是否发动，在 <UpdateVariable> 更新 Player.角色构建，不写进战斗指令。';
   const NO_ACTION_RULE = '[行动判定] 已经判断过玩家这句话：主角没有需要检定的动作，他做的事照常做成，不写失手、出丑、故障或做不到，不掷骰，不附 <FateCheck>，FieldState.战斗指令 不提交。只有敌人在这一轮先动手、主角不得不应对时，才用上面的骰点并提交战斗指令。';
   function diceLine(td) {
@@ -3572,6 +3682,7 @@ __feDone["fe2049_ui.js"]=__feRun;
     const orderHint = area ? '秩序区，按当地安检和现有警戒处理'
       : /^T(?:ier)?\s*3\b|无秩序|非秩序/i.test(tierStr) ? '失序高危区，风险以现场为准' : '区域管控未明确，按实际剧情确认秩序层级';
     const delivery = NS.canTerminalDeliver(s);
+    const wxLine = weatherLine(s, inMicroCombat);
     const mvuFreeLine = !inMicroCombat
       ? '[MVU松绑] Player.角色构建（特殊技能/强化装具的发动、状态、持续与冷却秒数、增改替换）全权交由 AI 与 MVU 自主维护，脚本不拦截、不代放、不自动扣冷却；当前非交火，亦可自由维护 Player.生命与防护.饱食度/口渴度（0..100）、Player.生命与防护.护甲 和 头盔 的 耐久、上限、已有枪械 dur/durMax、已有枪械 magCur/ammoId（0..magMax）、Career.编内档案.功绩、Social.势力声望（-100..100）及 Economy.委托板。'
       : '[MVU松绑] Player.角色构建（特殊技能/强化装具的发动、状态、持续与冷却秒数、增改替换）全权交由 AI 与 MVU 自主维护，脚本不拦截、不代放、不自动扣冷却；战斗引擎只结算弹道伤害、护甲、余弹与投掷/战地用药。';
@@ -3600,6 +3711,7 @@ __feDone["fe2049_ui.js"]=__feRun;
       `[买枪] ${NS.canBuyGun(s).ok ? '这里买得到枪' : '这里买不到枪'}。整枪只在安全区和秩序区卖，野外的商人、走私客、路人都不卖枪给主角，也别写他们拿枪出来推销；子弹、药品、杂货当面照常买卖。搜到、缴获、别人白送的枪不受影响。`,
       ...(inMicroCombat ? [] : [modLine(s)]),
       '[装备] 主角的枪、护具、背包由玩家自己决定带不带。钻管道、爬墙、泅水、过窄缝、进通风井，都照现在这身装备写过去，最多写挤一点、慢一点，不要求卸枪、脱甲、丢包，也不拿装备太大过不去来卡住。没有结算回执，不写枪掉了、丢了、进水打不响、零件坏了。只有明文规定要交枪的场所，门口的人可以开口要求寄存，交不交由玩家决定；寄存 这项只在玩家同意之后才写。',
+      ...(wxLine ? [wxLine] : []),
       `[秩序与声纹] ${F.秩序层级 || '未知'}（${orderHint}）；非侦察不得报精确米数与人数，仅以五感体现远近枪声口径、重轻脚步与周围动静`
     ];
     if (boardLine) lines.push(boardLine);
@@ -11357,17 +11469,20 @@ actions 每项的字段，用不上的省略：
       const sys = [
         '你是阿斯帕拉气象台的数值预报系统，根据上一次预报与经过的时间推进天气。',
         wbBlock || WORLD_BRIEF, WEIGHT_RULES,
-        '推进规则：天气要连续演变，不能无缘无故跳变；温度按昼夜曲线变化；如果上一次预报已经覆盖到现在，现在的天气应接近那次预报对应时段的值。只有当近期剧情里出现大规模爆炸、火灾等足以影响局地天气的事件时，才能出现烟尘、能见度下降。',
+        '推进规则：天气要连续演变，不能无缘无故跳变。同一种天气一般持续大半天，相邻两个时段只走一步，比如多云转阴、阴了再下雨、雨小了才停。温度按昼夜曲线变化，清晨最低，午后最高，一小时不超过两三度。如果上一次预报已经覆盖到现在，往后几天沿用那次预报，只做小幅修正。',
+        '气温以给出的常年范围为准，冷空气或热浪来了可以超出三五度，不能更多；山地要看主角所在的海拔。近期剧情写到的天气、降雨、起雾、放晴都算已经发生，预报从那里接着推。只有当近期剧情里出现大规模爆炸、火灾等足以影响局地天气的事件时，才能出现烟尘、能见度下降。',
         `天气现象只能从这些词里选：${WX_ALLOWED.join('、')}。`,
         STYLE_RULES,
         '输出结构：{"现在":{"天气":"","温度":0,"体感":0,"湿度":0,"风向":"如 西南风","风速":0,"能见度米":0},"逐时":[{"天气":"","温度":0}],"逐日":[{"天气":"","降水":0,"低":0,"高":0}]}'
       ].join('\n\n');
       const user = [
         `大区：${REGIONS[region] || region}；当前时间：${T.年}年${T.月}月${T.日}日 ${T.时}:${String(T.分).padStart(2, '0')}`,
+        NS.climate ? `当地${NS.climate.text(region, T.月)}。` : '',
+        s.World.天气 && (!NS.climate || NS.climate.isLocal(s)) ? `主角眼前的天气：${s.World.天气}。这是正文里已经写定的，“现在”照这个填，不要改；没写气温就按常年范围和钟点补一个。` : '',
         prev ? `上一次显示的预报（发布时累计分钟 ${prev.at}，当前累计分钟 ${T.累计分钟}）：${JSON.stringify(prev.brief)}` : '没有上一次预报，请按季节与该大区气候给出合理天气。',
         contextBlock(),
         '要求：逐时 6 项，从现在起每 3 小时一项（第一项就是现在）；逐日 4 项（今天、明天、后天、大后天），降水是概率百分比整数。'
-      ].join('\n\n');
+      ].filter(Boolean).join('\n\n');
       return NS.askModel(sys, user, {}).then(parseJson).then(d => {
         if (!stillCurrent(serial, chatKey, floorCount)) return null;
         const norm = w => (WX_ALLOWED.includes(w) ? w : WX_ALLOWED.find(x => String(w || '').includes(x)) || '多云');
@@ -16410,6 +16525,8 @@ function attachFloorBridge() {
   const cache = {};  
   const stripNode = n => String(n || '').replace(/^\s*[A-Z]{1,3}\d{1,3}\s*/, '').trim();
   const nodeCode = v => (String(v || '').trim().match(/^([A-Z]{1,3}\d{1,3})(?!\d)/) || [])[1] || '';
+   
+  const areaCode = v => (NS.climate && NS.climate.region(v)) || (NS.resolveRegionCode && NS.resolveRegionCode(v)) || String(v || '').trim();
   const normPlace = v => stripNode(v).replace(/[\s的，。、“”‘’"'()（）\[\]·•\-_—:：\/>|]/g, '');
   const likeness = (a, b) => {
     const cut = v => new Set(Array.from({ length: Math.max(0, v.length - 1) }, (_, i) => v.slice(i, i + 2))), x = cut(a), y = cut(b);
@@ -16421,7 +16538,7 @@ function attachFloorBridge() {
   function elsewhere(s, rec, name) {
     const F = (s && s.FieldState) || {}, node = F.所在节点, a = nodeCode(node), b = rec.code || '';
     if (a && b && a !== b) return true;
-    if (!(a && b) && rec.area && F.所在大区 && rec.area !== F.所在大区) return true;
+    if (!(a && b) && rec.area && F.所在大区 && areaCode(rec.area) !== areaCode(F.所在大区)) return true;
     const x = normPlace(node), y = normPlace(rec.loc);
     if (!x || !y || x === y) return false;
     const map = Object.values((s && s.World && s.World.地区搜索记忆) || {}).filter(v => v && Array.isArray(v.容器));
@@ -16482,7 +16599,7 @@ function attachFloorBridge() {
   function freshParams(s, spec) {
     const FS = s.FieldState || {};
     const type = normType(spec.type);
-    const region = REGION_RATES[FS.所在大区] ? FS.所在大区 : 'R3';
+    const area = areaCode(FS.所在大区), region = REGION_RATES[area] ? area : 'R3';
     const T = s.World && s.World.绝对时间;
     const nowMin = (T && Number.isFinite(+T.累计分钟)) ? +T.累计分钟 : 0;
     const nodeKey = String(FS.所在节点 || '').trim().split(/\s+/)[0] || '';
@@ -16497,7 +16614,7 @@ function attachFloorBridge() {
     const here = type === '尸体' ? {} : openedHere(s);
     const room = type === '尸体' || type === '武器箱' || here.thin ? '' : roomFor(s, [spec.title, spec.id]);
     const depleted = (worn || here.thin) && !room;
-    const hot = ((s.World && s.World.热点事件) || []).some(h => h && h.区域 === region && (!T || !h.过期累计分钟 || h.过期累计分钟 > T.累计分钟));
+    const hot = ((s.World && s.World.热点事件) || []).some(h => h && areaCode(h.区域) === region && (!T || !h.过期累计分钟 || h.过期累计分钟 > T.累计分钟));
     const p = {
       type, tier: normTier(spec.tier), cond: normCond(spec.state), region, nodeKey, depleted, worn,
       order: String(FS.秩序层级 || ''), hot: !!hot, title: String(spec.title || '').trim(),
@@ -16611,7 +16728,7 @@ function attachFloorBridge() {
    
   function roomFor(s, names) {
     const F = s.FieldState || {}, now = Number(s.World && s.World.绝对时间 && s.World.绝对时间.累计分钟) || 0, own = names.filter(Boolean).map(String);
-    const hit = Object.entries((s.RuntimeOps && s.RuntimeOps.钥匙房) || {}).filter(([, v]) => v && now >= v.last && now - v.last <= 240 && v.大区 === F.所在大区 &&
+    const hit = Object.entries((s.RuntimeOps && s.RuntimeOps.钥匙房) || {}).filter(([, v]) => v && now >= v.last && now - v.last <= 240 && areaCode(v.大区) === areaCode(F.所在大区) &&
       (!v.loc || (v.code && nodeCode(F.所在节点) ? v.code === nodeCode(F.所在节点) : nodeRelated(F.所在节点, v.loc))) &&
       !(v.外面 || []).some(n => own.includes(n))).sort((a, b) => b[1].last - a[1].last)[0];
     return hit ? hit[0] : '';
@@ -23504,15 +23621,6 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
   }
 
    
-  const CLIMATE = {
-    coast: { hi: 15, lo: 8, hum: 82, pool: [['浓雾', 4], ['薄雾', 3], ['多云', 3], ['阴', 3], ['小雨', 3], ['晴', 2], ['中雨', 1]] },
-    smog: { hi: 13, lo: 5, hum: 70, pool: [['霾', 4], ['阴', 3], ['多云', 3], ['小雨', 2], ['晴', 1]] },
-    alpine: { hi: 4, lo: -5, hum: 68, pool: [['小雪', 3], ['阴', 3], ['多云', 2], ['晴', 2], ['暴雪', 1], ['大风', 1]] },
-    valley: { hi: 14, lo: 6, hum: 74, pool: [['多云', 3], ['阴', 3], ['小雨', 3], ['薄雾', 2], ['晴', 2], ['雷阵雨', 1]] },
-    steppe: { hi: 23, lo: 9, hum: 34, pool: [['晴', 4], ['大风', 3], ['多云', 2], ['沙尘暴', 2]] }
-  };
-  const REGION_CLIMATE = { R1: 'coast', R2: 'coast', R3: 'coast', R4: 'coast', R9: 'coast', R5: 'smog', R6: 'alpine', R7: 'valley', R8: 'steppe' };
-  const MONTH_SHIFT = [-10, -9, -5, 0, 5, 9, 12, 12, 8, 3, -3, -8];
   const WX_KEYS = ['雷阵雨', '暴雨', '中雨', '小雨', '冻雨', '暴雪', '小雪', '沙尘暴', '浓雾', '大雾', '平流雾', '薄雾', '霾', '大风', '阴', '多云', '晴'];
   const WX_INFO = {
     晴: { icon: 'sun', vis: 20, rain: 0, wind: 3 }, 多云: { icon: 'partly', vis: 16, rain: 10, wind: 4 }, 阴: { icon: 'cloud', vis: 12, rain: 20, wind: 4 },
@@ -23551,29 +23659,37 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
     return `<svg viewBox="0 0 24 24" width="${s}" height="${s}" ${st}>${p}</svg>`;
   }
   NS.weatherReport = function weatherReport(state, region) {
-    const s = state || NS.getState(), T = s.World.绝对时间;
-    const reg = region || s.FieldState.所在大区;
-    const cl = CLIMATE[REGION_CLIMATE[reg] || 'coast'];
-    const shift = MONTH_SHIFT[(T.月 - 1 + 12) % 12];
+    const s = state || NS.getState(), T = s.World.绝对时间, C = NS.climate;
+    const reg = C.region(region || s.FieldState.所在大区) || 'R3';
+    const cl = C.at(reg, T.月), here = C.read(s.World.天气);
     const dayKey = d => `${T.年}-${T.月}-${T.日 + d}-${reg}`;
-    const isHere = reg === s.FieldState.所在大区;
-    const dayCond = d => (d === 0 && isHere ? wxNormalize(s.World.天气) : wxPick(cl.pool, wxHash('wx' + dayKey(d))));
-    const tempAt = (d, hour, cond) => {
+     
+    const isHere = !!here.cond && reg === C.region(s.FieldState.所在大区) && C.isLocal(s);
+    const dayCond = d => (d === 0 && isHere ? wxNormalize(here.cond) : wxPick(cl.pool, wxHash('wx' + dayKey(d))));
+    const curve = (d, hour, cond) => {
       const j = (wxHash('t' + dayKey(d)) % 5) - 2;
-      const hi = cl.hi + shift + j - (/雨|雪|雾|阴/.test(cond) ? 2 : 0), lo = cl.lo + shift + j;
+      let hi = cl.hi + j - (/雨|雪|雾|阴/.test(cond) ? 2 : 0), lo = cl.lo + j;
+      if (/雪/.test(cond)) { hi = Math.min(hi, 1); lo = Math.min(lo, hi - 3); }
       const k = (1 - Math.cos(((hour - 4 + 24) % 24) / 24 * 2 * Math.PI)) / 2;
-      return { t: Math.round(lo + (hi - lo) * k), hi, lo };
+      return { t: lo + (hi - lo) * k, hi, lo };
+    };
+     
+    const gap = isHere && here.temp != null ? here.temp - curve(0, T.时, dayCond(0)).t : 0;
+    const tempAt = (d, hour, cond) => {
+      const c = curve(d, hour, cond), off = gap * Math.max(0, 1 - Math.max(0, d * 24 + hour - T.时) / 48);
+      return { t: Math.round(c.t + off), hi: Math.round(c.hi + off), lo: Math.round(c.lo + off) };
     };
     const now = dayCond(0), info = WX_INFO[now] || WX_INFO.多云;
     const tNow = tempAt(0, T.时, now);
+    if (isHere && here.temp != null) tNow.t = here.temp;
     const windSp = Math.max(1, info.wind + (wxHash('w' + dayKey(0) + T.时) % 3) - 1);
     const hours = [];
     for (let i = 0; i < 6; i++) {
       const h = (T.时 + i * 3) % 24, d = Math.floor((T.时 + i * 3) / 24);
-      const c = i === 0 ? now : (wxHash('h' + dayKey(d) + h) % 3 === 0 ? wxPick(cl.pool, wxHash('hh' + dayKey(d) + h)) : dayCond(d));
-      hours.push({ label: i === 0 ? '现在' : `${h}时`, cond: c, t: tempAt(d, h, c).t });
+      const c = i === 0 ? now : dayCond(d);
+      hours.push({ label: i === 0 ? '现在' : `${h}时`, cond: c, t: i === 0 ? tNow.t : tempAt(d, h, c).t });
     }
-    const days = [0, 1, 2, 3].map(d => { const c = dayCond(d), tt = tempAt(d, 14, c); return { label: ['今天', '明天', '后天'][d] || `${T.日 + d}日`, cond: c, hi: tt.hi, lo: tt.lo, rain: Math.min(99, (WX_INFO[c] || {}).rain + (wxHash('r' + dayKey(d)) % 10)) }; });
+    const days = [0, 1, 2, 3].map(d => { const c = dayCond(d), tt = tempAt(d, 14, c); if (d === 0) { tt.hi = Math.max(tt.hi, tNow.t); tt.lo = Math.min(tt.lo, tNow.t); } return { label: ['今天', '明天', '后天'][d] || `${T.日 + d}日`, cond: c, hi: tt.hi, lo: tt.lo, rain: Math.min(99, (WX_INFO[c] || {}).rain + (wxHash('r' + dayKey(d)) % 10)) }; });
     return {
       region: reg, cond: now, icon: info.icon, temp: tNow.t, feels: Math.round(tNow.t - windSp * 0.4 - (cl.hum > 75 ? 1 : 0)),
       humidity: Math.min(99, cl.hum + (info.rain > 50 ? 12 : 0) + (wxHash('u' + dayKey(0)) % 7) - 3),
@@ -23584,25 +23700,29 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
   function refreshWeather() {
     const S = NS.getSettings ? NS.getSettings() : null;
     if (!S || !S.refresh.weather || !NS.apiAvailable || !NS.apiAvailable() || !NS.weatherAdvance || ui.wxLoading) return;
-    const s = NS.getState(), reg = s.FieldState.所在大区, T = s.World.绝对时间;
+    const s = NS.getState(), reg = NS.climate.region(s.FieldState.所在大区) || 'R3', T = s.World.绝对时间, wx = s.World.天气;
     const shown = NS.weatherReport(s, reg), prevApi = ui.wx[reg];
     const prev = { at: prevApi ? prevApi.at : T.累计分钟, brief: { 现在: shown.cond, 温度: shown.temp, 逐时: shown.hours.map(h => `${h.label} ${h.cond} ${h.t}°`), 逐日: shown.days.map(d => `${d.label} ${d.cond} ${d.lo}~${d.hi}°`) } };
     ui.wxLoading = true;
     NS.weatherAdvance(s, reg, prev).then(rep => {
       if (destroyed || !rep) return;
-      ui.wx[reg] = { at: T.累计分钟, h0: T.时, d0: T.日, rep };
-      const st = NS.getState();
-      if (st.FieldState.所在大区 === reg && st.World.天气 !== rep.now.cond) { st.World.天气 = rep.now.cond; NS.saveState(st); }
+       
+      ui.wx[reg] = { at: T.累计分钟, h0: T.时, d0: T.日, wx, rep };
     }).catch(() => {}).then(() => { ui.wxLoading = false; if (!destroyed && ui.tab === 'map') render(); });
   }
   function apiWeather(s, region) {
-    const e = ui.wx[region], T = s.World.绝对时间;
+    region = NS.climate.region(region) || 'R3';
+    const e = ui.wx[region], T = s.World.绝对时间, here = NS.climate.region(s.FieldState.所在大区) === region;
+     
+    if (e && here && NS.climate.read(e.wx).cond !== NS.climate.read(s.World.天气).cond) return null;
     if (!e || T.累计分钟 - e.at > 360 || T.累计分钟 < e.at) return null;
     const base = NS.weatherReport(s, region), r = e.rep, info = WX_INFO[r.now.cond] || WX_INFO.多云;
-    return Object.assign({}, base, {
-      cond: r.now.cond, icon: info.icon, temp: r.now.temp, feels: r.now.feels, humidity: r.now.humidity, wind: r.now.wind,
+    const own = here && NS.climate.isLocal(s) ? NS.climate.read(s.World.天气) : {};
+    const now = { cond: own.cond ? base.cond : r.now.cond, icon: own.cond ? base.icon : info.icon, temp: own.temp != null ? own.temp : r.now.temp };
+    return Object.assign({}, base, now, {
+      feels: r.now.feels + now.temp - r.now.temp, humidity: r.now.humidity, wind: r.now.wind,
       vis: r.now.visM >= 1000 ? `${+(r.now.visM / 1000).toFixed(1)} km` : `${r.now.visM} m`,
-      hours: r.hours.map((h, i) => { const hh = (e.h0 + i * 3) % 24; return { label: i === 0 && T.累计分钟 - e.at < 90 ? '现在' : `${hh}时`, cond: h.cond, t: h.t }; }),
+      hours: r.hours.map((h, i) => { const hh = (e.h0 + i * 3) % 24; return { label: i === 0 && T.累计分钟 - e.at < 90 ? '现在' : `${hh}时`, cond: i === 0 ? now.cond : h.cond, t: i === 0 ? now.temp : h.t }; }),
       days: r.days.map((d, i) => ({ label: ['今天', '明天', '后天'][i] || `${e.d0 + i}日`, cond: d.cond, hi: d.hi, lo: d.lo, rain: d.rain }))
     });
   }
@@ -25307,7 +25427,7 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
     if (!comp || typeof comp !== 'object') return '';
     const L = v => (Array.isArray(v) ? v : []);
     const type = String(comp.type || '').trim();
-    const curReg = s.FieldState && s.FieldState.所在大区;
+    const curReg = NS.climate.region(s.FieldState && s.FieldState.所在大区);
     const secHead = (fallbackTitle, sub) => {
       const ttl = comp.title || comp.heading || fallbackTitle;
       if (!ttl) return '';
@@ -29272,4 +29392,4 @@ window.addEventListener('load',function(){syncNow();schedule();},{once:true});
 
 }
 }
-export const bundle="fe2049_ui.js";export const bundleVer="df668f2356";
+export const bundle="fe2049_ui.js";export const bundleVer="4bd5e746b6";
