@@ -5860,7 +5860,7 @@ __feDone["fe2049_core.js"]=__feRun;
         const heal = def.cat === 'med_hp' ? Math.min(it.dur, def.healPerUse) : 0;
         if (!(heal > 0 && hp > 0 && hp < cap)) return {ok:false,msg:'目标无需治疗或药物不适用。'};
         cost = Math.min(cap - hp, heal);
-        a.hp = (hp + cost) + '/' + cap;
+        NS.combat.healActor(a,cost);
       }
       if (def.durMax) spend(s,it,cost);
       else NS.consumeItem(s,uid,1);
@@ -7782,93 +7782,142 @@ __feDone["fe2049_core.js"]=__feRun;
     nf.本回合耗时秒 = Number.isSafeInteger(Math.round(sec)) && sec >= 0 && Number.isFinite(new Date((minutesOf(prev.World.绝对时间)*60+sec)*1000).getTime()) ? Math.round(sec) : 0;
     if (moved(nf,pf) && same(nf.现场人员,pf.现场人员)) nf.现场人员 = {};
     if (!isObj(nf.现场人员)) nf.现场人员 = {};
-    const pe = isObj(pf.战斗信息) ? pf.战斗信息 : {}, ne = isObj(nf.战斗信息) ? nf.战斗信息 : {};
-    for (const [key,a] of Object.entries(nf.现场人员)) if (!safeKey(key)||!isObj(a)||a.离场) delete nf.现场人员[key];
-    for (const [key,a] of Object.entries(ne)) if (safeKey(key) && isObj(a) && NS.combat?.nonHostile?.(a)) {
-      nf.现场人员[key]={...a,name:key,阵营:a.阵营==='友方'||a.阵营==='友军'?'友方':'中立'};
-      delete ne[key];
-    }
-    const inactive = new Set('死亡 已死亡 阵亡 已阵亡 击毙 已击毙 倒地 重伤倒地 俘虏 被俘 投降 已投降 昏迷 晕倒 束缚 捆绑 失能 缴械 撤离 已撤离 逃离 已清除'.split(' '));
-    function copyEnemyProfile(entry,v) {
-      for (const k of ['掉落等级','敌阶','dropTier','武器','主武器','副武器','sidearm','势力','阵营']) {
-        if (text(v[k],96)) entry[k] = v[k].trim();
-      }
-      for (const k of ['属性','traits','职责','role','特征','标签','剧情物品','plot','别名']) {
-        if (Array.isArray(v[k])) entry[k] = v[k].filter(x=>text(x,96)).slice(0,24);
-        else if (text(v[k],256)) entry[k] = v[k];
-      }
-      for (const k of ['护甲等级','头盔等级']) {
-        if (v[k] != null && /^[0-6]$/.test(String(v[k]))) entry[k] = Number(v[k]);
-      }
-    }
-    const isInactiveEnemy = v => {
-      if (!isObj(v)) return false;
-      if (NS.downs?.kinds.includes(v.离场)) return true;
-      if (v.生命 && Number.isFinite(Number(v.生命.当前)) && Number(v.生命.当前) <= 0) return true;
-      if (v.类型 === '群体' && Number.isFinite(Number(v.人数)) && Number(v.人数) <= 0) return true;
-      const statuses = Array.isArray(v.状态) ? v.状态 : String(v.状态 || '').split(/[、，,|\s]+/);
-      return [v.警觉,...statuses].some(x=>inactive.has(String(x).trim()));
-    };
-    const downs = audit.downs = [], refused = audit.refused = [];
-    const wayOut = v => {
-      if (NS.downs?.kinds.includes(v.离场)) return v.离场;
-      const st = [v.警觉, ...(Array.isArray(v.状态) ? v.状态 : String(v.状态 || '').split(/[、，,|\s]+/))].map(x => String(x).trim());
-      return st.some(x => ['撤离', '已撤离', '逃离'].includes(x)) ? '逃走' : st.some(x => ['投降', '已投降', '俘虏', '被俘', '缴械'].includes(x)) ? '投降' : Number(v.生命?.当前) > 0 ? '失去战力' : '死亡';
-    };
-    const neCount = Object.keys(ne).length;
-    const combatEnded = nf.行踪状态 !== '交火中';
-    const out = {};
-    for (const [name, v] of Object.entries(pe)) {
-      const nv = ne[name];
-      if (nf.现场人员[name] && !nv) continue;
-      if (nv && isInactiveEnemy(nv)) { downs.push({ name, kind: wayOut({ ...nv, 生命: nv.生命 || v.生命 }), e: clone(v), n: v.类型 === '群体' ? Number(v.人数) || 1 : 1 }); continue; }
-      if (!(name in ne)) {
-         
-         
-        const allowDelete = !combat || combatEnded || neCount > 0 || isInactiveEnemy(v);
-        if (allowDelete) continue;
-        out[name] = clone(v);
+    const pe=individualRoster(pf.战斗信息), ne=individualRoster(nf.战斗信息,pe);
+    const downs=audit.downs=[],refused=audit.refused=[];
+    const out={}, priorById=new Map(Object.entries(pe).filter(([,a])=>a.id).map(([name,a])=>[a.id,name]));
+    const locals=individualPeople(nf.现场人员,pf.现场人员,false);
+    const represented=new Set(), recent=NS.downs?.recent(prev)||[];
+
+    for(const [name,v] of Object.entries(ne)){
+      const oldName=priorById.get(v.id)||name, before=pe[oldName];
+      if(before)represented.add(oldName);
+      const history=recent.findLast(x=>!x.nonEnemy&&x.kind!=='逃走'&&((v.id&&(x.actorId===v.id||x.snap?.id===v.id))||(!before&&x.name===oldName)));
+      const priorLoss=departure(before);
+      const loss=departure(v);
+      if(loss){
+        if(!priorLoss&&!history)downs.push({name,kind:loss,e:clone(v),n:1});
         continue;
       }
-      out[name] = clone(v);
-      if (nv) {
-        const additions = {};
-        copyEnemyProfile(additions,nv);
-        for (const [k,value] of Object.entries(additions)) if (out[name][k] == null) out[name][k] = value;
-         
-        if (['未察觉', '警觉', '交火'].includes(nv.警觉)) out[name].警觉 = nv.警觉;
-        if (['方位', '动静', '起疑'].includes(nv.知情)) out[name].知情 = nv.知情;
-        if (out[name].警觉 !== '警觉') delete out[name].知情;
-        if (Number.isFinite(nv.距离米) && nv.距离米 >= 0) out[name].距离米 = nv.距离米;
-        if (typeof nv.掩体 === 'boolean') out[name].掩体 = nv.掩体;
-        if (text(nv.位置, 32)) out[name].位置 = nv.位置.trim();
-         
-        const heads = Number(nv.人数), had = Number(v.人数);
-        if (v.类型 === '群体' && Number.isInteger(heads) && heads > 0 && heads < had) {
-          out[name].人数 = heads; downs.push({ name, kind: '失去战力', e: clone(v), n: had - heads, part: true });
-          if (out[name].生命 && Number(v.单体生命) > 0) out[name].生命.当前 = Math.min(Number(v.生命?.当前) || 0, heads * v.单体生命);
-        }
-        const hp = Number(nv.生命?.当前);
-        if (nv.生命 && Number.isFinite(hp) && hp > 0 && out[name].生命 && hp < Number(v.生命?.当前)) out[name].生命.当前 = Math.min(out[name].生命.当前, Math.round(hp));
+      if(v.新个体!==true && (priorLoss||history) &&
+          (v.已获救!==true||priorLoss==='死亡'||history?.kind==='死亡')){
+        refused.push(name); continue;
+      }
+      if(v.新个体===true&&v.id&&(v.id===history?.snap?.id||v.id===before?.id))v.id+='@'+audit.id;
+      delete v.新个体;
+      if(!history)delete v.已获救;
+      if(v.警觉!=='警觉')delete v.知情;
+      if(NS.combat?.nonHostile?.(v)){
+        locals[name]=asPerson(name,{...v,阵营:['友方','友军'].includes(v.阵营)?'友方':'中立'},null,false);
+        continue;
+      }
+      if(locals[name]&&samePerson(locals[name],v,name)){
+        if(before&&same(v,before)||!same(nf.现场人员?.[name],pf.现场人员?.[name]))continue;
+        delete locals[name];
+      }
+      out[name]=v;
+    }
+    for(const [name,v] of Object.entries(pe)){
+      if(represented.has(name)||locals[name]||departure(v))continue;
+      const group=v.编队&&nf.战斗信息?.[v.编队];
+      if(group&&Number.isInteger(group.人数)&&group.人数>=0)downs.push({name,kind:'失去战力',e:clone(v),n:1});
+    }
+    nf.现场人员=locals;
+    nf.战斗信息=out;
+    return pe;
+  }
+
+  function departure(v){
+    if(!isObj(v))return null;
+    if(NS.downs?.kinds.includes(v.离场))return v.离场;
+    const st=[v.警觉,v.status,v.离场,...(Array.isArray(v.状态)?v.状态:String(v.状态||'').split(/[、，,|\s]+/))];
+    if(st.some(x=>['死亡','已死亡','阵亡','已阵亡','击毙','已击毙'].includes(x)))return '死亡';
+    if(st.some(x=>['撤离','已撤离','逃离','逃走','已清除'].includes(x)))return '逃走';
+    if(st.some(x=>['投降','已投降','俘虏','被俘','缴械'].includes(x)))return '投降';
+    if(st.some(x=>['倒地','重伤倒地','昏迷','晕倒','束缚','捆绑','失能','失去战力'].includes(x)))return '失去战力';
+    const hp=v.生命?.当前??(typeof v.生命==='number'?v.生命:null);
+    return hp!=null&&Number(hp)<=0?'死亡':null;
+  }
+  function individualRoster(reg,prior={}){
+    const rows={};
+    for(const [name,v] of Object.entries(isObj(reg)?reg:{})){
+      if(!safeKey(name)||!isObj(v))continue;
+      const old=v.新个体===true?null:(v.id&&Object.values(prior).find(a=>a.id===v.id))||prior[name];
+      const entry=old?{...clone(old),...clone(v)}:clone(v);
+      if(old&&isObj(v.生命))entry.生命={...old.生命,...v.生命};
+      if(old?.id&&!v.id)entry.id=old.id;
+      for(const [cn,key] of [['弹匣余弹','magCur'],['弹匣容量','magMax'],['备弹','reserve']]){
+        if(v[cn]!=null&&v[cn]!==old?.[cn]&&v[key]===old?.[key])entry[key]=v[cn];
+      }
+      rows[name]=entry;
+    }
+    const units=NS.combat?.expandRoster?.(rows)||rows;
+    return Object.fromEntries(Object.entries(units).filter(([k,v])=>safeKey(k)&&isObj(v)));
+  }
+  function asPerson(name,raw,prior,team){
+    const a={...clone(prior||{}),...clone(raw),name};
+    a.id=String(a.id||((team?'ALLY:':'NPC:')+name));
+    if(prior?.status==='阵亡'&&raw.新个体!==true)return clone(prior);
+    if(raw.新个体===true&&prior?.id===a.id)a.id+='@new';
+    if(raw.武器&&raw.武器!==prior?.武器&&raw.weapon===prior?.weapon)a.weapon=raw.武器;
+    if(raw.生命?.当前!=null&&raw.hp==null)a.hp=raw.生命.当前+'/'+(raw.生命.最大||100);
+    if(departure(a)==='死亡')a.status='阵亡';
+    if(a.status==='阵亡')a.hp='0/'+(String(a.hp||'').split('/')[1]||100);
+    a.status ||= team?'同行':'在场';
+    if(!team)a.阵营||='中立';
+    delete a.新个体;delete a.已获救;
+    return a;
+  }
+  function individualPeople(input,old,team){
+    const previous=Object.values(old||{}),out={},ids=new Set();
+    for(const [key,raw] of Object.entries(input||{})){
+      if(!isObj(raw)||raw.离场)continue;
+      const name=raw.name||raw.姓名||raw.名称||(team?'':key);
+      if(!safeKey(name))continue;
+      const group=raw.类型==='群体'||raw.类型==='编队'||Array.isArray(raw.成员)||Array.isArray(raw.射手)||Number(raw.人数)>1;
+      const members=Array.isArray(raw.成员)?raw.成员:null;
+      const count=group?(members?.length??Math.min(1024,Math.max(0,Math.floor(Number(raw.人数??raw.射手?.length??1))))):1;
+      for(let i=0;i<count;i++){
+        const {成员,射手,人数,id,姓名,name:personName,名称,...base}=raw;
+        const person=members?.[i];
+        const v=group?{...base,...射手?.[i],...(typeof person==='string'?{姓名:person}:person),类型:'单体',编队:raw.编队||name}:raw;
+        const original=group?v.name||v.姓名||v.名称||name+'·'+(i+1):name;
+        if(!safeKey(original))continue;
+        let label=original;
+        for(let j=2;Object.hasOwn(out,label)&&out[label].id!==v.id;j++)label=original+'·'+j;
+        if(team&&(v.id==='EX12'||label==='火花'))continue;
+        const prior=v.id?previous.find(a=>a&&String(a.id)===String(v.id)):previous.find(a=>a&&(a.name||a.姓名)===label)||(!team&&old?.[label]);
+        const a=asPerson(label,v,prior,team);
+        if(ids.has(a.id))continue;
+        ids.add(a.id);out[label]=a;
       }
     }
-    for (const [name, v] of Object.entries(ne)) {
-      if (name in pe || !safeKey(name) || !isObj(v) || isInactiveEnemy(v)) continue;
-      if (NS.downs?.find(prev,name) && v.新个体 !== true && v.已获救 !== true) { refused.push(name); continue; }
-      const entry = {};
-      for (const k of ['类型', '定位', '警觉', '位置', '来路','目标','阵营','武器']) if (text(v[k], 64)) entry[k] = v[k];
-      for (const k of ['magCur','magMax','reserve','弹匣余弹','弹匣容量','备弹']) if (Number.isInteger(v[k]) && v[k]>=0) entry[k]=v[k];
-      if (entry.警觉 === '警觉' && ['方位', '动静', '起疑'].includes(v.知情)) entry.知情 = v.知情;
-      if (typeof v.掩体 === 'boolean') entry.掩体 = v.掩体;
-      if (Number.isInteger(v.人数) && v.人数 > 0) entry.人数 = v.人数;
-      if (Number.isFinite(v.距离米) && v.距离米 >= 0) entry.距离米 = v.距离米;
-      copyEnemyProfile(entry,v);
-      entry.类型 ||= entry.人数 > 1 ? '群体' : '单体';
-      entry.定位 ||= '杂兵';
-      out[name] = entry;
+    return out;
+  }
+  function samePerson(a,b,name){
+    if(a.id&&b.id){
+      if(String(a.id)===String(b.id))return true;
+      const generated=id=>['NPC:'+name,'ALLY:'+name,'敌:'+name].includes(id);
+      if(!generated(a.id)&&!generated(b.id))return false;
     }
-    if (!same(out, ne) && Object.keys(ne).some(k => k in pe && !isInactiveEnemy(ne[k]) && !same(ne[k], pe[k]))) audit.blocked.push('FieldState.战斗信息');
-    nf.战斗信息 = out;
+    return (a.name||a.姓名)===name;
+  }
+  function settlePeople(s,prev){
+    if(!isObj(s.Squad)||!Array.isArray(s.Squad.成员)){
+      s.Squad=clone(isObj(prev?.Squad)?prev.Squad:{成员:[]});
+      if(!Array.isArray(s.Squad.成员))s.Squad.成员=[];
+    }
+    s.Squad.成员=Object.values(individualPeople(s.Squad.成员,prev?.Squad?.成员,true));
+    const present=s.Squad.成员.filter(a=>['同行','倒地','阵亡'].includes(a.status));
+    for(const [key,v] of Object.entries(s.FieldState.现场人员||{})){
+      if(present.some(a=>samePerson(a,v,key)))delete s.FieldState.现场人员[key];
+      else if(present.some(a=>a.name===key)){
+        let name=key;
+        for(let j=2;Object.hasOwn(s.FieldState.现场人员,name)||present.some(a=>a.name===name);j++)name=key+'·'+j;
+        delete s.FieldState.现场人员[key];
+        s.FieldState.现场人员[name]={...v,name,姓名:v.姓名||key};
+      }
+    }
+    NS.combat?.actors?.(s);
   }
 
   function clearBlocked(audit, key) {
@@ -9426,11 +9475,10 @@ __feDone["fe2049_core.js"]=__feRun;
     if (text(next.World?.天气, 32) === false && next.World) next.World.天气 = prev.World?.天气 ?? '';
     settleClock(next, prev, audit);
     const writes = explicitPaths.get(variables) || new Set();
-    settleField(next, prev, combat, audit, writes);
+    const foeState=settleField(next, prev, combat, audit, writes);
     if (NS.climate && next.World) NS.climate.note(next, writes.has('World.天气'), prev);
     if (next.FieldState.行踪状态==='交火中' && !Object.values(next.FieldState.战斗信息||{}).some(e=>e&&e.警觉!=='未察觉'&&!(e.警觉==='警觉'&&e.知情==='起疑')&&e.人数!==0&&(e.生命?.当前??1)>0))next.FieldState.行踪状态=Object.keys(next.FieldState.战斗信息||{}).length?'隐蔽渗透':'安全日常';
-    if (!Array.isArray(next.Squad?.成员)) next.Squad=clone(prev.Squad);
-    else next.Squad.成员=next.Squad.成员.filter(m=>isObj(m)&&(m.name||m.姓名)&&!/火花/.test(m.name||m.姓名));
+    settlePeople(next,prev);
      
      
     const CARRY_CONTAINERS = ['战术胸挂', '腰封腿包', '战术背包'];
@@ -9693,9 +9741,9 @@ __feDone["fe2049_core.js"]=__feRun;
         }
       }
     }
-    turnInfo.set(variables, { vitals: vitalsOf(prev), prevMin: Number(prev.World?.绝对时间?.累计分钟) || 0, id, order, origin: clone(prev.FieldState), pc: resolvedPc, lost: audit.lostWeapons, downs: audit.downs, refused: audit.refused,
+    turnInfo.set(variables, { vitals: vitalsOf(prev), prevMin: Number(prev.World?.绝对时间?.累计分钟) || 0, id, order, origin: clone(prev.FieldState), pc: resolvedPc, lost: audit.lostWeapons, downs: audit.downs, refused: audit.refused, rosterChanged:!same(next.FieldState.战斗信息,foeState),
       tell: audit.tell.concat((writes.dropped || []).slice(0, 4).map(x => '这条写法读不出来，没有生效：' + clip(x, 120))),
-      base: { foes: Object.keys(prev.FieldState?.战斗信息 || {}), life: clone(prev.Player.生命与防护), items: clone(prev.Inventory.Items || []), guns: clone(prev.Inventory.Weapons || []), marks: (prev.Player.身体状况 || []).map(statusKey) } });
+      base: { foes: Object.keys(foeState), foeState, people: clone([...(prev.Squad?.成员||[]),...Object.values(prev.FieldState?.现场人员||{})]), life: clone(prev.Player.生命与防护), items: clone(prev.Inventory.Items || []), guns: clone(prev.Inventory.Weapons || []), marks: (prev.Player.身体状况 || []).map(statusKey) } });
      
     const cashGap=Number.isSafeInteger(prevCash)&&Number.isFinite(wantCash)?Math.round(wantCash-prevCash):0;
     const paidByList=(next.FieldState.办理事项||[]).some(q=>q?.操作&&!NO_CASH_OPS.has(q.操作)&&!(q.操作==='接单'&&!toInt(q.定金))&&!(['退租','退房'].includes(q.操作)&&!toInt(q.金额)));
@@ -9745,12 +9793,23 @@ __feDone["fe2049_core.js"]=__feRun;
     });
   }
   function applyCombat(s, pc, info) {
+    s.FieldState.现场人员=individualPeople(s.FieldState.现场人员,null,false);
+    settlePeople(s);
     if (pc.actorState?.length) {
       const present = [...(s.Squad?.成员||[]),...Object.values(s.FieldState.现场人员 || {})];
       for (const src of pc.actorState) {
-        const dst = present.find(a=>a && (a.id ? a.id===src.id : (a.name||a.姓名)===src.name)) || s.FieldState.现场人员?.[src.name];
-        if (!dst) continue;
-        for (const k of ['id','name','hp','status','weapon','magCur','magMax','reserve','armor','armorMax','order','lastAction','掩体','aidKits','弹匣余弹','备弹']) if (src[k]!=null) dst[k]=src[k];
+        const match=a=>a&&(a.id&&src.id?a.id===src.id:(a.name||a.姓名)===src.name);
+        const dst=present.find(match), old=info?.base?.people?.find(match);
+        if (!dst||dst.status==='阵亡') continue;
+        for (const k of ['hp','status','weapon','magCur','magMax','reserve','armor','armorMax','护甲耐久','头盔耐久','order','lastAction','掩体','aidKits','弹匣余弹','备弹','部位健康','伤情','背包','ammoId','编队','目标','位置']){
+          if(src[k]==null||old&&same(old[k],src[k])&&!same(old[k],dst[k]))continue;
+          dst[k]=clone(src[k]);
+        }
+        if(dst.status==='阵亡')dst.hp='0/'+(String(dst.hp).split('/')[1]||100);
+        if(dst.生命&&typeof dst.hp==='string'){
+          const [cur,cap]=dst.hp.split('/').map(Number);
+          dst.生命={当前:cur,最大:cap||100};
+        }
         if (src.downRounds==null) delete dst.downRounds; else dst.downRounds=src.downRounds;
       }
     }
@@ -9775,28 +9834,43 @@ __feDone["fe2049_core.js"]=__feRun;
       });
     }
     if (Array.isArray(pc.items)) s.Inventory.Items = mergeItems(info?.base?.items, s.Inventory.Items, pc.items);
-    if (pc.endedCombat) {
-       
-      const fresh = Object.entries(s.FieldState.战斗信息 || {}).filter(([k, e]) => isObj(e) && !(info?.base?.foes || []).includes(k) && !(pc.killedEnemies || []).includes(k) && !(k in (pc.combatInfo || {})));
-      s.FieldState.战斗信息 = Object.fromEntries(fresh);
-    } else {
-      const aiEnemies = (s.FieldState && s.FieldState.战斗信息 && typeof s.FieldState.战斗信息 === 'object') ? clone(s.FieldState.战斗信息) : {};
-      const killed = new Set(Array.isArray(pc.killedEnemies) ? pc.killedEnemies : []);
-      killed.forEach(k => { delete aiEnemies[k]; });
-      const committedEnemies = (pc.combatInfo && typeof pc.combatInfo === 'object') ? clone(pc.combatInfo) : {};
-       
-      for (const d of info?.downs || []) if (!d.part) { delete committedEnemies[d.name]; delete aiEnemies[d.name]; }
-      for (const [k, e] of Object.entries(committedEnemies)) {
-        const now = aiEnemies[k];
-        if (!isObj(now)) continue;
-        if (now.位置) e.位置 = now.位置;
-        if (s.FieldState.现场人员?.[k]) { delete committedEnemies[k]; continue; }
-        if (e.生命 && Number(now.生命?.当前) > 0 && now.生命.当前 < e.生命.当前) e.生命.当前 = now.生命.当前;
-        if (e.类型 === '群体' && Number(now.人数) > 0 && now.人数 < e.人数) e.人数 = now.人数;
-      }
-      s.FieldState.战斗信息 = Object.assign(aiEnemies, committedEnemies);
-      if (!Object.keys(s.FieldState.战斗信息).length && pc.forcedTrackingState === '交火中') pc = { ...pc, forcedTrackingState: null };
+    const ai=individualRoster(s.FieldState.战斗信息), staged=individualRoster(pc.combatInfo);
+    const losses=[...(pc.downs||[]),...(info?.downs||[])].filter(d=>!d.nonEnemy);
+    const gone=new Set([...(pc.killedEnemies||[]),...losses.map(d=>d.name)]);
+    const goneIds=new Set(losses.map(d=>d.e?.id||d.snap?.id).filter(Boolean));
+    const baseline=info?.base?.foeState||{};
+    const oldNames=new Set(info?.base?.foes||[]);
+    const oldIds=new Set(Object.values(baseline).map(a=>a.id).filter(Boolean));
+    const people=[...s.Squad.成员.filter(a=>['同行','倒地','阵亡'].includes(a.status)),...Object.values(s.FieldState.现场人员)];
+    const missing=(name,e)=>gone.has(name)||goneIds.has(e.id)||departure(e)||people.some(a=>samePerson(a,e,name));
+    const final={};
+    for(const [name,e] of Object.entries(ai)){
+      if(missing(name,e))continue;
+      if(pc.endedCombat&&(oldNames.has(name)||oldIds.has(e.id)||Object.hasOwn(staged,name)))continue;
+      final[name]=e;
     }
+    if(!pc.endedCombat)for(const [name,roll] of Object.entries(staged)){
+      if(missing(name,roll))continue;
+      const key=Object.keys(final).find(k=>final[k].id&&final[k].id===roll.id)||name;
+      const story=final[key],before=baseline[name];
+       
+      if(!story&&before&&info?.rosterChanged)continue;
+      const e={...roll};
+      if(story){
+        for(const k of ['编队','位置','距离米','掩体','警觉','知情','目标','阵营','势力','来路','状态','背包','伤情','部位健康','武器','magCur','magMax','reserve','护甲耐久','头盔耐久','怎么发现的']){
+          if(story[k]==null||same(story[k],before?.[k]))continue;
+          if(['位置','编队','距离米','目标','来路','阵营','势力','警觉','知情','怎么发现的'].includes(k)||same(roll[k],before?.[k]))e[k]=clone(story[k]);
+        }
+        if(e.生命&&story.生命?.当前>0){
+          if(before&&same(roll.生命,before.生命))e.生命=clone(story.生命);
+          else e.生命.当前=Math.min(e.生命.当前,story.生命.当前);
+        }
+      }
+      if(e.警觉!=='警觉')delete e.知情;
+      final[key]=e;
+    }
+    s.FieldState.战斗信息=final;
+    if (!Object.keys(final).length && pc.forcedTrackingState === '交火中') pc = { ...pc, forcedTrackingState: null };
     if (pc.combatProgress) s.FieldState.战斗进度 = clone(pc.combatProgress);
     if (typeof pc.combatTotalSec === 'number') s.FieldState.战斗累计秒 = pc.combatTotalSec;
     if (['阵亡', '重伤倒地', '脱离交火', '交火中'].includes(pc.forcedTrackingState)) {
@@ -9885,8 +9959,12 @@ __feDone["fe2049_core.js"]=__feRun;
     if (NS.downs) {
       const byGun = pc?.downs || [];
       if (NS.downs.add(s, byGun)) dirty = true;
+      if(info?.base?.people && NS.downs.lostPeople){
+        const present=[...(s.Squad?.成员||[]),...Object.values(s.FieldState?.现场人员||{})];
+        if(NS.downs.add(s,NS.downs.lostPeople(s,present,info.base.people)))dirty=true;
+      }
       for (const d of info?.downs || []) {
-        const n = d.n - byGun.filter(x => x.name === d.name).length;
+        const n = d.n - byGun.filter(x => !x.nonEnemy && (d.e?.id&&x.actorId?d.e.id===x.actorId:x.name===d.name)).length;
         if (n > 0 && NS.downs.add(s, NS.downs.make(s, d.name, d.kind, d.e, n, `${info.id}|文`))) dirty = true;
       }
       if (latest && info?.tell?.length) NS.rx?.note?.('变量', `上一层有几处没写进去：${[...new Set(info.tell)].slice(0, 5).join('；')}。`, s);
@@ -10467,4 +10545,4 @@ __feDone["fe2049_core.js"]=__feRun;
 
 }
 }
-export const bundle="fe2049_core.js";export const bundleVer="62b9b02884";
+export const bundle="fe2049_core.js";export const bundleVer="97784f0863";
