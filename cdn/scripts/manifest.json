@@ -1,38 +1,24 @@
 {
   "name": "断弦海峡",
-  "version": "1.6.4",
+  "version": "1.6.5",
   "epoch": 2,
-  "builtAt": "2026-12-31T11:59:57.479Z",
+  "builtAt": "2027-01-02T10:28:52.124Z",
   "repo": "AsakuraLime/1",
-  "ref": "3cb6a3e38ba18efc31583435a2a4df450e5f9998",
+  "ref": "9d3737722964d8a5d3ca7dea9a0bae1bb93d9d31",
   "path": "cdn/scripts",
   "notes": [
-    "钻管道、爬墙、泅水不再要求卸枪脱甲，剧情也不会凭空让枪丢失、进水或损坏；要寄存武器的场所先问过你再收",
-    "整枪只在安全区和秩序区买得到，野外商人不再卖枪；子弹、药品、杂货照常当面买卖，搜到和缴获的枪不受影响",
-    "在安全区和秩序区打开终端就能按市场价买配件改枪，不用专门跑工坊",
-    "枪匠铺和特勤处军械台改枪有当天折扣，每个游戏日变一次，与原有折扣合计最多 35%",
-    "打折买来的配件再转手，会先扣回当初省下的钱",
-    "开枪说了打哪儿就按哪儿算；没说时，大成功第一发打头，后面几发也不会落到手脚",
-    "穿甲弹打护甲比同级别的弹更强，9×39 最明显；打没甲的地方伤害不变",
-    "修复偷袭第一枪就被立刻发现并还击：没看见你的敌人得自己找，面对面举枪僵持时除外",
-    "修复剧情里花钱修护甲、头盔、枪，钱扣了耐久却不变；现在正文修了多少就算多少，交火中除外",
-    "急救包、甲修包、口粮这类能用好几次的，正文现在看得到还剩多少，剧情里用掉多少就扣多少",
-    "现在只有子弹能堆叠：金弹及以下 60 发一组，红弹 20 发一组；别的东西一件占一处，旧存档里叠着的会自动拆开，空格不够就先留在原处",
-    "任务奖励的子弹至少给两组，品质和数量随风险往上走；红弹只有高危任务和收金货的大单才给，一单一组",
-    "翻容器时，子弹只在名字里带“弹药箱”的箱子里出，敌人身上的照旧；甲修和头修的出货概率约减半",
-    "天气和气温跟着正文走，各大区按自己的季节来：喀拉山脉比海边冷得多，越往高处越冷；天气不会说变就变，终端预报也跟正文对得上",
-    "修复换过地点后，搜刮一律按老城区爆率出货；现在按所在大区算，灰河、白鲸湾、喀拉山脉等地的金色和红色物资会多起来",
-    "背包和仓库里的枪按实际装的配件显示，和改枪台一致；改枪台单独列出手上的配件，装不上的写明原因",
-    "剧情里得到的镜子、消音器、弹匣等能进改枪台用，正文写装上就会装上；旧存档里认不出的配件会慢慢认回来"
+    "队友和现场人员分别行动，按各自的弹药、护甲和伤情判定。小队页显示战况，急救液可选择倒地队友。",
+    "水星和灰港按实际货源回收，黑市限量，拆卖弹药不再重复凑整。修复待领物资折价和委托预付。",
+    "工坊维修按商定的服务收款。外派需要在岗干员，欠薪结转。修复搜尸卡误删存活敌人的问题。"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@3cb6a3e38ba18efc31583435a2a4df450e5f9998/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@3cb6a3e38ba18efc31583435a2a4df450e5f9998/cdn/scripts/",
-    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@3cb6a3e38ba18efc31583435a2a4df450e5f9998/cdn/scripts/",
-    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@3cb6a3e38ba18efc31583435a2a4df450e5f9998/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@3cb6a3e38ba18efc31583435a2a4df450e5f9998/cdn/scripts/",
-    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/3cb6a3e38ba18efc31583435a2a4df450e5f9998/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@3cb6a3e38ba18efc31583435a2a4df450e5f9998/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@9d3737722964d8a5d3ca7dea9a0bae1bb93d9d31/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@9d3737722964d8a5d3ca7dea9a0bae1bb93d9d31/cdn/scripts/",
+    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@9d3737722964d8a5d3ca7dea9a0bae1bb93d9d31/cdn/scripts/",
+    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@9d3737722964d8a5d3ca7dea9a0bae1bb93d9d31/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@9d3737722964d8a5d3ca7dea9a0bae1bb93d9d31/cdn/scripts/",
+    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/9d3737722964d8a5d3ca7dea9a0bae1bb93d9d31/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@9d3737722964d8a5d3ca7dea9a0bae1bb93d9d31/cdn/scripts/"
   ],
   "bundles": [
     {
@@ -42,9 +28,9 @@
         "01_game.js",
         "mvu_turn.js"
       ],
-      "bytes": 841343,
-      "sha256": "9b908d797900fb5fdabb667e3a346b1ad6f530628e1ae3add1dad8aad7e96621",
-      "ver": "44f8c8628a"
+      "bytes": 849162,
+      "sha256": "862b4f061f96c76cb0ebe10bdbd2d96728efcb11c38c78900d8a00169b9405b7",
+      "ver": "62b9b02884"
     },
     {
       "name": "fe2049_armory.js",
@@ -69,19 +55,19 @@
         "12_floor_mount_and_stream.js",
         "05_floating_terminal_widget.js"
       ],
-      "bytes": 2455086,
-      "sha256": "759905e5993952e239494ce34a789ccd2fc9adc7210add6769b9322702993e48",
-      "ver": "bd0c20a919"
+      "bytes": 2479593,
+      "sha256": "9ddd25b17eaf41e7e3fae67573c0c848ff627a2667c166a196201912ea23a981",
+      "ver": "419dfc8456"
     }
   ],
   "worldbook": {
     "name": "断弦海峡 全境世界书",
-    "version": "1.6.4",
+    "version": "1.6.5",
     "epoch": 2,
     "path": "cdn/worldbook/fe2049_worldbook.json",
     "entriesCount": 981,
-    "bytes": 3379228,
-    "sha256": "0ccb2d29c1680fbd326fdb935f7d8567538e4899e5d441e666ef006ecccdef3f",
-    "ver": "7d4744b0c6"
+    "bytes": 3380429,
+    "sha256": "8cea41a9959cc91d4e036fb36d44ad56d0bc7acbfa3d09bda5f74da834439e98",
+    "ver": "31300d6b9a"
   }
 }
