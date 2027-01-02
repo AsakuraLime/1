@@ -1,24 +1,23 @@
 {
   "name": "断弦海峡",
-  "version": "1.6.5",
+  "version": "1.6.6",
   "epoch": 2,
-  "builtAt": "2027-01-02T10:28:52.124Z",
+  "builtAt": "2027-01-02T10:45:07.445Z",
   "repo": "AsakuraLime/1",
-  "ref": "9d3737722964d8a5d3ca7dea9a0bae1bb93d9d31",
+  "ref": "52f8dfde6b02ed3e3dd07de6cdd776dd3ec2e27b",
   "path": "cdn/scripts",
   "notes": [
-    "队友和现场人员分别行动，按各自的弹药、护甲和伤情判定。小队页显示战况，急救液可选择倒地队友。",
-    "水星和灰港按实际货源回收，黑市限量，拆卖弹药不再重复凑整。修复待领物资折价和委托预付。",
-    "工坊维修按商定的服务收款。外派需要在岗干员，欠薪结转。修复搜尸卡误删存活敌人的问题。"
+    "编队按人登记，分别结算行动、弹药、生命、部位伤情和装备。",
+    "按个人登记名搜取遗物，小队面板显示队员伤情，兼容旧编队存档。"
   ],
   "mirrors": [
-    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@9d3737722964d8a5d3ca7dea9a0bae1bb93d9d31/cdn/scripts/",
-    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@9d3737722964d8a5d3ca7dea9a0bae1bb93d9d31/cdn/scripts/",
-    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@9d3737722964d8a5d3ca7dea9a0bae1bb93d9d31/cdn/scripts/",
-    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@9d3737722964d8a5d3ca7dea9a0bae1bb93d9d31/cdn/scripts/",
-    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@9d3737722964d8a5d3ca7dea9a0bae1bb93d9d31/cdn/scripts/",
-    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/9d3737722964d8a5d3ca7dea9a0bae1bb93d9d31/cdn/scripts/",
-    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@9d3737722964d8a5d3ca7dea9a0bae1bb93d9d31/cdn/scripts/"
+    "https://testingcf.jsdelivr.net/gh/AsakuraLime/1@52f8dfde6b02ed3e3dd07de6cdd776dd3ec2e27b/cdn/scripts/",
+    "https://fastly.jsdelivr.net/gh/AsakuraLime/1@52f8dfde6b02ed3e3dd07de6cdd776dd3ec2e27b/cdn/scripts/",
+    "https://jsd.onmicrosoft.cn/gh/AsakuraLime/1@52f8dfde6b02ed3e3dd07de6cdd776dd3ec2e27b/cdn/scripts/",
+    "https://cdn.jsdmirror.com/gh/AsakuraLime/1@52f8dfde6b02ed3e3dd07de6cdd776dd3ec2e27b/cdn/scripts/",
+    "https://gcore.jsdelivr.net/gh/AsakuraLime/1@52f8dfde6b02ed3e3dd07de6cdd776dd3ec2e27b/cdn/scripts/",
+    "https://gh-proxy.com/https://raw.githubusercontent.com/AsakuraLime/1/52f8dfde6b02ed3e3dd07de6cdd776dd3ec2e27b/cdn/scripts/",
+    "https://cdn.jsdelivr.net/gh/AsakuraLime/1@52f8dfde6b02ed3e3dd07de6cdd776dd3ec2e27b/cdn/scripts/"
   ],
   "bundles": [
     {
@@ -28,9 +27,9 @@
         "01_game.js",
         "mvu_turn.js"
       ],
-      "bytes": 849162,
-      "sha256": "862b4f061f96c76cb0ebe10bdbd2d96728efcb11c38c78900d8a00169b9405b7",
-      "ver": "62b9b02884"
+      "bytes": 852136,
+      "sha256": "f750e8b93b8fb5d119b5deaccfd673af460633faa5e40b68cb91bac941371b91",
+      "ver": "97784f0863"
     },
     {
       "name": "fe2049_armory.js",
@@ -55,19 +54,19 @@
         "12_floor_mount_and_stream.js",
         "05_floating_terminal_widget.js"
       ],
-      "bytes": 2479593,
-      "sha256": "9ddd25b17eaf41e7e3fae67573c0c848ff627a2667c166a196201912ea23a981",
-      "ver": "419dfc8456"
+      "bytes": 2496162,
+      "sha256": "b8aa432508a12be4c49831dfc121a2f3183333f8953340954d7d54b71f58461f",
+      "ver": "9ebc13844f"
     }
   ],
   "worldbook": {
     "name": "断弦海峡 全境世界书",
-    "version": "1.6.5",
+    "version": "1.6.6",
     "epoch": 2,
     "path": "cdn/worldbook/fe2049_worldbook.json",
     "entriesCount": 981,
-    "bytes": 3380429,
-    "sha256": "8cea41a9959cc91d4e036fb36d44ad56d0bc7acbfa3d09bda5f74da834439e98",
-    "ver": "31300d6b9a"
+    "bytes": 3380827,
+    "sha256": "cc0ad231b2b10991c7b270a10f212c89ca0becb7099d069400f851b613a24832",
+    "ver": "16b7f00fae"
   }
 }
